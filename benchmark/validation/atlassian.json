@@ -1,0 +1,144 @@
+{
+  "vendor": "Atlassian",
+  "scope": "Rovo on cloud products. The 72-hour target is qualified by feasibility. Customer removal covers the sampled connector index. Metadata fine-tuning is settings-dependent. Processor ZDR agreements alone do not establish end-to-end availability.",
+  "ai_applicable": true,
+  "documents": [
+    {
+      "url": "https://www.atlassian.com/trust/security/security-practices",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:25 GMT",
+      "category": "Trust & Security",
+      "quotes": {
+        "certificate": "View our ISO 27001 certificate.",
+        "login": "enforced MFA and single sign-on",
+        "transit": "encrypted in transit over public networks using TLS 1.2+",
+        "rest": "industry-standard AES-256 encryption at rest."
+      }
+    },
+    {
+      "url": "https://www.atlassian.com/legal/data-processing-addendum",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:25 GMT",
+      "category": "Privacy & DPA",
+      "quotes": {
+        "notice": "Atlassian must notify Customer without undue delay and, where feasible, no later than seventy-two (72) hours after becoming aware of a Security Incident."
+      }
+    },
+    {
+      "url": "https://support.atlassian.com/rovo/docs/rovo-data-privacy-and-usage-guidelines/",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:25 GMT",
+      "category": "Privacy & DPA",
+      "quotes": {
+        "location": "Rovo supports data residency.",
+        "remove": "we will delete the content we've indexed from the third-party app within 30 days."
+      }
+    },
+    {
+      "url": "https://www.atlassian.com/trust/ai",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:25 GMT",
+      "category": "AI Governance",
+      "quotes": {
+        "providers": "Our third-party hosted LLM partners, including OpenAI, Anthropic, and Google, operate under strict zero data retention (ZDR) agreements."
+      }
+    },
+    {
+      "url": "https://www.atlassian.com/.well-known/security.txt",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:25 GMT",
+      "category": "Vulnerability & Advisories",
+      "quotes": {
+        "channel": "Contact: https://www.atlassian.com/trust/security/report-a-vulnerability",
+        "expires": "Expires: 2027-02-04T00:00:00.000Z"
+      }
+    },
+    {
+      "url": "https://status.atlassian.com/",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:25 GMT",
+      "category": "Resilience & Status",
+      "quotes": {
+        "status": "All Systems Operational"
+      }
+    },
+    {
+      "url": "https://support.atlassian.com/rovo/kb/How-Rovo-customer-data-is-handled/",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:25 GMT",
+      "category": "Trust & Security",
+      "quotes": {
+        "training": "Atlassian may use metadata to fine-tune open-source models that operate strictly within Atlassian's infrastructure",
+        "settings": "This use of contributed metadata is subject to data contribution settings"
+      }
+    },
+    {
+      "url": "https://www.atlassian.com/legal/sub-processors",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:25 GMT",
+      "category": "Subprocessors",
+      "quotes": {
+        "register": "Amazon Web Services, Inc.",
+        "subscription": "Subscribe to receive notifications from us about updates to our legal terms (including our legal policies) and our list of sub-processors."
+      }
+    },
+    {
+      "url": "https://www.atlassian.com/legal/data-transfer-impact-assessment",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:25 GMT",
+      "category": "Privacy & DPA",
+      "quotes": {
+        "transfer": "we continue to rely on the Standard Contractual Clauses (SCCs) as a transfer mechanism"
+      }
+    },
+    {
+      "url": "https://www.atlassian.com/trust/privacy/country/europe-and-gdpr",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:25 GMT",
+      "category": "Privacy & DPA",
+      "quotes": {
+        "gdpr": "Atlassian's GDPR Commitment",
+        "terms": "The DPA ensures that our customers can lawfully transfer personal data to Atlassian Cloud products outside of the EEA"
+      }
+    },
+    {
+      "url": "https://support.atlassian.com/organization-administration/docs/ai-and-rovo-governance-guide/",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:25 GMT",
+      "category": "AI Governance",
+      "quotes": {
+        "permissions": "Rovo respects permissions in each connected app",
+        "audit": "Audit logs track: every tool invocation of Atlassian MCP (all plans)"
+      }
+    },
+    {
+      "url": "https://www.atlassian.com/trust/data-protection",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:25 GMT",
+      "category": "Privacy & DPA",
+      "quotes": {
+        "backup": "You are empowered with data recovery capabilities, such as backup and restore manager, site/product delayed deletion, and site resurrection."
+      }
+    }
+  ],
+  "labels": {
+    "C01": ["AMBER", "certificate"],
+    "C02": ["GREEN", "location", "transfer"],
+    "C03": ["GREEN", "gdpr", "terms", "transfer"],
+    "C04": ["AMBER", "notice"],
+    "C05": ["AMBER", "login"],
+    "C06": ["GREEN", "transit", "rest"],
+    "C07": ["GREEN", "backup", "status"],
+    "C08": ["GREEN", "channel", "expires"],
+    "C09": ["ASK_VENDOR", "channel"],
+    "C10": ["GREEN", "remove"],
+    "C11": ["GREEN", "register", "subscription"],
+    "C12": ["AMBER", "training", "settings"],
+    "C13": ["AMBER", "providers"],
+    "C14": ["AMBER", "permissions"],
+    "C15": ["ASK_VENDOR", "providers"],
+    "C16": ["ASK_VENDOR", "permissions"],
+    "C17": ["AMBER", "audit"],
+    "C18": ["GREEN", "providers"]
+  }
+}

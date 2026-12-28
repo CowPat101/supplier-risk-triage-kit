@@ -1,0 +1,148 @@
+{
+  "vendor": "Notion",
+  "scope": "Enterprise workspace with AI. Some models offer ZDR. The historical advisory does not establish current exposure. A published register without notice is partial.",
+  "ai_applicable": true,
+  "documents": [
+    {
+      "url": "https://www.notion.com/security",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:11 GMT",
+      "category": "Certifications & ISO",
+      "quotes": {
+        "audit": "annual, industry standard audits including SOC 2, ISO 27001",
+        "bounty": "Notion also maintains a bug bounty program.",
+        "sso": "Enforce SAML SSO",
+        "provisioning": "user provisioning and deprovisioning with SCIM"
+      }
+    },
+    {
+      "url": "https://www.notion.com/help/notion-ai-security-practices",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:11 GMT",
+      "category": "AI Governance",
+      "quotes": {
+        "training": "customer data is not used to train models.",
+        "retention": "Enterprise customers - Varies by model: Most models we use offer zero data retention (ZDR)"
+      }
+    },
+    {
+      "url": "https://www.notion.com/security/advisories",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:11 GMT",
+      "category": "Vulnerability & Advisories",
+      "quotes": {
+        "history": "Security advisories",
+        "advisory": "Java4Shell CVE-2026-114938 Resolved"
+      }
+    },
+    {
+      "url": "https://www.notion.com/help/data-residency",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:12 GMT",
+      "category": "Trust & Security",
+      "quotes": {
+        "location": "your workspace data will remain hosted in the United States.",
+        "backups": "Automated backups of all customer and system data is enabled"
+      }
+    },
+    {
+      "url": "https://www.notion.com/en-gb/help/duplicate-delete-and-restore-content",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:12 GMT",
+      "category": "Trust & Security",
+      "quotes": {
+        "deletion": "Otherwise, pages in the Bin will be automatically and permanently deleted after 30 days."
+      }
+    },
+    {
+      "url": "https://www.notion.com/help/audit-log",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:12 GMT",
+      "category": "Trust & Security",
+      "quotes": {
+        "logs": "Stream audit log events to your SIEM",
+        "coverage": "Filter by the user, integration, or agent that took an action."
+      }
+    },
+    {
+      "url": "https://www.notion.com/en-gb/help/how-notion-protects-against-prompt-injection-risks",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:13 GMT",
+      "category": "Trust & Security",
+      "quotes": {
+        "guarding": "Notion has multiple safeguards against prompt injection for Notion Agent and Custom Agents, including detection systems, stricter link handling and admin controls"
+      }
+    },
+    {
+      "url": "https://www.notion.com/help/choose-how-notion-agent-asks-for-your-approval",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:13 GMT",
+      "category": "Trust & Security",
+      "quotes": {
+        "approval": "Your agent asks for your ok before every action that changes content or uses a connected app."
+      }
+    },
+    {
+      "url": "https://www.notion-status.com/",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:13 GMT",
+      "category": "Resilience & Status",
+      "quotes": {
+        "status": "Latest service status for Notion"
+      }
+    },
+    {
+      "url": "https://www.notion.com/help/gdpr-at-notion",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:14 GMT",
+      "category": "Privacy & DPA",
+      "quotes": {
+        "agreement": "data processing addendum (\"Notion DPA\") available below are hereby incorporated by reference",
+        "gdpr": "subject to the GDPR on Customer’s behalf",
+        "transfer": "we rely on standard contractual clauses"
+      }
+    },
+    {
+      "url": "https://www.notion.com/help/notion-ai-connectors",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:16 GMT",
+      "category": "AI Governance",
+      "quotes": {
+        "providers": "leverage technology from several AI Subprocessors.",
+        "permissions": "Notion AI will honor existing permissions according to our existing Notion AI Security Practices."
+      }
+    },
+    {
+      "url": "https://www.notion.com/help/shared-responsibilities-model",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:16 GMT",
+      "category": "Trust & Security",
+      "quotes": {
+        "encryption": "at rest using AES-256",
+        "transit": "encrypt data in transit using TLS 1.2",
+        "register": "publish a current list of subprocessors.",
+        "policy": "Operate a public vulnerability disclosure program"
+      }
+    }
+  ],
+  "labels": {
+    "C01": ["AMBER", "audit"],
+    "C02": ["GREEN", "location", "transfer"],
+    "C03": ["GREEN", "agreement", "gdpr", "transfer"],
+    "C04": ["ASK_VENDOR", "agreement"],
+    "C05": ["AMBER", "sso", "provisioning"],
+    "C06": ["GREEN", "encryption", "transit"],
+    "C07": ["GREEN", "backups", "status"],
+    "C08": ["GREEN", "bounty", "policy"],
+    "C09": ["AMBER", "history", "advisory"],
+    "C10": ["GREEN", "deletion"],
+    "C11": ["AMBER", "register"],
+    "C12": ["GREEN", "training"],
+    "C13": ["GREEN", "retention"],
+    "C14": ["AMBER", "permissions"],
+    "C15": ["GREEN", "guarding"],
+    "C16": ["GREEN", "approval"],
+    "C17": ["GREEN", "logs", "coverage"],
+    "C18": ["AMBER", "providers"]
+  }
+}

@@ -40,8 +40,12 @@ srtk triage <vendor> [options]
 | `--time-budget SECONDS` | Overall scrub time budget (default 20). |
 | `--skip-nvd` | Skip the live NVD CVE API lookup. |
 | `--skip-tls` | Skip the live TLS/HSTS inspection. |
+| `--hibp` | Check the public Have I Been Pwned breach catalogue locally by supplied domain. |
+| `--previous-dir DIR` | Compare observations with a prior supplier JSON in a separate directory. |
 
 `srtk <vendor> [options]` is shorthand for `srtk triage <vendor> [options]`.
+
+See [public threat intelligence](THREAT_INTELLIGENCE.md) for sources, limits and examples. Both signals are optional, unscored and included in JSON and Markdown only.
 
 ### Examples
 
@@ -94,7 +98,7 @@ Run live triage across a JSON list of public vendors.
 
 ```bash
 srtk benchmark [--config CONFIG] [--output-dir DIR] [--format FORMAT] [--bundle-zip] \
-  [--max-pages N] [--timeout SECONDS] [--time-budget SECONDS] [--skip-nvd] [--skip-tls]
+  [--max-pages N] [--timeout SECONDS] [--time-budget SECONDS] [--skip-nvd] [--skip-tls] [--hibp] [--previous-dir DIR]
 ```
 
 | Option | Purpose |
@@ -108,6 +112,8 @@ srtk benchmark [--config CONFIG] [--output-dir DIR] [--format FORMAT] [--bundle-
 | `--time-budget SECONDS` | Per-vendor scrub time budget (default 20). |
 | `--skip-nvd` | Skip live NVD CVE API lookups. |
 | `--skip-tls` | Skip live TLS/HSTS inspection. |
+| `--hibp` | Share one public breach catalogue download across the batch. |
+| `--previous-dir DIR` | Compare with earlier JSON files by vendor slug and URL. |
 
 ## Tests
 

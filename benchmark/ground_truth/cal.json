@@ -1,0 +1,107 @@
+{
+  "vendor": "Cal.com",
+  "scope": "Scheduling without AI. The hosting statement covers the European offer. The customer deletion target is qualified as normal practice.",
+  "ai_applicable": false,
+  "documents": [
+    {
+      "url": "https://cal.com/security",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:11 GMT",
+      "category": "Trust & Security",
+      "quotes": {
+        "audit": "Certified for ISO 27001, SOC 2 Type II, HIPAA, GDPR and CCPA",
+        "identity": "Multi-factor authentication helps to prevent unauthorized access to the company's systems"
+      }
+    },
+    {
+      "url": "https://cal.com/.well-known/security.txt",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:11 GMT",
+      "category": "Vulnerability & Advisories",
+      "quotes": {
+        "channel": "Contact: https://github.com/calcom/cal.com/security/advisories",
+        "expires": "Expires: 2030-06-01T00:00:00.000Z"
+      }
+    },
+    {
+      "url": "https://trust.cal.com/subprocessors",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:11 GMT",
+      "category": "Subprocessors",
+      "quotes": {
+        "suppliers": "Cal.com engages the third parties below to process customer personal data.",
+        "register": "Subprocessor (legal entity)",
+        "provider": "Amazon Web Services, Inc."
+      }
+    },
+    {
+      "url": "https://status.cal.com",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:12 GMT",
+      "category": "Resilience & Status",
+      "quotes": {
+        "status": "See the uptime of Cal.com"
+      }
+    },
+    {
+      "url": "https://cal.com/privacy",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:12 GMT",
+      "category": "Privacy & DPA",
+      "quotes": {
+        "retention": "You get an export window of at least 30 days; we then delete the data we process for you, normally within 90 days"
+      }
+    },
+    {
+      "url": "https://cal.com/dpa",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:12 GMT",
+      "category": "Privacy & DPA",
+      "quotes": {
+        "agreement": "Data Processing Agreement",
+        "breach": "notify Customer without undue delay after becoming aware of a Personal Data Breach",
+        "encryption": "encryption in transit and at rest where appropriate"
+      }
+    },
+    {
+      "url": "https://cal.com/europe",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:12 GMT",
+      "category": "Trust & Security",
+      "quotes": {
+        "location": "Fully hosted in the European Union"
+      }
+    },
+    {
+      "url": "https://cal.com/dpa-scc",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:14 GMT",
+      "category": "Privacy & DPA",
+      "quotes": {
+        "notice": "prior written notice before a new or replacement Subprocessor",
+        "transfer": "The SCCs apply to the transfers described in Annex I.B",
+        "backups": "Automated daily backups of production databases"
+      }
+    }
+  ],
+  "labels": {
+    "C01": ["AMBER", "audit"],
+    "C02": ["GREEN", "location", "transfer"],
+    "C03": ["GREEN", "agreement", "transfer", "audit"],
+    "C04": ["AMBER", "breach"],
+    "C05": ["AMBER", "identity"],
+    "C06": ["AMBER", "encryption"],
+    "C07": ["GREEN", "status", "backups"],
+    "C08": ["GREEN", "channel", "expires"],
+    "C09": ["ASK_VENDOR", "channel"],
+    "C10": ["GREEN", "retention"],
+    "C11": ["GREEN", "suppliers", "register", "provider", "notice"],
+    "C12": ["N/A"],
+    "C13": ["N/A"],
+    "C14": ["N/A"],
+    "C15": ["N/A"],
+    "C16": ["N/A"],
+    "C17": ["N/A"],
+    "C18": ["N/A"]
+  }
+}

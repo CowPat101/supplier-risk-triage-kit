@@ -157,6 +157,9 @@ class TriageResult:
     named_subprocessors: dict[str, Any] = field(default_factory=dict)
     policy_freshness: list[dict[str, Any]] = field(default_factory=list)
     bug_bounty_links: list[dict[str, str]] = field(default_factory=list)
+    # Class defaults keep older cached reports readable after an upgrade.
+    breach_history: dict[str, Any] | None = None
+    snapshot_diff: dict[str, Any] | None = None
 
     def status_counts(self) -> dict[str, int]:
         counts = {s: 0 for s in VALID_STATUSES}
@@ -222,6 +225,8 @@ class TriageResult:
             "named_subprocessors": self.named_subprocessors,
             "policy_freshness": self.policy_freshness,
             "bug_bounty_links": self.bug_bounty_links,
+            **({"breach_history": self.breach_history} if self.breach_history else {}),
+            **({"snapshot_diff": self.snapshot_diff} if self.snapshot_diff else {}),
             "detected_platforms": self.detected_platforms(),
             "uk_ico_registrations": self.uk_ico_registrations,
             "tier": self.tier.to_dict(),

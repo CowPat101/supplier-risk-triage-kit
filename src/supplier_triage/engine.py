@@ -6,6 +6,7 @@ from pathlib import Path
 import time
 from typing import Any
 
+from .breaches import BreachCatalogue
 from .collector import (
     collect_vendor_evidence,
     extract_uk_ico_registrations,
@@ -20,6 +21,7 @@ from .discovery import (
 )
 from .evaluator import detect_data_sensitivity_signals, evaluate_all_checks
 from .models import FetchedDocument, TriageRequest, TriageResult
+from .monitoring import compare_snapshot
 from .questions import generate_follow_up_questions
 from .rubric import compute_tier, load_rubric
 
@@ -42,6 +44,8 @@ def run_triage(
     include_nvd: bool = True,
     include_tls: bool = True,
     include_deep: bool = True,
+    breach_catalogue: BreachCatalogue | None = None,
+    previous_dir: Path | None = None,
     prefetched_documents: list[FetchedDocument] | None = None,
     prefetched_tls_posture: dict[str, Any] | None = None,
 ) -> TriageResult:
@@ -64,6 +68,7 @@ def run_triage(
     )
 
     deep_signals: dict[str, Any] = {}
+    breach_history = None
     if prefetched_documents is not None:
         documents = list(prefetched_documents)
         tls_posture = dict(prefetched_tls_posture or {})
@@ -72,6 +77,9 @@ def run_triage(
         deep_signals["policy_freshness"] = extract_policy_freshness(documents)
         deep_signals["bug_bounty_links"] = extract_bug_bounty_links(documents)
     else:
+        if breach_catalogue is not None:
+            breach_history = breach_catalogue.lookup(vendor, timeout=min(timeout, 4.0, time_budget))
+            time_budget -= time.monotonic() - started
         documents, tls_posture = collect_vendor_evidence(
             request=req,
             max_pages=max_pages,
@@ -105,8 +113,7 @@ def run_triage(
         rubric=rubric,
     )
 
-    elapsed = time.monotonic() - started
-    return TriageResult(
+    result = TriageResult(
         vendor_name=req.vendor_name,
         vendor_slug=slugify(req.vendor_name),
         vendor_url=req.vendor_url,
@@ -120,7 +127,7 @@ def run_triage(
         findings=findings,
         follow_up_questions=questions,
         documents=documents,
-        elapsed_seconds=elapsed,
+        breach_history=breach_history,
         tls_posture=tls_posture,
         uk_ico_registrations=uk_ico_regs,
         dns_posture=deep_signals.get("dns_posture", {}),
@@ -132,3 +139,7 @@ def run_triage(
         policy_freshness=deep_signals.get("policy_freshness", []),
         bug_bounty_links=deep_signals.get("bug_bounty_links", []),
     )
+    if previous_dir is not None:
+        result.snapshot_diff = compare_snapshot(result, previous_dir)
+    result.elapsed_seconds = time.monotonic() - started
+    return result

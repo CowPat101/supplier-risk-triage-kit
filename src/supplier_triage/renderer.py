@@ -69,6 +69,50 @@ def _dns_summary_line(result: TriageResult) -> str:
     return " · ".join(parts)
 
 
+def _intelligence_lines(result: TriageResult) -> list[str]:
+    lines = []
+    history = result.breach_history
+    if history:
+        source = (
+            f"[Have I Been Pwned]({history['provider_url']}) · "
+            f"[catalogue]({history['source_url']}) · [CC BY 4.0]({history['licence_url']})"
+        )
+        if history["matches"]:
+            dates = ", ".join(record["breach_date"] for record in history["matches"])
+            message = (
+                f"**Review** — verified catalogue records for `{history['domain']}` ({dates}). "
+                "Confirm ownership at the time, impact and remediation with the supplier."
+            )
+        else:
+            reason = {
+                "no_verified_match": "No eligible exact domain match. This cannot rule out incidents.",
+                "invalid_domain": "No usable supplier domain.",
+                "unavailable": "Catalogue unavailable or unreadable.",
+            }[history["reason"]]
+            message = f"**Ask Vendor** — {reason} Request incident history and remediation details."
+        lines.extend([f"**Breach history** ({source})", "", message, ""])
+    diff = result.snapshot_diff
+    if diff:
+        if not diff["comparisons"]:
+            lines.extend(["**Snapshot comparison** — **Ask Vendor**. No comparable earlier evidence.", ""])
+        else:
+            lines.extend([
+                f"**Since {diff['previous_at_london']}** — {diff['change_count']} of "
+                f"{len(diff['comparisons'])} comparable observations changed.",
+                "",
+            ])
+            for row in diff["comparisons"]:
+                source = f"[{row['field']}](<{row['source_url']}>)"
+                if row["changed"]:
+                    lines.append(f"- {source} changed from `{row['before']}` to `{row['after']}`.")
+                else:
+                    lines.append(f"- {source} remained `{row['after']}`.")
+            if diff["ask_vendor"]:
+                lines.append("- **Ask Vendor** — incomplete coverage for " + ", ".join(diff["ask_vendor"]) + ".")
+            lines.append("")
+    return ["## Public intelligence (unscored)", "", *lines] if lines else []
+
+
 def render_markdown(result: TriageResult) -> str:
     """Render an executive-ready one-page Triage Brief in UK English Markdown."""
     counts = result.status_counts()
@@ -156,6 +200,7 @@ def render_markdown(result: TriageResult) -> str:
             "",
             "> *100% public vendor evidence only. Every GREEN, AMBER, and RED finding cites live HTTP 200 public URLs fetched during this run. Absent or blocked evidence is marked `Ask Vendor`.*",
             "",
+            *_intelligence_lines(result),
             "## Assessment Breakdown (18 Checks)",
             "",
         ]
@@ -255,6 +300,43 @@ def _outcome_css_class(outcome: str) -> str:
         "timeout": "badge-amber",
         "error": "badge-na",
     }.get(outcome, "badge-na")
+
+
+def _intelligence_html(result: TriageResult) -> str:
+    """Experimental: unscored public intelligence block for the HTML brief."""
+    history = result.breach_history
+    if not history:
+        return ""
+    esc = html.escape
+    links = (
+        f'<a href="{esc(history["provider_url"])}">Have I Been Pwned</a> · '
+        f'<a href="{esc(history["source_url"])}">catalogue</a> · '
+        f'<a href="{esc(history["licence_url"])}">CC BY 4.0</a>'
+    )
+    if history.get("matches"):
+        items = "".join(
+            f'<li>{esc(m["name"])} — breach date {esc(m["breach_date"])} '
+            f'(<a href="{esc(m["source_url"])}">source</a>)</li>'
+            for m in history["matches"]
+        )
+        body = (
+            f'<p><strong>Review</strong> — verified catalogue records for <code>{esc(history["domain"])}</code>. '
+            "Confirm ownership at the time, impact and remediation with the supplier.</p>"
+            f"<ul>{items}</ul>"
+        )
+    else:
+        reason = {
+            "no_verified_match": "No eligible exact domain match. This cannot rule out incidents.",
+            "invalid_domain": "No usable supplier domain.",
+            "unavailable": "Catalogue unavailable or unreadable.",
+        }.get(history.get("reason", ""), "No breach history available.")
+        body = f"<p><strong>Ask Vendor</strong> — {esc(reason)} Request incident history and remediation details.</p>"
+    return (
+        "<h2>Intelligence (unscored, experimental)</h2>"
+        f"<p><strong>Breach history</strong> ({links})</p>{body}"
+        "<p><em>Snapshot comparison against earlier runs is CLI-only (<code>--previous-dir</code>); "
+        "the hosted web app is stateless and keeps no earlier runs.</em></p>"
+    )
 
 
 def render_html(result: TriageResult) -> str:
@@ -501,6 +583,7 @@ def render_html(result: TriageResult) -> str:
     <div class="stat-card"><div class="stat-val">{fcounts['ok']}/{fcounts['total']}</div><div class="stat-lbl">Pages OK ({fcounts['blocked']} blk · {fcounts['js_shell']} JS)</div></div>
   </div>
 
+  {_intelligence_html(result)}
   <h2>Assessment Breakdown (18 Checks)</h2>
   {''.join(table_sections)}
 

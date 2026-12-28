@@ -1,0 +1,95 @@
+{
+  "vendor": "Vercel",
+  "scope": "Deployment hosting without AI. No TLS version in the sample. Cloud provider names alone do not identify a hosting region.",
+  "ai_applicable": false,
+  "documents": [
+    {
+      "url": "https://vercel.com/security",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:11 GMT",
+      "category": "Trust & Security",
+      "quotes": {
+        "encryption": "Data is encrypted at rest (AES-256) and in transit (HTTPS / TLS)",
+        "suppliers": "a list of our current subprocessors can be found on our subprocessors page."
+      }
+    },
+    {
+      "url": "https://vercel.com/legal/dpa",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:11 GMT",
+      "category": "Privacy & DPA",
+      "quotes": {
+        "incident": "Security Incident, Vercel will notify Customer without undue delay unless prohibited by applicable law.",
+        "backup": "regular backups of Customer Data, which is hosted in AWS"
+      }
+    },
+    {
+      "url": "https://vercel.com/.well-known/security.txt",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:11 GMT",
+      "category": "Vulnerability & Advisories",
+      "quotes": {
+        "channel": "Contact: https://hackerone.com/vercel",
+        "expires": "Expires: 2027-09-28T12:00:00.000Z"
+      }
+    },
+    {
+      "url": "https://vercel.com/docs/saml",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:12 GMT",
+      "category": "Trust & Security",
+      "quotes": {
+        "login": "a team owner can enforce SAML SSO for the team"
+      }
+    },
+    {
+      "url": "https://vercel.com/docs/security/compliance",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:12 GMT",
+      "category": "Certifications & ISO",
+      "quotes": {
+        "audit": "Vercel has a SOC 2 Type 2 attestation for Security, Confidentiality, and Availability.",
+        "gdpr": "Vercel supports GDPR compliance"
+      }
+    },
+    {
+      "url": "https://vercel.com/legal/privacy-notice",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:13 GMT",
+      "category": "Privacy & DPA",
+      "quotes": {
+        "transfer": "including the use of standard contractual clauses or other appropriate legal mechanisms.",
+        "removal": "You have the right to request that we delete your personal information."
+      }
+    },
+    {
+      "url": "https://vercel.com/legal/enterprise-terms",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:14 GMT",
+      "category": "Privacy & DPA",
+      "quotes": {
+        "agreement": "Vercel's Data Processing Agreement (\"DPA\")"
+      }
+    }
+  ],
+  "labels": {
+    "C01": ["AMBER", "audit"],
+    "C02": ["AMBER", "transfer"],
+    "C03": ["GREEN", "agreement", "gdpr", "transfer"],
+    "C04": ["AMBER", "incident"],
+    "C05": ["AMBER", "login"],
+    "C06": ["AMBER", "encryption"],
+    "C07": ["AMBER", "backup"],
+    "C08": ["GREEN", "channel", "expires"],
+    "C09": ["ASK_VENDOR", "channel"],
+    "C10": ["AMBER", "removal"],
+    "C11": ["AMBER", "suppliers"],
+    "C12": ["N/A"],
+    "C13": ["N/A"],
+    "C14": ["N/A"],
+    "C15": ["N/A"],
+    "C16": ["N/A"],
+    "C17": ["N/A"],
+    "C18": ["N/A"]
+  }
+}

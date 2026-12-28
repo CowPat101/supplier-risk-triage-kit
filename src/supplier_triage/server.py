@@ -16,6 +16,7 @@ import uuid
 from typing import Any
 
 from .collector import normalise_vendor_input, ssrf_block_reason
+from .breaches import BreachCatalogue
 from .engine import run_triage
 from .models import TriageResult
 from .renderer import build_document_bundle_zip, render_html, render_markdown
@@ -147,7 +148,18 @@ class TriageWebApp:
         self.store = RunStore()
         self.rubric_cache = load_rubric()
         self.index_html_bytes = (WEB_DIR / "index.html").read_bytes()
-        self.execute_triage = triage_fn or run_triage
+        if triage_fn is None:
+            # Experimental web build: public HIBP breach history is ON for every web triage.
+            # One catalogue download is shared across requests handled by this process.
+            catalogue = BreachCatalogue()
+
+            def web_triage(*args: Any, **kwargs: Any) -> TriageResult:
+                kwargs.setdefault("breach_catalogue", catalogue)
+                return run_triage(*args, **kwargs)
+
+            self.execute_triage = web_triage
+        else:
+            self.execute_triage = triage_fn
 
     @staticmethod
     def _json_response(obj: Any, status: int = 200) -> HttpResponse:

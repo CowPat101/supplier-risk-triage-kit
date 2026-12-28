@@ -1,0 +1,45 @@
+sample,vendor,check,expected,baseline_30e1fce,prototype_49d2518,corrected_0287e01,reviewed_urls,grader_urls_across_runs
+ground_truth,Buttondown,C01,ASK_VENDOR,AMBER,ASK_VENDOR,ASK_VENDOR,https://buttondown.com/blog/security,https://buttondown.com/blog/security
+ground_truth,Buttondown,C02,GREEN,AMBER,GREEN,GREEN,https://buttondown.com/legal/subprocessors https://buttondown.com/legal/data-processing-agreement,https://buttondown.com/legal/data-processing-agreement https://buttondown.com/legal/subprocessors
+ground_truth,Buttondown,C06,AMBER,GREEN,AMBER,AMBER,https://buttondown.com/blog/security,https://buttondown.com/blog/security
+ground_truth,Buttondown,C11,GREEN,ASK_VENDOR,GREEN,GREEN,https://buttondown.com/legal/subprocessors,https://buttondown.com/legal/subprocessors
+ground_truth,Cal.com,C06,AMBER,GREEN,AMBER,AMBER,https://cal.com/dpa,https://cal.com/dpa
+ground_truth,Cal.com,C07,GREEN,AMBER,GREEN,GREEN,https://status.cal.com https://cal.com/dpa-scc,https://status.cal.com https://cal.com/dpa-scc
+ground_truth,Cal.com,C11,GREEN,AMBER,GREEN,GREEN,https://trust.cal.com/subprocessors https://cal.com/dpa-scc,https://cal.com/dpa-scc https://trust.cal.com/subprocessors
+ground_truth,Linear,C02,GREEN,AMBER,GREEN,GREEN,https://linear.app/changelog/2024-05-23-european-union-data-hosting https://linear.app/dpa,https://linear.app/dpa https://linear.app/changelog/2024-05-23-european-union-data-hosting
+ground_truth,Linear,C10,AMBER,ASK_VENDOR,AMBER,AMBER,https://linear.app/privacy,https://linear.app/privacy
+ground_truth,Linear,C13,AMBER,GREEN,AMBER,AMBER,https://linear.app/legal/ai-addendum,https://linear.app/legal/ai-addendum
+ground_truth,Linear,C14,AMBER,ASK_VENDOR,ASK_VENDOR,ASK_VENDOR,https://linear.app/docs/agents-in-linear,
+ground_truth,Linear,C17,AMBER,GREEN,AMBER,AMBER,https://linear.app/docs/audit-log,https://linear.app/docs/audit-log
+ground_truth,Linear,C18,AMBER,ASK_VENDOR,AMBER,AMBER,https://linear.app/legal/ai-addendum,https://linear.app/legal/ai-addendum
+ground_truth,Notion,C10,GREEN,ASK_VENDOR,GREEN,GREEN,https://www.notion.com/en-gb/help/duplicate-delete-and-restore-content,https://www.notion.com/en-gb/help/duplicate-delete-and-restore-content
+ground_truth,Notion,C14,AMBER,ASK_VENDOR,ASK_VENDOR,ASK_VENDOR,https://www.notion.com/help/notion-ai-connectors,
+ground_truth,Notion,C16,GREEN,ASK_VENDOR,ASK_VENDOR,ASK_VENDOR,https://www.notion.com/help/choose-how-notion-agent-asks-for-your-approval,
+ground_truth,Notion,C18,AMBER,ASK_VENDOR,AMBER,AMBER,https://www.notion.com/help/notion-ai-connectors,https://www.notion.com/help/notion-ai-connectors
+ground_truth,Plausible,C01,ASK_VENDOR,AMBER,ASK_VENDOR,ASK_VENDOR,https://plausible.io/compliance,https://plausible.io/compliance
+ground_truth,Plausible,C03,AMBER,GREEN,AMBER,AMBER,https://plausible.io/compliance,https://plausible.io/compliance
+ground_truth,Plausible,C05,AMBER,GREEN,AMBER,AMBER,https://plausible.io/docs/sso,https://plausible.io/docs/sso
+ground_truth,Plausible,C06,AMBER,ASK_VENDOR,AMBER,AMBER,https://plausible.io/dpa https://plausible.io/data-policy,https://plausible.io/dpa
+ground_truth,Plausible,C07,GREEN,AMBER,GREEN,GREEN,https://plausible.io/security https://status.plausible.io,https://status.plausible.io https://plausible.io/security
+ground_truth,Plausible,C10,GREEN,AMBER,GREEN,GREEN,https://plausible.io/data-policy,https://plausible.io/data-policy
+ground_truth,Plausible,C11,AMBER,ASK_VENDOR,AMBER,AMBER,https://plausible.io/privacy,https://plausible.io/privacy
+ground_truth,Slack,C06,AMBER,GREEN,AMBER,AMBER,https://slack.com/intl/en-gb/trust/security,https://slack.com/intl/en-gb/trust/security
+ground_truth,Slack,C10,AMBER,ASK_VENDOR,AMBER,AMBER,https://slack.com/intl/en-gb/trust/privacy/privacy-policy,https://slack.com/intl/en-gb/trust/privacy/privacy-policy
+ground_truth,Vercel,C02,AMBER,GREEN,AMBER,AMBER,https://vercel.com/legal/privacy-notice,https://vercel.com/legal/dpa https://vercel.com/legal/privacy-notice
+ground_truth,Vercel,C07,AMBER,ASK_VENDOR,AMBER,AMBER,https://vercel.com/legal/dpa,https://vercel.com/legal/dpa
+ground_truth,Vercel,C10,AMBER,ASK_VENDOR,AMBER,AMBER,https://vercel.com/legal/privacy-notice,https://vercel.com/legal/privacy-notice
+ground_truth,Zapier,C02,GREEN,AMBER,GREEN,GREEN,https://zapier.com/legal/data-privacy,https://zapier.com/legal/data-privacy
+ground_truth,Zapier,C11,GREEN,AMBER,GREEN,GREEN,https://zapier.com/legal/subprocessors https://trust.zapier.com/,https://trust.zapier.com/ https://zapier.com/legal/subprocessors
+ground_truth,Zapier,C12,AMBER,ASK_VENDOR,AMBER,AMBER,https://zapier.com/security-compliance,https://zapier.com/security-compliance
+ground_truth,Zapier,C13,AMBER,GREEN,AMBER,AMBER,https://zapier.com/legal/subprocessors,https://zapier.com/legal/subprocessors
+ground_truth,Zapier,C15,GREEN,ASK_VENDOR,GREEN,GREEN,https://help.zapier.com/hc/en-us/articles/43960366238221-How-to-get-started-with-AI-Guardrails-by-Zapier,https://help.zapier.com/hc/en-us/articles/43960366238221-How-to-get-started-with-AI-Guardrails-by-Zapier
+validation,Atlassian,C05,AMBER,GREEN,AMBER,AMBER,https://www.atlassian.com/trust/security/security-practices,https://www.atlassian.com/trust/security/security-practices
+validation,Atlassian,C07,GREEN,AMBER,AMBER,AMBER,https://www.atlassian.com/trust/data-protection https://status.atlassian.com/,https://status.atlassian.com/
+validation,Atlassian,C11,GREEN,AMBER,AMBER,AMBER,https://www.atlassian.com/legal/sub-processors,https://www.atlassian.com/legal/sub-processors
+validation,Atlassian,C12,AMBER,ASK_VENDOR,ASK_VENDOR,ASK_VENDOR,https://support.atlassian.com/rovo/kb/How-Rovo-customer-data-is-handled/,
+validation,Atlassian,C13,AMBER,GREEN,ASK_VENDOR,ASK_VENDOR,https://www.atlassian.com/trust/ai,https://www.atlassian.com/trust/ai
+validation,Atlassian,C14,AMBER,ASK_VENDOR,ASK_VENDOR,ASK_VENDOR,https://support.atlassian.com/organization-administration/docs/ai-and-rovo-governance-guide/,
+validation,Dropbox,C01,AMBER,ASK_VENDOR,ASK_VENDOR,ASK_VENDOR,https://www.dropbox.com/business/trust/compliance,
+validation,Dropbox,C02,GREEN,AMBER,AMBER,AMBER,https://help.dropbox.com/security/physical-location-data-storage https://www.dropbox.com/business/trust/compliance,https://www.dropbox.com/business/trust/compliance
+validation,Dropbox,C06,AMBER,ASK_VENDOR,AMBER,AMBER,https://www.dropbox.com/business/trust/security/architecture,https://www.dropbox.com/business/trust/security/architecture
+validation,Dropbox,C10,AMBER,AMBER,GREEN,AMBER,https://www.dropbox.com/privacy,https://www.dropbox.com/privacy

@@ -1,0 +1,98 @@
+{
+  "vendor": "Buttondown",
+  "scope": "Newsletter delivery without AI. Host attestations do not establish an independent supplier audit. Deletion from active databases leaves exceptions.",
+  "ai_applicable": false,
+  "documents": [
+    {
+      "url": "https://buttondown.com/legal/data-processing-agreement",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:11 GMT",
+      "category": "Privacy & DPA",
+      "quotes": {
+        "breach": "notify the Data Controller without undue delay, and in any event within 72 hours, after becoming aware of a Personal Data Breach.",
+        "transfer": "SCCs shall apply"
+      }
+    },
+    {
+      "url": "https://buttondown.com/legal/subprocessors",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:11 GMT",
+      "category": "Subprocessors",
+      "quotes": {
+        "notice": "Provide advance notice for significant changes",
+        "region": "We store subscriber data in the United States",
+        "register": "We work with the following subprocessors:",
+        "provider": "Amazon Web Services"
+      }
+    },
+    {
+      "url": "https://buttondown.com/legal/privacy",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:11 GMT",
+      "category": "Privacy & DPA",
+      "quotes": {
+        "removal": "Upon your request to terminate your account, we will deactivate or delete your account and information from our active databases.",
+        "agreement": "Data Processing Agreement (\"DPA\")."
+      }
+    },
+    {
+      "url": "https://buttondown.com/.well-known/security.txt",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:11 GMT",
+      "category": "Vulnerability & Advisories",
+      "quotes": {
+        "channel": "Contact: mailto:support@buttondown.com",
+        "expiry": "Expires: 2027-12-23T00:44:55Z"
+      }
+    },
+    {
+      "url": "https://buttondown.com/legal/gdpr-eu-compliance",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:12 GMT",
+      "category": "Privacy & DPA",
+      "quotes": {
+        "gdpr": "Although Buttondown is based in the United States, we are fully GDPR compliant."
+      }
+    },
+    {
+      "url": "https://status.buttondown.com",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:12 GMT",
+      "category": "Resilience & Status",
+      "quotes": {
+        "status": "Latest service status for Buttondown"
+      }
+    },
+    {
+      "url": "https://buttondown.com/blog/security",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:12 GMT",
+      "category": "Trust & Security",
+      "quotes": {
+        "audit": "Our core infrastructure providers are SOC 2-certified, but we're not.",
+        "encryption": "All data is encrypted in transit and at rest.",
+        "access": "We use strong, randomly-generated passwords"
+      }
+    }
+  ],
+  "labels": {
+    "C01": ["ASK_VENDOR", "audit"],
+    "C02": ["GREEN", "region", "transfer"],
+    "C03": ["GREEN", "agreement", "gdpr", "transfer"],
+    "C04": ["GREEN", "breach"],
+    "C05": ["ASK_VENDOR", "access"],
+    "C06": ["AMBER", "encryption"],
+    "C07": ["AMBER", "status"],
+    "C08": ["GREEN", "channel", "expiry"],
+    "C09": ["ASK_VENDOR", "channel"],
+    "C10": ["AMBER", "removal"],
+    "C11": ["GREEN", "register", "provider", "notice"],
+    "C12": ["N/A"],
+    "C13": ["N/A"],
+    "C14": ["N/A"],
+    "C15": ["N/A"],
+    "C16": ["N/A"],
+    "C17": ["N/A"],
+    "C18": ["N/A"]
+  }
+}

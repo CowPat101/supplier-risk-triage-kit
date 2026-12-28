@@ -1,0 +1,153 @@
+{
+  "vendor": "Zapier",
+  "scope": "Workflows with AI. Training policy varies by plan. The ZDR feature shown applies to one downstream provider. Audit streaming includes workflow execution.",
+  "ai_applicable": true,
+  "documents": [
+    {
+      "url": "https://zapier.com/security-compliance",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:11 GMT",
+      "category": "Certifications & ISO",
+      "quotes": {
+        "training": "Enterprise customers are automatically opted out of data training, and customers on other plans can opt out",
+        "encryption": "in transit (TLS 1.2+) and at rest (AES-256)"
+      }
+    },
+    {
+      "url": "https://help.zapier.com/hc/en-us/articles/8496291497741-Provision-user-accounts-with-SCIM",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:16 GMT",
+      "category": "Trust & Security",
+      "quotes": {
+        "identity": "you can use the official OneLogin Zapier app for configuring both SAML and SCIM."
+      }
+    },
+    {
+      "url": "https://zapier.com/legal/data-processing-addendum",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:11 GMT",
+      "category": "Privacy & DPA",
+      "quotes": {
+        "incident": "Security Incident, Zapier will (a) notify you without undue delay, and not later than 48 hours",
+        "auth": "We support two-factor authentication",
+        "recovery": "business continuity planning/disaster recovery programs."
+      }
+    },
+    {
+      "url": "https://zapier.com/legal/subprocessors",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:11 GMT",
+      "category": "Subprocessors",
+      "quotes": {
+        "register": "These are subprocessors that we use in operating the Service:",
+        "supplier": "OpenAI Artificial intelligence provider",
+        "retention": "Zapier has implemented OpenAI’s Zero Day Retention (ZDR) feature."
+      }
+    },
+    {
+      "url": "https://zapier.com/.well-known/security.txt",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:11 GMT",
+      "category": "Vulnerability & Advisories",
+      "quotes": {
+        "channel": "Contact: mailto:security@zapier.com",
+        "expires": "Expires: 2027-11-01T00:00:00.000Z"
+      }
+    },
+    {
+      "url": "https://zapier.com/legal/data-retention-deletion",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:12 GMT",
+      "category": "Privacy & DPA",
+      "quotes": {
+        "removal": "You may delete Tables from your Zapier account. Once deleted, they’re deleted from backups within 4 months."
+      }
+    },
+    {
+      "url": "https://status.zapier.com/",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:12 GMT",
+      "category": "Resilience & Status",
+      "quotes": {
+        "status": "Latest service status for Zapier"
+      }
+    },
+    {
+      "url": "https://zapier.com/legal/data-privacy",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:12 GMT",
+      "category": "Privacy & DPA",
+      "quotes": {
+        "location": "Zapier hosts data in AWS servers located in the United States",
+        "transfer": "Zapier’s DPA contains Standard Contractual Clauses (SCCs) for EU data"
+      }
+    },
+    {
+      "url": "https://help.zapier.com/hc/en-us/articles/38731463206029-Request-approval-to-keep-your-workflow-running-with-Human-in-the-Loop",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:13 GMT",
+      "category": "Trust & Security",
+      "quotes": {
+        "approval": "Human in the Loop is a built-in tool that lets you pause a Classic Zap at a certain step so a human can review"
+      }
+    },
+    {
+      "url": "https://help.zapier.com/hc/en-us/articles/43960366238221-How-to-get-started-with-AI-Guardrails-by-Zapier",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:13 GMT",
+      "category": "Trust & Security",
+      "quotes": {
+        "injection": "Identifies prompt injection and jailbreaking attempts designed to manipulate AI system behavior"
+      }
+    },
+    {
+      "url": "https://zapier.com/legal/terms-of-service",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:14 GMT",
+      "category": "Privacy & DPA",
+      "quotes": {
+        "protection": "To the extent that Zapier processes any personal data subject to GDPR, you are the data exporter and Zapier is the data importer."
+      }
+    },
+    {
+      "url": "https://trust.zapier.com/",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:14 GMT",
+      "category": "Trust & Security",
+      "quotes": {
+        "audit": "Zapier's latest SOC 2 Type II report and SOC 3 report",
+        "notice": "To receive email notifications about future subprocessor updates, please select Subscribe"
+      }
+    },
+    {
+      "url": "https://help.zapier.com/hc/en-us/articles/49374721349901-Understanding-the-audit-log-and-log-streams",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:16 GMT",
+      "category": "Trust & Security",
+      "quotes": {
+        "logs": "The audit log and log streams both record events in your Zapier account",
+        "events": "Log streams also support Zap execution events"
+      }
+    }
+  ],
+  "labels": {
+    "C01": ["AMBER", "audit"],
+    "C02": ["GREEN", "location", "transfer"],
+    "C03": ["GREEN", "transfer", "protection"],
+    "C04": ["GREEN", "incident"],
+    "C05": ["GREEN", "identity", "auth"],
+    "C06": ["GREEN", "encryption"],
+    "C07": ["GREEN", "recovery", "status"],
+    "C08": ["GREEN", "channel", "expires"],
+    "C09": ["ASK_VENDOR", "channel"],
+    "C10": ["GREEN", "removal"],
+    "C11": ["GREEN", "register", "supplier", "notice"],
+    "C12": ["AMBER", "training"],
+    "C13": ["AMBER", "retention"],
+    "C14": ["ASK_VENDOR", "approval"],
+    "C15": ["GREEN", "injection"],
+    "C16": ["GREEN", "approval"],
+    "C17": ["GREEN", "logs", "events"],
+    "C18": ["GREEN", "supplier", "retention"]
+  }
+}

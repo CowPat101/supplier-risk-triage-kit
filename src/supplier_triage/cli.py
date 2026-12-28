@@ -8,6 +8,7 @@ from pathlib import Path
 import sys
 from typing import Sequence
 
+from .breaches import BreachCatalogue
 from .engine import run_triage
 from .models import TriageResult
 from .renderer import build_document_bundle_zip, render_html, render_markdown
@@ -58,6 +59,8 @@ def _cmd_triage(args: argparse.Namespace) -> int:
     formats = _parse_formats(args.format)
     result = run_triage(
         args.vendor,
+        breach_catalogue=BreachCatalogue() if args.hibp else None,
+        previous_dir=args.previous_dir,
         vendor_name=args.name,
         use_case=args.use_case,
         sensitive_data=args.sensitive_data,
@@ -116,6 +119,7 @@ def _cmd_benchmark(args: argparse.Namespace) -> int:
         return 2
 
     summary_rows: list[dict[str, object]] = []
+    catalogue = BreachCatalogue() if args.hibp else None
     for entry in vendors:
         name = entry["name"]
         url = entry["url"]
@@ -123,6 +127,8 @@ def _cmd_benchmark(args: argparse.Namespace) -> int:
         result = run_triage(
             url,
             vendor_name=name,
+            breach_catalogue=catalogue,
+            previous_dir=args.previous_dir,
             use_case=entry.get("use_case", "General business evaluation"),
             sensitive_data=bool(entry.get("sensitive_data", False)),
             autonomous_writes=bool(entry.get("autonomous_writes", False)),
@@ -228,6 +234,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_bench.add_argument("--skip-tls", action="store_true", help="Skip live TLS/HSTS inspection.")
     p_bench.set_defaults(func=_cmd_benchmark)
 
+    for command in (p_triage, p_bench):
+        command.add_argument("--hibp", action="store_true", help="Check the public Have I Been Pwned breach catalogue.")
+        command.add_argument("--previous-dir", type=Path, help="Compare with earlier supplier JSON files in this directory.")
+
     # serve subcommand
     p_serve = sub.add_parser("serve", help="Start the local lightweight TPRM Web UI & document puller.")
     p_serve.add_argument("--host", default="127.0.0.1", help="Bind address (default: 127.0.0.1).")
@@ -249,4 +259,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         args_list = ["triage", *args_list]
     parser = build_parser()
     args = parser.parse_args(args_list)
+    previous = getattr(args, "previous_dir", None)
+    if previous is not None and previous.resolve() == Path(args.output_dir).resolve():
+        parser.error("--previous-dir must differ from --output-dir to preserve the earlier reports")
     return int(args.func(args))

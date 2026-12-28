@@ -124,6 +124,8 @@ See [docs/CLI.md](docs/CLI.md) for the full reference, outputs, and Web UI notes
 
 ## Benchmarks and verification
 
+Run `PYTHONPATH=src python3 benchmark/evaluate.py --errors` to check the grader offline against labelled public excerpts. See [accuracy measurements](benchmark/ACCURACY.md) for the separate validation set, evidence links and per-check results.
+
 Measured on 28 December 2026 from this repository at commit <code>b323ac8</code>. Each vendor run is a cold CLI triage from the bare domain with default flags (AI checks applicable, no <code>--sensitive-data</code>, no <code>--autonomous-writes</code>, 20-second time budget). Live sites change, so later runs can differ.
 
 | Run | Time | Tier | Green / Amber / Red / Ask Vendor / N/A | Pages fetched OK | PDFs pulled |
