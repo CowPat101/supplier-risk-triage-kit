@@ -19,6 +19,7 @@ from .collector import normalise_vendor_input, ssrf_block_reason
 from .engine import run_triage
 from .models import TriageResult
 from .renderer import build_document_bundle_zip, render_html, render_markdown
+from .questions import questions_for_missing_evidence
 from .rubric import load_rubric
 
 
@@ -203,7 +204,17 @@ class TriageWebApp:
                 data = _load_benchmark_json(self.benchmark_dir, slug)
                 if data is None:
                     return self._json_response({"error": "Benchmark brief not found."}, status=404)
-                return self._json_response({"run_id": None, "benchmark_slug": slug, "result": data})
+                return self._json_response({
+                        "run_id": None,
+                        "benchmark_slug": slug,
+                        "result": data,
+                        "check_questions": questions_for_missing_evidence(
+                            str(data.get("vendor_name") or ""),
+                            str(data.get("use_case") or ""),
+                            data.get("findings") or [],
+                            self.rubric_cache,
+                        ),
+                    })
             if len(parts) == 2 and parts[1] in ("export.md", "export.html") and self.benchmark_dir:
                 ext = "md" if parts[1].endswith(".md") else "html"
                 fpath = self.benchmark_dir / f"{slug}.{ext}"
@@ -329,10 +340,14 @@ class TriageWebApp:
             return self._json_response({"error": f"Triage failed: {exc}"}, status=500)
 
         run_id = self.store.put(result)
+        result_data = result.to_dict(include_preview=True)
         payload: dict[str, Any] = {
+            "check_questions": questions_for_missing_evidence(
+                result.vendor_name, result.use_case, result_data["findings"], self.rubric_cache
+            ),
             "run_id": run_id,
             "benchmark_slug": None,
-            "result": result.to_dict(include_preview=True),
+            "result": result_data,
             "exports": self._inline_exports(result),
         }
         encoded = json.dumps(payload, ensure_ascii=False).encode("utf-8")

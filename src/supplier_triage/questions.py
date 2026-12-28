@@ -85,3 +85,22 @@ def generate_follow_up_questions(
         )
 
     return questions
+
+
+def questions_for_missing_evidence(
+    vendor_name: str,
+    use_case: str,
+    findings: list[dict[str, Any]],
+    rubric: dict[str, Any],
+) -> dict[str, str]:
+    """Return the rubric question for every check without public evidence."""
+    checks = {c["id"]: c for c in rubric["checks"]}
+    clean_use_case = (use_case or "").strip() or "our intended business use case"
+    out: dict[str, str] = {}
+    for f in findings:
+        cid = f.get("check_id")
+        if f.get("status") == "ASK_VENDOR" and cid in checks:
+            template = checks[cid].get("question_template")
+            if template:
+                out[cid] = str(template).format(vendor=vendor_name, use_case=clean_use_case)
+    return out
