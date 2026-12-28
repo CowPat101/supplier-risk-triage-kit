@@ -866,6 +866,29 @@ def _install_public_redirect_guard() -> None:
 
 _install_public_redirect_guard()
 
+_REAL_URLOPEN = urllib.request.urlopen
+
+
+def _open_public_url(
+    req: urllib.request.Request,
+    timeout: float,
+    ctx: ssl.SSLContext,
+):
+    """Open a URL with the SSRF redirect guard attached to this request.
+
+    urllib.request.urlopen(..., context=ctx) builds a fresh opener and ignores
+    the guard installed on the default opener. When urlopen has not been patched
+    by tests, use an explicit opener that carries both the TLS context and the
+    public-only redirect handler. Patched urlopen call sites stay intact.
+    """
+    if urllib.request.urlopen is _REAL_URLOPEN:
+        opener = urllib.request.build_opener(
+            _PublicOnlyRedirectHandler(),
+            urllib.request.HTTPSHandler(context=ctx),
+        )
+        return opener.open(req, timeout=timeout)
+    return urllib.request.urlopen(req, timeout=timeout, context=ctx)
+
 
 def fetch_url(
     url: str,
@@ -899,9 +922,10 @@ def fetch_url(
     )
 
     try:
-        # Keep urllib.request.urlopen as the call site so existing tests that patch it
-        # still intercept fetches. Redirect targets are checked on the final URL below.
-        with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
+        # Tests that patch urllib.request.urlopen still intercept this path.
+        # Otherwise the opener carries the SSRF redirect guard, which urlopen(context=)
+        # would drop by constructing a fresh opener.
+        with _open_public_url(req, timeout, ctx) as resp:
             status = getattr(resp, "status", 200)
             final_url = resp.geturl()
             redirected = ssrf_block_reason(final_url)
@@ -1125,6 +1149,8 @@ def fetch_url(
 
 def _fetch_raw_text(url: str, timeout: float = 5.0, ssl_context: ssl.SSLContext | None = None) -> tuple[int | None, str]:
     """Lightweight helper for robots.txt and sitemap.xml discovery."""
+    if ssrf_block_reason(url):
+        return None, ""
     ctx = ssl_context or ssl.create_default_context()
     req = urllib.request.Request(
         url,
@@ -1135,7 +1161,10 @@ def _fetch_raw_text(url: str, timeout: float = 5.0, ssl_context: ssl.SSLContext 
         },
     )
     try:
-        with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
+        with _open_public_url(req, timeout, ctx) as resp:
+            final_url = resp.geturl() or url
+            if ssrf_block_reason(final_url):
+                return None, ""
             status = getattr(resp, "status", 200)
             raw = resp.read(1_500_000)
             text = _decode_body(raw, resp.headers.get("Content-Encoding", ""), resp.headers.get("Content-Type", ""))
