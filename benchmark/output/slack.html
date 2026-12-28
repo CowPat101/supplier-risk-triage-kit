@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supplier Risk Triage Brief — Slack</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --border: #e2e8f0;
+    --accent: #1d4ed8;
+    --green-bg: #dcfce7; --green-ink: #166534;
+    --amber-bg: #fef3c7; --amber-ink: #92400e;
+    --red-bg: #fee2e2; --red-ink: #991b1b;
+    --ask-bg: #e0e7ff; --ask-ink: #3730a3;
+    --na-bg: #f1f5f9; --na-ink: #475569;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px 16px; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    line-height: 1.45; font-size: 14px;
+  }
+  .page {
+    max-width: 1120px; margin: 0 auto; background: var(--card);
+    border: 1px solid var(--border); border-radius: 12px; padding: 28px 32px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  }
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start;
+    gap: 16px; border-bottom: 2px solid var(--border); padding-bottom: 16px; margin-bottom: 18px;
+  }
+  h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: -0.01em; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .meta a { color: var(--accent); text-decoration: none; }
+  .meta a:hover { text-decoration: underline; }
+  .tier-pill {
+    padding: 8px 14px; border-radius: 8px; font-weight: 700; font-size: 14px; white-space: nowrap;
+  }
+  .tier-1 { background: var(--red-bg); color: var(--red-ink); border: 1px solid #fecaca; }
+  .tier-2 { background: var(--amber-bg); color: var(--amber-ink); border: 1px solid #fde68a; }
+  .tier-3 { background: var(--green-bg); color: var(--green-ink); border: 1px solid #bbf7d0; }
+  .callout {
+    background: #f8fafc; border-left: 4px solid var(--accent); padding: 12px 14px;
+    border-radius: 6px; margin-bottom: 18px; font-size: 13px;
+  }
+  .summary-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px; margin-bottom: 20px;
+  }
+  .stat-card {
+    border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; text-align: center;
+  }
+  .stat-val { font-size: 22px; font-weight: 700; line-height: 1.2; }
+  .stat-lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+  h2 { font-size: 16px; margin: 22px 0 10px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  .group-heading { font-size: 14px; margin: 16px 0 8px; color: #1e293b; }
+  .table-wrap { overflow-x: auto; margin-bottom: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #f1f5f9; font-weight: 600; font-size: 12px; color: #334155; }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; white-space: nowrap;
+  }
+  .badge-green { background: var(--green-bg); color: var(--green-ink); }
+  .badge-amber { background: var(--amber-bg); color: var(--amber-ink); }
+  .badge-red { background: var(--red-bg); color: var(--red-ink); }
+  .badge-ask { background: var(--ask-bg); color: var(--ask-ink); }
+  .badge-na { background: var(--na-bg); color: var(--na-ink); }
+  .snippet {
+    margin-top: 5px; font-size: 12px; color: var(--muted); font-style: italic;
+    background: #f8fafc; padding: 5px 8px; border-radius: 4px; border-left: 2px solid #cbd5e1;
+  }
+  .src-link {
+    display: inline-block; color: var(--accent); text-decoration: none;
+    font-size: 12px; margin-right: 8px; word-break: break-all;
+  }
+  .src-link:hover { text-decoration: underline; }
+  .muted { color: var(--muted); }
+  .questions { padding-left: 20px; margin: 8px 0 18px; }
+  .questions li { margin-bottom: 8px; }
+  footer {
+    margin-top: 22px; padding-top: 12px; border-top: 1px solid var(--border);
+    color: var(--muted); font-size: 12px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+  @media print {
+    body { background: #fff; padding: 0; font-size: 11px; }
+    .page { box-shadow: none; border: none; padding: 0; max-width: 100%; }
+    a { color: #1d4ed8; }
+    .group-heading { page-break-after: avoid; }
+    tr { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div>
+      <h1>Supplier Risk Triage Brief — Slack</h1>
+      <div class="meta">
+        Primary URL: <a href="https://slack.com" target="_blank" rel="noopener noreferrer">https://slack.com</a>
+        &nbsp;·&nbsp; Use case: <strong>Internal team messaging and AI thread summarisation</strong>
+        &nbsp;·&nbsp; Assessed: 2026-12-28 18:50 GMT
+      </div>
+      <div class="meta" style="margin-top:4px;">
+        Sensitive data: <strong>Yes</strong> ·
+        Autonomous writes: <strong>No</strong> ·
+        AI/Agentic scope: <strong>Applicable</strong>
+      </div>
+    </div>
+    <div class="tier-pill tier-2">Tier 2 (Targeted Review)</div>
+  </header>
+
+  <div class="callout">
+    <strong>Tiering rationale:</strong> Assigned Tier 2 (Targeted Review) because the supplier touches internal or sensitive data without autonomous write actions.<br>
+    <strong>Recommended action:</strong> Conduct a focused targeted review and resolve the 3–5 prioritised gap questions with the vendor prior to onboarding.
+  </div>
+
+  <div class="summary-grid">
+    <div class="stat-card"><div class="stat-val" style="color:var(--green-ink)">10</div><div class="stat-lbl">Green</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--amber-ink)">2</div><div class="stat-lbl">Amber</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--red-ink)">0</div><div class="stat-lbl">Red</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--ask-ink)">6</div><div class="stat-lbl">Ask Vendor</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--na-ink)">0</div><div class="stat-lbl">N/A</div></div>
+    <div class="stat-card"><div class="stat-val">20/20</div><div class="stat-lbl">Pages OK (0 blk · 0 JS)</div></div>
+  </div>
+
+  <h2>Assessment Breakdown (18 Checks)</h2>
+  <h3 class="group-heading">Core TPRM &amp; Governance</h3><div class="table-wrap"><table><thead><tr><th style="width:6%">ID</th><th style="width:20%">Check</th><th style="width:11%">Status</th><th style="width:41%">Evidence Summary &amp; Snippet</th><th style="width:22%">Exact Public Source(s)</th></tr></thead><tbody><tr><td class="col-id"><code>C01</code></td><td class="col-name"><strong>ISO certifications &amp; external attestations</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public pages confirm ISO/IEC 27001, SOC 2 (type unspecified).</div><div class="snippet">“Slack has received internationally recognised security certifications for ISO 27001 (information security management system), ISO 27017 (security controls for the provision and use of cloud services) and ISO 27018 (for…”</div></td><td class="col-src"><a class="src-link" href="https://slack.com/intl/en-gb/trust/compliance/gdpr" target="_blank" rel="noopener noreferrer">slack.com/intl/en-gb/trust/compliance/gdpr</a><a class="src-link" href="https://slack.com/intl/en-gb/trust/compliance" target="_blank" rel="noopener noreferrer">slack.com/intl/en-gb/trust/compliance</a><a class="src-link" href="https://slack.com/intl/en-gb/trust/privacy-request" target="_blank" rel="noopener noreferrer">slack.com/intl/en-gb/trust/privacy-request</a><a class="src-link" href="https://www.salesforce.com/en-us/wp-content/uploads/sites/4/documents/legal/misc/trust-and-compliance-change-log.pdf?bc=HL" target="_blank" rel="noopener noreferrer">salesforce.com/en-us/wp-content/uploads/sites/4…</a></td></tr><tr><td class="col-id"><code>C02</code></td><td class="col-name"><strong>Data residency &amp; cross-border transfers</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public pages document hosting/data residency and lawful cross-border transfer mechanisms.</div><div class="snippet">“Data residency for Slack lets organisations choose the country or region where they want to store their encrypted data at rest.”</div></td><td class="col-src"><a class="src-link" href="https://slack.com/intl/en-gb/trust/security" target="_blank" rel="noopener noreferrer">slack.com/intl/en-gb/trust/security</a><a class="src-link" href="https://slack.com/intl/en-gb/trust/compliance/gdpr" target="_blank" rel="noopener noreferrer">slack.com/intl/en-gb/trust/compliance/gdpr</a><a class="src-link" href="https://slack.com/intl/en-gb/trust/privacy/privacy-faq" target="_blank" rel="noopener noreferrer">slack.com/intl/en-gb/trust/privacy/privacy…</a></td></tr><tr><td class="col-id"><code>C03</code></td><td class="col-name"><strong>DPA / GDPR / UK GDPR terms</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public legal pages confirm DPA, GDPR, SCCs terms.</div><div class="snippet">“Data processing addendum”</div></td><td class="col-src"><a class="src-link" href="https://slack.com/intl/en-gb/terms-of-service/data-processing" target="_blank" rel="noopener noreferrer">slack.com/intl/en-gb/terms-of-service/data…</a><a class="src-link" href="https://slack.com/intl/en-gb/trust/compliance" target="_blank" rel="noopener noreferrer">slack.com/intl/en-gb/trust/compliance</a><a class="src-link" href="https://slack.com/intl/en-gb/trust/compliance/gdpr" target="_blank" rel="noopener noreferrer">slack.com/intl/en-gb/trust/compliance/gdpr</a></td></tr><tr><td class="col-id"><code>C04</code></td><td class="col-name"><strong>Incident / breach notification SLA</strong></td><td class="col-status"><span class="badge badge-ask">Ask Vendor</span></td><td class="col-ev"><div>No explicit public security incident or personal data breach notification SLA was found in the fetched pages.</div></td><td class="col-src"><span class="muted">—</span></td></tr></tbody></table></div><h3 class="group-heading">Security &amp; Resilience</h3><div class="table-wrap"><table><thead><tr><th style="width:6%">ID</th><th style="width:20%">Check</th><th style="width:11%">Status</th><th style="width:41%">Evidence Summary &amp; Snippet</th><th style="width:22%">Exact Public Source(s)</th></tr></thead><tbody><tr><td class="col-id"><code>C05</code></td><td class="col-name"><strong>SSO / MFA &amp; RBAC</strong></td><td class="col-status"><span class="badge badge-amber">AMBER</span></td><td class="col-ev"><div>Public pages confirm SSO (SAML/OIDC), but full SSO + MFA + RBAC coverage was not confirmed.</div><div class="snippet">“Ensure that only the right people and approved devices can access your company’s information in Slack with features such as single sign-on, domain claiming and support for enterprise mobility management.”</div></td><td class="col-src"><a class="src-link" href="https://slack.com/intl/en-gb/trust/security" target="_blank" rel="noopener noreferrer">slack.com/intl/en-gb/trust/security</a></td></tr><tr><td class="col-id"><code>C06</code></td><td class="col-name"><strong>Encryption in transit / at rest</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public security pages confirm encryption both in transit and at rest.</div><div class="snippet">“In Slack, customer data is encrypted at rest and in transit by default.”</div></td><td class="col-src"><a class="src-link" href="https://slack.com/intl/en-gb/trust/security" target="_blank" rel="noopener noreferrer">slack.com/intl/en-gb/trust/security</a><a class="src-link" href="https://slack.com/intl/en-gb/trust/privacy/privacy-faq" target="_blank" rel="noopener noreferrer">slack.com/intl/en-gb/trust/privacy/privacy…</a></td></tr><tr><td class="col-id"><code>C07</code></td><td class="col-name"><strong>Business continuity (BCP/DR) &amp; uptime SLA</strong></td><td class="col-status"><span class="badge badge-amber">AMBER</span></td><td class="col-ev"><div>Partial resilience evidence found (live public status page); full BCP/DR testing and RTO/RPO targets not confirmed.</div><div class="snippet">“Live public status page fetched (Slack System Status): Slack System Status Status Dashboard History Contact Slack is up and running Having trouble? Troubleshoot connection issues or reach us at the Help Center SUBSCRIBE TO…”</div></td><td class="col-src"><a class="src-link" href="https://slack-status.com/" target="_blank" rel="noopener noreferrer">slack-status.com</a></td></tr><tr><td class="col-id"><code>C08</code></td><td class="col-name"><strong>Vulnerability disclosure, security.txt &amp; bug bounty</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Verified /.well-known/security.txt and public vulnerability disclosure / bug bounty programme.</div><div class="snippet">“# Please report bugs that do not represent a security risk at https://slack.com/help | Contact: https://hackerone.com/slack/ | Acknowledgements: https://hackerone.com/slack/thanks | Policy: https://hackerone.com/slack/”</div></td><td class="col-src"><a class="src-link" href="https://slack.com/.well-known/security.txt" target="_blank" rel="noopener noreferrer">slack.com/.well-known/security.txt</a></td></tr><tr><td class="col-id"><code>C09</code></td><td class="col-name"><strong>Public breach / CVE track record</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Live NVD CVE API lookup verified zero product-matched CVEs (confirm any non-CVE SaaS incidents with vendor).</div><div class="snippet">“Live NVD CVE API v2.0 lookup for &#x27;slack&#x27; (domain: slack.com): 149 raw keyword hits returned; 0 product-matched CVE(s) identified.”</div></td><td class="col-src"><a class="src-link" href="https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=slack&amp;resultsPerPage=15" target="_blank" rel="noopener noreferrer">services.nvd.nist.gov/rest/json/cves/2.0</a></td></tr></tbody></table></div><h3 class="group-heading">Privacy &amp; Supply Chain</h3><div class="table-wrap"><table><thead><tr><th style="width:6%">ID</th><th style="width:20%">Check</th><th style="width:11%">Status</th><th style="width:41%">Evidence Summary &amp; Snippet</th><th style="width:22%">Exact Public Source(s)</th></tr></thead><tbody><tr><td class="col-id"><code>C10</code></td><td class="col-name"><strong>Data retention &amp; deletion</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public policies specify customer data retention periods and deletion/erasure timelines.</div><div class="snippet">“AI in Slack uses off-the-shelf LLMs where the models are not updated by and don’t in other ways retain Customer Data after a request to them.”</div></td><td class="col-src"><a class="src-link" href="https://slack.com/intl/en-gb/trust/data-management/privacy-principles" target="_blank" rel="noopener noreferrer">slack.com/intl/en-gb/trust/data-management…</a><a class="src-link" href="https://slack.com/intl/en-gb/trust/privacy/privacy-policy" target="_blank" rel="noopener noreferrer">slack.com/intl/en-gb/trust/privacy/privacy…</a><a class="src-link" href="https://slack.com/intl/en-gb/trust/compliance/ccpa-faq" target="_blank" rel="noopener noreferrer">slack.com/intl/en-gb/trust/compliance/ccpa…</a></td></tr><tr><td class="col-id"><code>C11</code></td><td class="col-name"><strong>Subprocessor transparency &amp; change notice</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public subprocessor register and advance change-notification / objection process are documented.</div><div class="snippet">“For notifications of new sub-processors click here to subscribe”</div></td><td class="col-src"><a class="src-link" href="https://www.salesforce.com/company/legal/trust-and-compliance-documentation/?bc=HL" target="_blank" rel="noopener noreferrer">salesforce.com/company/legal/trust-and-complian…</a><a class="src-link" href="https://slack.com/intl/en-gb/trust/compliance" target="_blank" rel="noopener noreferrer">slack.com/intl/en-gb/trust/compliance</a><a class="src-link" href="https://slack.com/intl/en-gb/trust/privacy/privacy-faq" target="_blank" rel="noopener noreferrer">slack.com/intl/en-gb/trust/privacy/privacy…</a></td></tr></tbody></table></div><h3 class="group-heading">AI &amp; Agentic Controls</h3><div class="table-wrap"><table><thead><tr><th style="width:6%">ID</th><th style="width:20%">Check</th><th style="width:11%">Status</th><th style="width:41%">Evidence Summary &amp; Snippet</th><th style="width:22%">Exact Public Source(s)</th></tr></thead><tbody><tr><td class="col-id"><code>C12</code></td><td class="col-name"><strong>Model-training defaults / opt-out</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public pages explicitly state business/API/customer data is not used to train AI models by default.</div><div class="snippet">“For any model that will be used broadly across all our customers, we do not build or train these models in such a way that they could reproduce some part of Customer Data.”</div></td><td class="col-src"><a class="src-link" href="https://slack.com/intl/en-gb/trust/data-management/privacy-principles" target="_blank" rel="noopener noreferrer">slack.com/intl/en-gb/trust/data-management…</a></td></tr><tr><td class="col-id"><code>C13</code></td><td class="col-name"><strong>Zero-data-retention (ZDR) availability</strong></td><td class="col-status"><span class="badge badge-ask">Ask Vendor</span></td><td class="col-ev"><div>No public documentation confirming or ruling out zero-data-retention (ZDR) for AI inputs/outputs was found in the fetched pages.</div></td><td class="col-src"><span class="muted">—</span></td></tr><tr><td class="col-id"><code>C14</code></td><td class="col-name"><strong>Tool/connector read-vs-write permissions</strong></td><td class="col-status"><span class="badge badge-ask">Ask Vendor</span></td><td class="col-ev"><div>No public documentation detailing read-vs-write permission scoping for tools, connectors, or API tokens was found in the fetched pages.</div></td><td class="col-src"><span class="muted">—</span></td></tr><tr><td class="col-id"><code>C15</code></td><td class="col-name"><strong>Untrusted-data &amp; prompt-injection boundaries</strong></td><td class="col-status"><span class="badge badge-ask">Ask Vendor</span></td><td class="col-ev"><div>No public technical documentation on prompt-injection mitigations or untrusted-data isolation boundaries was found in the fetched pages.</div></td><td class="col-src"><span class="muted">—</span></td></tr><tr><td class="col-id"><code>C16</code></td><td class="col-name"><strong>Human-in-the-loop approval gates</strong></td><td class="col-status"><span class="badge badge-ask">Ask Vendor</span></td><td class="col-ev"><div>No public evidence of configurable human-in-the-loop approval gates before write or tool actions was found in the fetched pages.</div></td><td class="col-src"><span class="muted">—</span></td></tr><tr><td class="col-id"><code>C17</code></td><td class="col-name"><strong>Autonomous action audit logs</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public security docs confirm exportable or SIEM-integrated audit logging for user/API actions.</div><div class="snippet">“We protect your data with tools such as Slack Enterprise Key Management (Slack EKM), audit logs and native data loss prevention (DLP) as well as support for third-party DLP providers.”</div></td><td class="col-src"><a class="src-link" href="https://slack.com/intl/en-gb/trust/security" target="_blank" rel="noopener noreferrer">slack.com/intl/en-gb/trust/security</a></td></tr><tr><td class="col-id"><code>C18</code></td><td class="col-name"><strong>Third-party LLM / subprocessor chaining</strong></td><td class="col-status"><span class="badge badge-ask">Ask Vendor</span></td><td class="col-ev"><div>No public disclosure clarifying third-party LLM providers or AI subprocessor chaining was found in the fetched pages.</div></td><td class="col-src"><span class="muted">—</span></td></tr></tbody></table></div>
+
+  <h2>Targeted Follow-Up Questions (Prioritised)</h2>
+  <ol class="questions">
+    <li><span class="badge badge-ask">Ask Vendor</span> <strong>C04 (Incident / breach notification SLA):</strong> What is Slack&#x27;s binding contractual SLA (in hours) for notifying customers of a confirmed security incident or personal data breach affecting customer data?</li><li><span class="badge badge-ask">Ask Vendor</span> <strong>C13 (Zero-data-retention (ZDR) availability):</strong> Is Zero-Data-Retention (ZDR) available for Slack on our target tier for Internal team messaging and AI thread summarisation, which endpoints or features are excluded (e.g. abuse-monitoring logs), and what contractual addendum is required?</li><li><span class="badge badge-ask">Ask Vendor</span> <strong>C18 (Third-party LLM / subprocessor chaining):</strong> Which third-party LLM or AI model providers receive customer data when using Slack for Internal team messaging and AI thread summarisation, can model routing be pinned, and do downstream providers enforce ZDR and non-training terms?</li><li><span class="badge badge-ask">Ask Vendor</span> <strong>C15 (Untrusted-data &amp; prompt-injection boundaries):</strong> What architectural controls does Slack enforce to prevent indirect prompt injection and isolate untrusted external content from privileged actions in Internal team messaging and AI thread summarisation?</li><li><span class="badge badge-ask">Ask Vendor</span> <strong>C14 (Tool/connector read-vs-write permissions):</strong> Can Slack&#x27;s connectors, integrations, and API tokens be restricted to least-privilege read-only scopes, and how are write permissions isolated for Internal team messaging and AI thread summarisation?</li>
+  </ol>
+
+  <h2>Pulled Public Documentation &amp; Fetch Log</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Category</th>
+          <th>Outcome</th>
+          <th>HTTP</th>
+          <th>Chars / Size</th>
+          <th>Exact Public URL</th>
+          <th>Note</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Privacy &amp; DPA</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>6,075</td><td><a class="src-link" href="https://slack.com/intl/en-gb/terms-of-service/data-processing" target="_blank" rel="noopener noreferrer">slack.com/intl/en-gb/terms-of-service/data…</a></td><td>Fetched cleanly.</td></tr><tr><td>Trust &amp; Security</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>11,572</td><td><a class="src-link" href="https://slack.com/intl/en-gb/trust/security" target="_blank" rel="noopener noreferrer">slack.com/intl/en-gb/trust/security</a></td><td>Fetched cleanly.</td></tr><tr><td>Privacy &amp; DPA</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>12,643</td><td><a class="src-link" href="https://slack.com/intl/en-gb/trust/data-management/privacy-principles" target="_blank" rel="noopener noreferrer">slack.com/intl/en-gb/trust/data-management…</a></td><td>Fetched cleanly.</td></tr><tr><td>Trust &amp; Security</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>12,598</td><td><a class="src-link" href="https://slack.com/intl/en-gb/" target="_blank" rel="noopener noreferrer">slack.com/intl/en-gb</a></td><td>Fetched cleanly.</td></tr><tr><td>Certifications &amp; ISO</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>11,462</td><td><a class="src-link" href="https://slack.com/intl/en-gb/trust/compliance" target="_blank" rel="noopener noreferrer">slack.com/intl/en-gb/trust/compliance</a></td><td>Fetched cleanly.</td></tr><tr><td>Vulnerability &amp; Advisories</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>212</td><td><a class="src-link" href="https://slack.com/.well-known/security.txt" target="_blank" rel="noopener noreferrer">slack.com/.well-known/security.txt</a></td><td>Plain-text public disclosure fetched.</td></tr><tr><td>Resilience &amp; Status</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>1,524</td><td><a class="src-link" href="https://slack-status.com/" target="_blank" rel="noopener noreferrer">slack-status.com</a></td><td>Fetched cleanly.</td></tr><tr><td>Certifications &amp; ISO</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>10,761</td><td><a class="src-link" href="https://slack.com/intl/en-gb/trust/compliance/gdpr" target="_blank" rel="noopener noreferrer">slack.com/intl/en-gb/trust/compliance/gdpr</a></td><td>Fetched cleanly.</td></tr><tr><td>Privacy &amp; DPA</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>44,750</td><td><a class="src-link" href="https://slack.com/intl/en-gb/trust/privacy/privacy-policy" target="_blank" rel="noopener noreferrer">slack.com/intl/en-gb/trust/privacy/privacy…</a></td><td>Fetched cleanly.</td></tr><tr><td>Privacy &amp; DPA</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>5,956</td><td><a class="src-link" href="https://slack.com/intl/en-gb/trust/privacy-request" target="_blank" rel="noopener noreferrer">slack.com/intl/en-gb/trust/privacy-request</a></td><td>Fetched cleanly.</td></tr><tr><td>Privacy &amp; DPA</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>901</td><td><a class="src-link" href="https://slack.com/intl/en-gb/get-started?terms=data-processing&amp;entry_point=page_legal_subpage" target="_blank" rel="noopener noreferrer">slack.com/intl/en-gb/get-started</a></td><td>Fetched cleanly.</td></tr><tr><td>Privacy &amp; DPA</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>12,042</td><td><a class="src-link" href="https://slack.com/intl/en-gb/trust/privacy/privacy-faq" target="_blank" rel="noopener noreferrer">slack.com/intl/en-gb/trust/privacy/privacy…</a></td><td>Fetched cleanly.</td></tr><tr><td>Certifications &amp; ISO</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>12,071</td><td><a class="src-link" href="https://www.salesforce.com/company/legal/trust-and-compliance-documentation/?bc=HL" target="_blank" rel="noopener noreferrer">salesforce.com/company/legal/trust-and-complian…</a></td><td>Fetched cleanly.</td></tr><tr><td>Certifications &amp; ISO</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>12,915</td><td><a class="src-link" href="https://slack.com/intl/en-gb/trust/compliance/ccpa-faq" target="_blank" rel="noopener noreferrer">slack.com/intl/en-gb/trust/compliance/ccpa…</a></td><td>Fetched cleanly.</td></tr><tr><td>Privacy &amp; DPA</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>PDF (94,516 B)</td><td><a class="src-link" href="https://www.salesforce.com/en-us/wp-content/uploads/sites/4/documents/legal/misc/slack-security-privacy-and-architecture.pdf?bc=HL" target="_blank" rel="noopener noreferrer">salesforce.com/en-us/wp-content/uploads/sites/4…</a></td><td>Public PDF fetched (94,516 bytes).</td></tr><tr><td>Trust &amp; Security</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>7,678</td><td><a class="src-link" href="https://slack.com/intl/en-gb/trust" target="_blank" rel="noopener noreferrer">slack.com/intl/en-gb/trust</a></td><td>Fetched cleanly.</td></tr><tr><td>Certifications &amp; ISO</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>PDF (1,254,191 B)</td><td><a class="src-link" href="https://www.salesforce.com/en-us/wp-content/uploads/sites/4/documents/legal/misc/trust-and-compliance-change-log.pdf?bc=HL" target="_blank" rel="noopener noreferrer">salesforce.com/en-us/wp-content/uploads/sites/4…</a></td><td>Public PDF fetched (1,254,191 bytes).</td></tr><tr><td>Certifications &amp; ISO</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>PDF (80,546 B)</td><td><a class="src-link" href="https://www.salesforce.com/en-us/wp-content/uploads/sites/4/documents/legal/Privacy/data-privacy-framework-certification.pdf?bc=HL" target="_blank" rel="noopener noreferrer">salesforce.com/en-us/wp-content/uploads/sites/4…</a></td><td>Public PDF fetched (80,546 bytes).</td></tr><tr><td>Privacy &amp; DPA</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>PDF (183,703 B)</td><td><a class="src-link" href="https://www.salesforce.com/en-us/wp-content/uploads/sites/4/documents/legal/misc/salesforce-security-privacy-and-architecture.pdf?bc=HL" target="_blank" rel="noopener noreferrer">salesforce.com/en-us/wp-content/uploads/sites/4…</a></td><td>Public PDF fetched (183,703 bytes).</td></tr><tr><td>Vulnerability &amp; Advisories</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>129</td><td><a class="src-link" href="https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=slack&amp;resultsPerPage=15" target="_blank" rel="noopener noreferrer">services.nvd.nist.gov/rest/json/cves/2.0</a></td><td>Live NVD lookup complete: 0 product-matched CVE(s) out of 149 keyword hits.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <footer>
+    <span>100% public vendor evidence only · Zero confidential or fabricated data</span>
+    <span>Rubric v1.1.0 · 2026-12-28 18:50 GMT</span>
+  </footer>
+</div>
+</body>
+</html>

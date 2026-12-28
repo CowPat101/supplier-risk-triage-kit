@@ -1,0 +1,656 @@
+{
+  "vendor_name": "Figma",
+  "vendor_slug": "figma",
+  "vendor_url": "https://www.figma.com",
+  "use_case": "Public marketing wireframes and non-sensitive UI design prototyping",
+  "sensitive_data": false,
+  "autonomous_writes": false,
+  "ai_applicable": true,
+  "generated_at_london": "2026-12-28 18:50 GMT",
+  "rubric_version": "1.1.0",
+  "tier": {
+    "tier_id": "tier_3",
+    "level": 3,
+    "label": "Tier 3 (Fast-Track)",
+    "summary": "Low-risk SaaS with no sensitive data and no autonomous write actions.",
+    "review_action": "Fast-track onboarding subject to standard SSO/access hygiene and resolving any material RED or high-priority Ask Vendor items.",
+    "rationale": "Assigned Tier 3 (Fast-Track) because the use case involves neither sensitive data nor autonomous write actions."
+  },
+  "status_counts": {
+    "GREEN": 9,
+    "AMBER": 3,
+    "RED": 0,
+    "ASK_VENDOR": 6,
+    "N/A": 0
+  },
+  "fetch_counts": {
+    "total": 19,
+    "ok": 18,
+    "blocked": 0,
+    "js_shell": 0,
+    "http_error": 0,
+    "other_error": 1,
+    "pdf": 0
+  },
+  "findings": [
+    {
+      "check_id": "C01",
+      "number": 1,
+      "group": "Core TPRM & Governance",
+      "name": "ISO certifications & external attestations",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public pages confirm SOC 2 Type II, ISO/IEC 27001, ISO/IEC 42001, Penetration Testing.",
+      "evidence_snippet": "Implementation of a comprehensive security program, including regular risk assessments, vulnerability scanning, and independent audits (e.g., SOC 2 Type 2, ISO 27001, and ISO 27018 certifications).",
+      "source_urls": [
+        "https://www.figma.com/legal/dpa/",
+        "https://www.figma.com/security/",
+        "https://compliance.figma.com/d/figma-iso-iec-27001-2022-certificate/dvrqfS?lng=en"
+      ],
+      "detected_items": [
+        "SOC 2 Type II",
+        "ISO/IEC 27001",
+        "ISO/IEC 42001",
+        "Penetration Testing"
+      ]
+    },
+    {
+      "check_id": "C02",
+      "number": 2,
+      "group": "Core TPRM & Governance",
+      "name": "Data residency & cross-border transfers",
+      "ai_only": false,
+      "status": "AMBER",
+      "summary": "Public pages confirm cross-border transfer mechanisms, but regional data residency options were not fully detailed.",
+      "evidence_snippet": "These safeguards include implementing the Module 2 of European Commission’s Standard Contractual Clauses as issued on 4 June 2021 under Article 46(2) GDPR for transfers originating in the EEA, Switzerland (with amendments…",
+      "source_urls": [
+        "https://www.figma.com/legal/privacy/",
+        "https://www.figma.com/legal/dpa/",
+        "https://www.atlassian.com/legal/privacy-policy"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C03",
+      "number": 3,
+      "group": "Core TPRM & Governance",
+      "name": "DPA / GDPR / UK GDPR terms",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public legal pages confirm DPA, UK GDPR, SCCs terms.",
+      "evidence_snippet": "You can access Standard Contractual Clauses implemented into Figma's Customer DPA here.",
+      "source_urls": [
+        "https://www.figma.com/legal/privacy/",
+        "https://www.figma.com/legal/dpa/",
+        "https://www.atlassian.com/legal/product-terms"
+      ],
+      "detected_items": [
+        "DPA",
+        "UK GDPR",
+        "SCCs"
+      ]
+    },
+    {
+      "check_id": "C04",
+      "number": 4,
+      "group": "Core TPRM & Governance",
+      "name": "Incident / breach notification SLA",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public terms specify a security/breach notification SLA of 72 hours (within 72h threshold).",
+      "evidence_snippet": "Figma must notify Customer without undue delay and, where feasible, within 72 hours after becoming aware of a breach of Figma’s security leading to the accidental or unlawful destruction, loss, alteration, unauthorized…",
+      "source_urls": [
+        "https://www.figma.com/legal/dpa/"
+      ],
+      "detected_items": [
+        "72h SLA"
+      ]
+    },
+    {
+      "check_id": "C05",
+      "number": 5,
+      "group": "Security & Resilience",
+      "name": "SSO / MFA & RBAC",
+      "ai_only": false,
+      "status": "AMBER",
+      "summary": "Public pages confirm MFA/2FA, but full SSO + MFA + RBAC coverage was not confirmed.",
+      "evidence_snippet": "If you enable phone based two-factor authentication, we collect a phone number.",
+      "source_urls": [
+        "https://www.figma.com/legal/privacy/",
+        "https://www.figma.com/security/"
+      ],
+      "detected_items": [
+        "MFA/2FA"
+      ]
+    },
+    {
+      "check_id": "C06",
+      "number": 6,
+      "group": "Security & Resilience",
+      "name": "Encryption in transit / at rest",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public security pages confirm encryption both in transit and at rest.",
+      "evidence_snippet": "Encryption of Customer Personal Data at rest and in transit (TLS/SSL and AES-256 or equivalent) and other measures consistent with industry standards.",
+      "source_urls": [
+        "https://www.figma.com/legal/dpa/"
+      ],
+      "detected_items": [
+        "In Transit (TLS)",
+        "At Rest (AES-256/Encrypted)"
+      ]
+    },
+    {
+      "check_id": "C07",
+      "number": 7,
+      "group": "Security & Resilience",
+      "name": "Business continuity (BCP/DR) & uptime SLA",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public pages confirm BCP/DR, Uptime SLA, Public Status Page.",
+      "evidence_snippet": "Measures to ensure the ongoing confidentiality, integrity, availability, and resilience of processing systems and services, including robust backup and disaster recovery plans.",
+      "source_urls": [
+        "https://www.figma.com/legal/dpa/",
+        "https://compliance.figma.com/d/figma-iso-iec-27001-2022-certificate/dvrqfS?lng=en",
+        "https://compliance.figma.com/?certificationIds=iso-42001"
+      ],
+      "detected_items": [
+        "BCP/DR",
+        "Uptime SLA",
+        "Public Status Page"
+      ]
+    },
+    {
+      "check_id": "C08",
+      "number": 8,
+      "group": "Security & Resilience",
+      "name": "Vulnerability disclosure, security.txt & bug bounty",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Verified /.well-known/security.txt and public vulnerability disclosure / bug bounty programme.",
+      "evidence_snippet": "# Figma uses HackerOne for public disclosure. | Acknowledgments: https://hackerone.com/figma/thanks | Contact: https://hackerone.com/figma | Expires: 2027-10-21T15:25:00.000Z",
+      "source_urls": [
+        "https://www.figma.com/.well-known/security.txt",
+        "https://www.figma.com/security/",
+        "https://compliance.figma.com/d/figma-iso-iec-27001-2022-certificate/dvrqfS?lng=en"
+      ],
+      "detected_items": [
+        "RFC 9116 security.txt",
+        "VDP / Bug Bounty"
+      ]
+    },
+    {
+      "check_id": "C09",
+      "number": 9,
+      "group": "Security & Resilience",
+      "name": "Public breach / CVE track record",
+      "ai_only": false,
+      "status": "AMBER",
+      "summary": "Live NVD lookup matched 1 product CVE(s) (CVE-2025-56803); verify remediation and affected versions.",
+      "evidence_snippet": "CVE-2025-56803 [HIGH (CVSS 8.4), 2025-09-03]: Figma Desktop for Windows version 125.6.5 contains a command injection vulnerability in the local plugin loader. An attacker can execute arbitrary OS commands by setting a crafted…",
+      "source_urls": [
+        "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=figma&resultsPerPage=15"
+      ],
+      "detected_items": [
+        "CVE-2025-56803"
+      ]
+    },
+    {
+      "check_id": "C10",
+      "number": 10,
+      "group": "Privacy & Supply Chain",
+      "name": "Data retention & deletion",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public policies specify customer data retention periods and deletion/erasure timelines.",
+      "evidence_snippet": "Customer Personal Data is retained for the duration of the Agreement and deleted within 30 days post-termination, except where required by applicable Data Protection Law (as detailed in Section 5 (Deletion and Return of Customer…",
+      "source_urls": [
+        "https://www.figma.com/legal/dpa/",
+        "https://www.figma.com/legal/privacy/",
+        "https://www.atlassian.com/legal/privacy-policy"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C11",
+      "number": 11,
+      "group": "Privacy & Supply Chain",
+      "name": "Subprocessor transparency & change notice",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public subprocessor register and advance change-notification / objection process are documented.",
+      "evidence_snippet": "Figma maintains an up-to-date list of Sub-processors, available at https://www.figma.com/sub-processors which contains details about Sub-processor functions, the location of processing, and a mechanism for Customers to subscribe…",
+      "source_urls": [
+        "https://www.figma.com/legal/dpa/",
+        "https://www.atlassian.com/legal/product-terms",
+        "https://www.atlassian.com/legal/privacy-policy"
+      ],
+      "detected_items": [
+        "Public Register",
+        "Change Notice"
+      ]
+    },
+    {
+      "check_id": "C12",
+      "number": 12,
+      "group": "AI & Agentic Controls",
+      "name": "Model-training defaults / opt-out",
+      "ai_only": true,
+      "status": "GREEN",
+      "summary": "Public pages explicitly state business/API/customer data is not used to train AI models by default.",
+      "evidence_snippet": "Where artificial intelligence-enabled functionality (“AI services”) are available and enabled, Figma does not use personal information collected from Children to train, fine-tune, or otherwise develop or improve any AI services…",
+      "source_urls": [
+        "https://www.figma.com/legal/privacy/",
+        "https://www.figma.com/legal/ai-terms/"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C13",
+      "number": 13,
+      "group": "AI & Agentic Controls",
+      "name": "Zero-data-retention (ZDR) availability",
+      "ai_only": true,
+      "status": "ASK_VENDOR",
+      "summary": "No public documentation confirming or ruling out zero-data-retention (ZDR) for AI inputs/outputs was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C14",
+      "number": 14,
+      "group": "AI & Agentic Controls",
+      "name": "Tool/connector read-vs-write permissions",
+      "ai_only": true,
+      "status": "ASK_VENDOR",
+      "summary": "No public documentation detailing read-vs-write permission scoping for tools, connectors, or API tokens was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C15",
+      "number": 15,
+      "group": "AI & Agentic Controls",
+      "name": "Untrusted-data & prompt-injection boundaries",
+      "ai_only": true,
+      "status": "ASK_VENDOR",
+      "summary": "No public technical documentation on prompt-injection mitigations or untrusted-data isolation boundaries was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C16",
+      "number": 16,
+      "group": "AI & Agentic Controls",
+      "name": "Human-in-the-loop approval gates",
+      "ai_only": true,
+      "status": "ASK_VENDOR",
+      "summary": "No public evidence of configurable human-in-the-loop approval gates before write or tool actions was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C17",
+      "number": 17,
+      "group": "AI & Agentic Controls",
+      "name": "Autonomous action audit logs",
+      "ai_only": true,
+      "status": "ASK_VENDOR",
+      "summary": "No public documentation describing customer-accessible audit logs for user or autonomous actions was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C18",
+      "number": 18,
+      "group": "AI & Agentic Controls",
+      "name": "Third-party LLM / subprocessor chaining",
+      "ai_only": true,
+      "status": "ASK_VENDOR",
+      "summary": "No public disclosure clarifying third-party LLM providers or AI subprocessor chaining was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    }
+  ],
+  "follow_up_questions": [
+    {
+      "check_id": "C13",
+      "check_name": "Zero-data-retention (ZDR) availability",
+      "status": "ASK_VENDOR",
+      "priority_score": 66,
+      "question": "Is Zero-Data-Retention (ZDR) available for Figma on our target tier for Public marketing wireframes and non-sensitive UI design prototyping, which endpoints or features are excluded (e.g. abuse-monitoring logs), and what contractual addendum is required?"
+    },
+    {
+      "check_id": "C17",
+      "check_name": "Autonomous action audit logs",
+      "status": "ASK_VENDOR",
+      "priority_score": 66,
+      "question": "Do Figma's audit logs record every automated/agentic tool invocation (actor, target, payload summary, timestamp), how long are logs retained, and can they stream to our SIEM?"
+    },
+    {
+      "check_id": "C18",
+      "check_name": "Third-party LLM / subprocessor chaining",
+      "status": "ASK_VENDOR",
+      "priority_score": 66,
+      "question": "Which third-party LLM or AI model providers receive customer data when using Figma for Public marketing wireframes and non-sensitive UI design prototyping, can model routing be pinned, and do downstream providers enforce ZDR and non-training terms?"
+    },
+    {
+      "check_id": "C14",
+      "check_name": "Tool/connector read-vs-write permissions",
+      "status": "ASK_VENDOR",
+      "priority_score": 65,
+      "question": "Can Figma's connectors, integrations, and API tokens be restricted to least-privilege read-only scopes, and how are write permissions isolated for Public marketing wireframes and non-sensitive UI design prototyping?"
+    },
+    {
+      "check_id": "C15",
+      "check_name": "Untrusted-data & prompt-injection boundaries",
+      "status": "ASK_VENDOR",
+      "priority_score": 65,
+      "question": "What architectural controls does Figma enforce to prevent indirect prompt injection and isolate untrusted external content from privileged actions in Public marketing wireframes and non-sensitive UI design prototyping?"
+    }
+  ],
+  "documents": [
+    {
+      "requested_url": "https://status.figma.com/",
+      "final_url": "https://status.figma.com/",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Resilience & Status",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Figma Status",
+      "char_count": 5262,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Welcome to Figma's home for real-time and historical data on system performance. Subscribe to UpdatesSubscribe x Get email notifications whenever Figma creates, updates or resolves an incident. Email address: Enter OTP: Resend OTP in: seconds Didn't receive the OTP? Resend OTP By subscribing you agree to our Privacy Policy. This site is protected by reCAPTCHA and the Google Privacy Policy and Terms of Service apply. ..."
+    },
+    {
+      "requested_url": "https://www.figma.com/legal/privacy/",
+      "final_url": "https://www.figma.com/legal/privacy/",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Privacy Policy",
+      "char_count": 58310,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "By using our Services, you agree to be bound by this Privacy Policy. Skip to main content Products What you can do in figma Design and explore Build and ship products Explore all products Figma Design Design and prototype in one place Figma Make Prompt to code anything you can imagine Figma Weave AI workflows for imagery, video, audio, and more Dev Mode Translate designs into code Figma MotionNew Animate your designs..."
+    },
+    {
+      "requested_url": "https://www.figma.com/legal/dpa/",
+      "final_url": "https://www.figma.com/legal/dpa/",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Data Processing Addendum",
+      "char_count": 27590,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Figma's Data Processing Addendum. Skip to main content Products What you can do in figma Design and explore Build and ship products Explore all products Figma Design Design and prototype in one place Figma Make Prompt to code anything you can imagine Figma Weave AI workflows for imagery, video, audio, and more Dev Mode Translate designs into code Figma MotionNew Animate your designs Figma SpecsBeta Capture intent and..."
+    },
+    {
+      "requested_url": "https://www.figma.com/security/",
+      "final_url": "https://www.figma.com/security/",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Figma Security | Peace of Mind by Design",
+      "char_count": 7666,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Trust Figma to keep your data secure with enterprise-grade security features, compliance audits, and privacy protections. Skip to main content Products What you can do in figma Design and explore Build and ship products Explore all products Figma Design Design and prototype in one place Figma Make Prompt to code anything you can imagine Figma Weave AI workflows for imagery, video, audio, and more Dev Mode Translate d..."
+    },
+    {
+      "requested_url": "https://www.figma.com",
+      "final_url": "https://www.figma.com",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Figma: The collaborative canvas for design, code, and AI",
+      "char_count": 4382,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Figma is the canvas where design, code, and AI come together. From first idea to shipped product — go from concept to production with your whole team, in one place. Skip to main content Products What you can do in figma Design and explore Build and ship products Explore all products Figma Design Design and prototype in one place Figma Make Prompt to code anything you can imagine Figma Weave AI workflows for imagery, ..."
+    },
+    {
+      "requested_url": "https://figma.com/.well-known/security.txt",
+      "final_url": "https://www.figma.com/.well-known/security.txt",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Vulnerability & Advisories",
+      "content_type": "text/plain; charset=utf-8",
+      "title": "security.txt",
+      "char_count": 256,
+      "note": "Plain-text public disclosure fetched.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "# Figma uses HackerOne for public disclosure. Acknowledgments: https://hackerone.com/figma/thanks Contact: https://hackerone.com/figma Expires: 2027-10-21T15:25:00.000Z Hiring: https://www.figma.com/careers/#job-openings Policy: https://hackerone.com/figma"
+    },
+    {
+      "requested_url": "https://www.atlassian.com/legal/product-specific-terms",
+      "final_url": "https://www.atlassian.com/legal/product-terms",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Product-Specific Terms | Atlassian",
+      "char_count": 29723,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Skip to content Products Featured Developers Product managers IT professionals Business teams Leadership teams See all apps Featured apps Jira Flexible project management Confluence Knowledge, all in one place Jira Service Management Deliver service at high velocity Atlassian Collections Supercharge teamwork seamlessly Jira Confluence Loom Optimize strategy and outcomes confidently Focus Talent Align Deliver service ..."
+    },
+    {
+      "requested_url": "https://www.atlassian.com/legal/privacy-policy",
+      "final_url": "https://www.atlassian.com/legal/privacy-policy",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Privacy Policy | Atlassian",
+      "char_count": 68421,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Atlassian's privacy policy goes over the information we collect from customers and explains your choices surrounding how we use information about you Skip to content Products Featured Developers Product managers IT professionals Business teams Leadership teams See all apps Featured apps Jira Flexible project management Confluence Knowledge, all in one place Jira Service Management Deliver service at high velocity Atl..."
+    },
+    {
+      "requested_url": "https://compliance.figma.com/d/figma-iso-iec-27001-2022-certificate/dvrqfS?lng=en",
+      "final_url": "https://compliance.figma.com/d/figma-iso-iec-27001-2022-certificate/dvrqfS?lng=en",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Certifications & ISO",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Figma Trust Center | Powered by Conveyor",
+      "char_count": 2456,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "See how Figma manages their security and compliance program with Conveyor. Access and download any security certification and get instant answers to your questions Figma Search the Trust Center... Ctrl +K Subscribe Get Access Figma | Trust Center Figma is where teams design and build the world’s best digital products. Securing the work you do on our platform is fundamental to that mission, which is why we built this ..."
+    },
+    {
+      "requested_url": "https://compliance.figma.com/?certificationIds=iso-42001",
+      "final_url": "https://compliance.figma.com/?certificationIds=iso-42001",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Certifications & ISO",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Figma Trust Center | Powered by Conveyor",
+      "char_count": 2456,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "See how Figma manages their security and compliance program with Conveyor. Access and download any security certification and get instant answers to your questions Figma Search the Trust Center... Ctrl +K Subscribe Get Access Figma | Trust Center Figma is where teams design and build the world’s best digital products. Securing the work you do on our platform is fundamental to that mission, which is why we built this ..."
+    },
+    {
+      "requested_url": "https://www.figma.com/legal/privacy-trust-center/",
+      "final_url": "https://www.figma.com/legal/privacy-trust-center/",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Privacy & Trust Center",
+      "char_count": 3469,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "A landing spot for all privacy pages Skip to main content Products What you can do in figma Design and explore Build and ship products Explore all products Figma Design Design and prototype in one place Figma Make Prompt to code anything you can imagine Figma Weave AI workflows for imagery, video, audio, and more Dev Mode Translate designs into code Figma MotionNew Animate your designs Figma SpecsBeta Capture intent ..."
+    },
+    {
+      "requested_url": "https://compliance.figma.com/d/figma-soc-2-type-ii-report/OaN9KY?lng=en",
+      "final_url": "https://compliance.figma.com/d/figma-soc-2-type-ii-report/OaN9KY?lng=en",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Certifications & ISO",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Figma Trust Center | Powered by Conveyor",
+      "char_count": 2456,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "See how Figma manages their security and compliance program with Conveyor. Access and download any security certification and get instant answers to your questions Figma Search the Trust Center... Ctrl +K Subscribe Get Access Figma | Trust Center Figma is where teams design and build the world’s best digital products. Securing the work you do on our platform is fundamental to that mission, which is why we built this ..."
+    },
+    {
+      "requested_url": "https://www.figma.com/legal/ai-terms/",
+      "final_url": "https://www.figma.com/legal/ai-terms/",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "AI Governance",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Figma AI Terms",
+      "char_count": 12943,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Skip to main content Products What you can do in figma Design and explore Build and ship products Explore all products Figma Design Design and prototype in one place Figma Make Prompt to code anything you can imagine Figma Weave AI workflows for imagery, video, audio, and more Dev Mode Translate designs into code Figma MotionNew Animate your designs Figma SpecsBeta Capture intent and share context FigJam Collaborate ..."
+    },
+    {
+      "requested_url": "https://www.figma.com/legal/developer-terms/",
+      "final_url": "https://www.figma.com/legal/developer-terms/",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Figma Developer Terms",
+      "char_count": 13749,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "These Figma Developer Terms apply to any use of Figma’s APIs, Software Development Kits (SDKs), and related documentation. Skip to main content Products What you can do in figma Design and explore Build and ship products Explore all products Figma Design Design and prototype in one place Figma Make Prompt to code anything you can imagine Figma Weave AI workflows for imagery, video, audio, and more Dev Mode Translate ..."
+    },
+    {
+      "requested_url": "https://compliance.figma.com/",
+      "final_url": "https://compliance.figma.com/",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Certifications & ISO",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Figma Trust Center | Powered by Conveyor",
+      "char_count": 2456,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "See how Figma manages their security and compliance program with Conveyor. Access and download any security certification and get instant answers to your questions Figma Search the Trust Center... Ctrl +K Subscribe Get Access Figma | Trust Center Figma is where teams design and build the world’s best digital products. Securing the work you do on our platform is fundamental to that mission, which is why we built this ..."
+    },
+    {
+      "requested_url": "https://www.figma.com/legal/",
+      "final_url": "https://www.figma.com/legal/",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Figma Legal",
+      "char_count": 3702,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Skip to main content Products What you can do in figma Design and explore Build and ship products Explore all products Figma Design Design and prototype in one place Figma Make Prompt to code anything you can imagine Figma Weave AI workflows for imagery, video, audio, and more Dev Mode Translate designs into code Figma MotionNew Animate your designs Figma SpecsBeta Capture intent and share context FigJam Collaborate ..."
+    },
+    {
+      "requested_url": "https://status.figma.com/history.atom",
+      "final_url": "https://status.figma.com/history.atom",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Resilience & Status",
+      "content_type": "application/atom+xml; charset=utf-8",
+      "title": "Figma Status - Incident HistoryScheduled maintenance — Figma WeaveTemporary Disruption with SitesFigma agent and Figma Make increased errors rates.Service disruptionFigma MCP DisruptionService DisruptionFigma Make disruption - Gemini 3.1 ProFigma Make and Agent Service DisruptionFigma Make Service DisruptionFigma Make Service DisruptionFigma Make Publishing DisruptionVariant Properties DisruptionFigma Sites Publishing DisruptionFigma Make Publishing DisruptionFigma Make Publishing DisruptionFigma AI service disruptionFigma Make service disruptionFigma Make publishing disruptionFigma Make Service DisruptionService Disruption with Sites and MakeFigma service disruptionFigma Make service disruptionMobile prototyping disruption for iOSFigma Community Forum DisruptionFigma Publishing Disruption",
+      "char_count": 25626,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "tag:status.figma.com,2005:/history 2026-12-28T16:39:00Z Figma tag:status.figma.com,2005:Incident/32191346 2026-12-13T09:00:13Z 2026-12-13T09:00:14Z <p> <small>Dec <var data-var='date'>13</var>, <var data-var='time'>09:00</var> UTC</small><br> <strong>Completed</strong> - The scheduled maintenance has been completed. </p> <p> <small>Dec <var data-var='date'>13</var>, <var data-var='time'>05:00</var> UTC</small><br> <s..."
+    },
+    {
+      "requested_url": "https://static.figma.com/uploads/2ddcdb892cd3482b4ed1d1f200c518729af5bc19.pdf",
+      "final_url": "https://static.figma.com/uploads/2ddcdb892cd3482b4ed1d1f200c518729af5bc19.pdf",
+      "http_status": 200,
+      "outcome": "error",
+      "category": "Trust & Security",
+      "content_type": "application/pdf",
+      "title": "",
+      "char_count": 0,
+      "note": "Expected PDF but response did not have a valid %PDF header.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": ""
+    },
+    {
+      "requested_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=figma&resultsPerPage=15",
+      "final_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=figma&resultsPerPage=15",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Vulnerability & Advisories",
+      "content_type": "application/json",
+      "title": "NVD CVE API v2.0 (figma)",
+      "char_count": 394,
+      "note": "Live NVD lookup complete: 1 product-matched CVE(s) out of 6 keyword hits.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {
+        "matched_cves": [
+          {
+            "id": "CVE-2025-56803",
+            "published": "2025-09-03",
+            "severity": "HIGH",
+            "score": 8.4,
+            "description": "Figma Desktop for Windows version 125.6.5 contains a command injection vulnerability in the local plugin loader. An attacker can execute arbitrary OS commands by setting a crafted build field in the plugin's manifest.jso"
+          }
+        ],
+        "total_raw_hits": 6
+      },
+      "preview": "Live NVD CVE API v2.0 lookup for 'figma' (domain: figma.com): 6 raw keyword hits returned; 1 product-matched CVE(s) identified. CVE-2025-56803 [HIGH (CVSS 8.4), 2025-09-03]: Figma Desktop for Windows version 125.6.5 contains a command injection vulnerability in the local plugin loader. An attacker can execute arbitrary OS commands by setting a crafted build field in the plugin's manifest.jso"
+    }
+  ]
+}

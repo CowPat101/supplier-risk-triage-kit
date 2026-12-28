@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI &amp; SaaS Supplier Risk Triage Kit — Public TPRM &amp; Evidence Puller</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --surface-alt: #f8fafc;
+    --ink: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --border-soft: #e2e8f0;
+    --primary: #1d4ed8;
+    --primary-hover: #1e40af;
+    --green-bg: #dcfce7; --green-ink: #166534;
+    --amber-bg: #fef3c7; --amber-ink: #92400e;
+    --red-bg: #fee2e2; --red-ink: #991b1b;
+    --ask-bg: #e0e7ff; --ask-ink: #3730a3;
+    --na-bg: #e2e8f0; --na-ink: #475569;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    font-size: 14px; line-height: 1.45;
+  }
+  .topbar {
+    background: #0f172a; color: #f8fafc; padding: 14px 24px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+  }
+  .topbar h1 { margin: 0; font-size: 18px; letter-spacing: -0.01em; }
+  .topbar .sub { font-size: 12px; color: #94a3b8; }
+  .pill-public {
+    background: rgba(34, 197, 94, 0.16); color: #86efac; border: 1px solid rgba(134, 239, 172, 0.35);
+    padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  }
+  .container { max-width: 1200px; margin: 20px auto 48px; padding: 0 16px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border-soft);
+    border-radius: var(--radius); padding: 20px 22px; margin-bottom: 18px;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+  }
+  .card h2 { margin: 0 0 12px; font-size: 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  label.field { display: flex; flex-direction: column; gap: 5px; font-weight: 600; font-size: 13px; }
+  input[type="text"], textarea {
+    width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 7px;
+    font: inherit; color: var(--ink); background: #fff;
+  }
+  input[type="text"]:focus, textarea:focus { outline: 2px solid #93c5fd; border-color: var(--primary); }
+  textarea { min-height: 62px; resize: vertical; }
+  .toggles { display: flex; flex-wrap: wrap; gap: 16px; margin: 14px 0; }
+  .toggle-item {
+    display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px;
+    border: 1px solid var(--border-soft); border-radius: 8px; background: var(--surface-alt);
+    cursor: pointer; font-size: 13px; font-weight: 500;
+  }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  button, .btn {
+    display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px;
+    border-radius: 8px; border: 1px solid transparent; font: inherit; font-weight: 600;
+    cursor: pointer; text-decoration: none; font-size: 13px;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-primary:disabled { opacity: 0.6; cursor: wait; }
+  .btn-outline { background: #fff; color: var(--ink); border-color: var(--border); }
+  .btn-outline:hover { background: var(--surface-alt); }
+  .btn-success { background: #15803d; color: #fff; }
+  .btn-success:hover { background: #166534; }
+  .status-bar { font-size: 13px; color: var(--muted); }
+  .status-bar.error { color: var(--red-ink); font-weight: 600; }
+  .bench-strip { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-soft); align-items: center; }
+  .bench-pill {
+    padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--surface-alt); color: var(--ink); font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .bench-pill:hover { border-color: var(--primary); color: var(--primary); }
+  .hidden { display: none !important; }
+
+  /* Tabs & Doc Library */
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .tab {
+    padding: 6px 11px; border-radius: 999px; border: 1px solid var(--border-soft);
+    background: var(--surface-alt); font-size: 12px; font-weight: 600; cursor: pointer; color: var(--muted);
+  }
+  .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .doc-list { display: grid; gap: 10px; }
+  .doc-item {
+    border: 1px solid var(--border-soft); border-radius: 8px; padding: 12px 14px; background: var(--surface-alt);
+  }
+  .doc-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .doc-url { color: var(--primary); text-decoration: none; font-weight: 600; word-break: break-all; }
+  .doc-url:hover { text-decoration: underline; }
+  .doc-meta { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  details.preview summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--primary); }
+  details.preview pre {
+    white-space: pre-wrap; word-break: break-word; background: #fff; border: 1px solid var(--border-soft);
+    padding: 10px; border-radius: 6px; font-size: 12px; margin: 8px 0 0; max-height: 220px; overflow: auto;
+  }
+
+  /* Badges & Brief */
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; white-space: nowrap;
+  }
+  .b-green { background: var(--green-bg); color: var(--green-ink); }
+  .b-amber { background: var(--amber-bg); color: var(--amber-ink); }
+  .b-red { background: var(--red-bg); color: var(--red-ink); }
+  .b-ask { background: var(--ask-bg); color: var(--ask-ink); }
+  .b-na { background: var(--na-bg); color: var(--na-ink); }
+  .b-pdf { background: #fce7f3; color: #9d174d; }
+  .tier-banner {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 14px 16px; border-radius: 8px; background: var(--surface-alt); border: 1px solid var(--border-soft);
+    margin-bottom: 14px;
+  }
+  .tier-pill { padding: 7px 14px; border-radius: 8px; font-weight: 700; font-size: 14px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .kpi { border: 1px solid var(--border-soft); border-radius: 8px; padding: 10px; text-align: center; background: #fff; }
+  .kpi .v { font-size: 22px; font-weight: 700; }
+  .kpi .l { font-size: 11px; text-transform: uppercase; color: var(--muted); }
+  .table-wrap { overflow-x: auto; margin-bottom: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { border: 1px solid var(--border-soft); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--surface-alt); font-size: 12px; color: #334155; }
+  .snippet {
+    margin-top: 5px; font-size: 12px; color: var(--muted); font-style: italic;
+    background: var(--surface-alt); padding: 5px 8px; border-radius: 4px; border-left: 2px solid var(--border);
+  }
+  .src-link { display: inline-block; color: var(--primary); font-size: 12px; margin-right: 8px; word-break: break-all; text-decoration: none; }
+  .src-link:hover { text-decoration: underline; }
+  ol.q-list { padding-left: 20px; margin: 8px 0 0; }
+  ol.q-list li { margin-bottom: 8px; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div>
+      <h1>AI &amp; SaaS Supplier Risk Triage Kit</h1>
+      <div class="sub">Third-Party Risk Management (TPRM) &amp; AI/Agentic Public Documentation Puller</div>
+    </div>
+    <span class="pill-public">100% Public Evidence Only · Zero Fabricated Claims</span>
+  </div>
+
+  <div class="container">
+    <section class="card">
+      <h2>Assess a Supplier &amp; Pull Public TPRM Docs</h2>
+      <form id="triage-form">
+        <div class="form-grid">
+          <label class="field">
+            Company name or domain *
+            <input type="text" id="vendor" placeholder="e.g. linear.app, vercel.com, OpenAI" required>
+          </label>
+          <label class="field">
+            Intended use case
+            <input type="text" id="use-case" value="General business evaluation" placeholder="e.g. Engineering issue tracking with AI triage">
+          </label>
+        </div>
+
+        <div class="toggles">
+          <label class="toggle-item"><input type="checkbox" id="sensitive-data"> Touches internal / sensitive data (Tier 2+)</label>
+          <label class="toggle-item"><input type="checkbox" id="autonomous-writes"> Autonomous write / agentic actions (Tier 1)</label>
+          <label class="toggle-item"><input type="checkbox" id="ai-applicable" checked> AI / Agentic controls applicable (uncheck for --no-ai)</label>
+        </div>
+
+        <label class="field" style="margin-bottom: 14px;">
+          Optional extra public URLs (one per line — e.g. ISO certificate PDF, DPA, subprocessor page)
+          <textarea id="extra-urls" placeholder="https://example.com/security&#10;https://example.com/legal/dpa"></textarea>
+        </label>
+
+        <div class="actions">
+          <button type="submit" id="run-btn" class="btn-primary">Run Triage &amp; Pull Docs</button>
+          <span id="status-bar" class="status-bar">Ready. Enter a public company domain or load a benchmark brief below.</span>
+        </div>
+      </form>
+
+      <div id="bench-strip" class="bench-strip hidden">
+        <span style="font-size:12px; font-weight:600; color:var(--muted);">Pre-run Benchmark Briefs:</span>
+        <div id="bench-pills" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+      </div>
+    </section>
+
+    <div id="results-area" class="hidden">
+      <!-- Section 1: Pulled Documentation Library -->
+      <section class="card">
+        <h2>
+          <span>1. Pulled Public Documentation Library</span>
+          <span class="actions">
+            <a id="btn-bundle" class="btn btn-success hidden" href="#">Download Document Bundle (ZIP)</a>
+          </span>
+        </h2>
+        <div id="doc-tabs" class="tabs"></div>
+        <div id="doc-list" class="doc-list"></div>
+      </section>
+
+      <!-- Section 2: Interactive One-Page Triage Brief -->
+      <section class="card">
+        <h2>
+          <span>2. Interactive One-Page Triage Brief</span>
+          <span class="actions">
+            <a id="btn-export-md" class="btn btn-outline hidden" href="#">Export Markdown</a>
+            <a id="btn-export-html" class="btn btn-outline hidden" href="#">Export HTML</a>
+          </span>
+        </h2>
+        <div id="brief-header" class="tier-banner"></div>
+        <div id="brief-kpis" class="kpi-grid"></div>
+        <div id="brief-tables"></div>
+        <h3 style="margin:18px 0 8px; font-size:15px;">Prioritised Follow-Up Questions (3–5)</h3>
+        <ol id="brief-questions" class="q-list"></ol>
+      </section>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const CATEGORIES = [
+    "All",
+    "Certifications & ISO",
+    "Trust & Security",
+    "Privacy & DPA",
+    "Subprocessors",
+    "Resilience & Status",
+    "Vulnerability & Advisories",
+    "AI Governance"
+  ];
+
+  let currentPayload = null;
+  let activeCategory = "All";
+
+  const form = document.getElementById("triage-form");
+  const runBtn = document.getElementById("run-btn");
+  const statusBar = document.getElementById("status-bar");
+  const resultsArea = document.getElementById("results-area");
+
+  function esc(str) {
+    return String(str ?? "").replace(/[&<>"']/g, m => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[m]));
+  }
+
+  function statusBadge(st) {
+    const map = {
+      GREEN: ["b-green", "GREEN"],
+      AMBER: ["b-amber", "AMBER"],
+      RED: ["b-red", "RED"],
+      ASK_VENDOR: ["b-ask", "Ask Vendor"],
+      "N/A": ["b-na", "N/A"]
+    };
+    const [cls, lbl] = map[st] || ["b-ask", st];
+    return `<span class="badge ${cls}">${esc(lbl)}</span>`;
+  }
+
+  function outcomeBadge(outcome) {
+    const map = {
+      ok: ["b-green", "OK"],
+      blocked: ["b-red", "Blocked"],
+      js_shell: ["b-amber", "JS Shell"],
+      http_error: ["b-na", "HTTP Error"],
+      timeout: ["b-amber", "Timeout"],
+      error: ["b-na", "Error"]
+    };
+    const [cls, lbl] = map[outcome] || ["b-na", outcome];
+    return `<span class="badge ${cls}">${esc(lbl)}</span>`;
+  }
+
+  function shortUrl(u) {
+    try {
+      const p = new URL(u);
+      const path = p.pathname.replace(/\/$/, "");
+      return p.hostname.replace(/^www\./, "") + (path.length > 42 ? path.slice(0, 39) + "…" : path);
+    } catch { return u; }
+  }
+
+  function renderDocs() {
+    const docs = currentPayload.result.documents || [];
+    const tabsEl = document.getElementById("doc-tabs");
+    const listEl = document.getElementById("doc-list");
+
+    const counts = { All: docs.length };
+    for (const d of docs) counts[d.category] = (counts[d.category] || 0) + 1;
+
+    tabsEl.innerHTML = CATEGORIES.map(cat => {
+      const cnt = counts[cat] || 0;
+      const cls = cat === activeCategory ? "tab active" : "tab";
+      return `<button type="button" class="${cls}" data-cat="${esc(cat)}">${esc(cat)} (${cnt})</button>`;
+    }).join("");
+
+    tabsEl.querySelectorAll("button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeCategory = btn.dataset.cat;
+        renderDocs();
+      });
+    });
+
+    const filtered = activeCategory === "All" ? docs : docs.filter(d => d.category === activeCategory);
+    if (!filtered.length) {
+      listEl.innerHTML = `<div class="doc-item" style="color:var(--muted);">No public documents captured in this category.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = filtered.map(d => {
+      const url = d.final_url || d.requested_url;
+      const pdfTag = d.is_pdf ? `<span class="badge b-pdf">PDF</span>` : "";
+      const httpTag = d.http_status ? `HTTP ${d.http_status}` : "No HTTP response";
+      const sizeTxt = d.is_pdf
+        ? `${Number(d.pdf_metadata?.size_bytes || 0).toLocaleString()} bytes · PDF ${esc(d.pdf_metadata?.pdf_version || "")}`
+        : `${Number(d.char_count || 0).toLocaleString()} chars extracted`;
+      const previewBlock = d.preview
+        ? `<details class="preview"><summary>Show extracted preview</summary><pre>${esc(d.preview)}</pre></details>`
+        : "";
+      return `
+        <div class="doc-item">
+          <div class="doc-head">
+            <a class="doc-url" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url)}</a>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <span class="badge b-na">${esc(d.category)}</span>
+              ${pdfTag}
+              ${outcomeBadge(d.outcome)}
+            </div>
+          </div>
+          <div class="doc-meta">${esc(httpTag)} · ${esc(sizeTxt)} · Fetched ${esc(d.fetched_at_london)} · ${esc(d.note)}</div>
+          ${previewBlock}
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderBrief() {
+    const r = currentPayload.result;
+    const tierCls = r.tier.level === 1 ? "b-red" : (r.tier.level === 2 ? "b-amber" : "b-green");
+
+    document.getElementById("brief-header").innerHTML = `
+      <div>
+        <div style="font-size:17px; font-weight:700;">${esc(r.vendor_name)}</div>
+        <div style="font-size:12px; color:var(--muted); margin-top:2px;">
+          <a href="${esc(r.vendor_url)}" target="_blank" rel="noopener noreferrer">${esc(r.vendor_url)}</a>
+          · Use case: <strong>${esc(r.use_case)}</strong> · Assessed: ${esc(r.generated_at_london)}
+        </div>
+        <div style="font-size:12px; margin-top:6px;">
+          <strong>Rationale:</strong> ${esc(r.tier.rationale)}<br>
+          <strong>Recommended action:</strong> ${esc(r.tier.review_action)}
+        </div>
+      </div>
+      <div class="tier-pill ${tierCls}">${esc(r.tier.label)}</div>
+    `;
+
+    const sc = r.status_counts;
+    const fc = r.fetch_counts;
+    document.getElementById("brief-kpis").innerHTML = `
+      <div class="kpi"><div class="v" style="color:var(--green-ink)">${sc.GREEN || 0}</div><div class="l">Green</div></div>
+      <div class="kpi"><div class="v" style="color:var(--amber-ink)">${sc.AMBER || 0}</div><div class="l">Amber</div></div>
+      <div class="kpi"><div class="v" style="color:var(--red-ink)">${sc.RED || 0}</div><div class="l">Red</div></div>
+      <div class="kpi"><div class="v" style="color:var(--ask-ink)">${sc.ASK_VENDOR || 0}</div><div class="l">Ask Vendor</div></div>
+      <div class="kpi"><div class="v" style="color:var(--na-ink)">${sc["N/A"] || 0}</div><div class="l">N/A</div></div>
+      <div class="kpi"><div class="v">${fc.ok}/${fc.total}</div><div class="l">Pages OK (${fc.blocked} blk · ${fc.js_shell} JS)</div></div>
+    `;
+
+    const groups = [];
+    for (const f of r.findings) {
+      if (!groups.includes(f.group)) groups.push(f.group);
+    }
+
+    document.getElementById("brief-tables").innerHTML = groups.map(grp => {
+      const rows = r.findings.filter(f => f.group === grp).map(f => {
+        const snippet = f.evidence_snippet ? `<div class="snippet">“${esc(f.evidence_snippet)}”</div>` : "";
+        const srcs = (f.source_urls || []).length
+          ? f.source_urls.map(u => `<a class="src-link" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(shortUrl(u))}</a>`).join("")
+          : `<span style="color:var(--muted);">—</span>`;
+        return `
+          <tr>
+            <td style="width:6%"><code>${esc(f.check_id)}</code></td>
+            <td style="width:20%"><strong>${esc(f.name)}</strong></td>
+            <td style="width:11%">${statusBadge(f.status)}</td>
+            <td style="width:41%"><div>${esc(f.summary)}</div>${snippet}</td>
+            <td style="width:22%">${srcs}</td>
+          </tr>
+        `;
+      }).join("");
+      return `
+        <h3 style="margin:14px 0 8px; font-size:14px;">${esc(grp)}</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Check</th><th>Status</th><th>Evidence Summary &amp; Snippet</th><th>Exact Public Source(s)</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+    }).join("");
+
+    document.getElementById("brief-questions").innerHTML = (r.follow_up_questions || []).map(q => `
+      <li>${statusBadge(q.status)} <strong>${esc(q.check_id)} (${esc(q.check_name)}):</strong> ${esc(q.question)}</li>
+    `).join("");
+
+    // Wire export & bundle download buttons
+    const btnMd = document.getElementById("btn-export-md");
+    const btnHtml = document.getElementById("btn-export-html");
+    const btnBundle = document.getElementById("btn-bundle");
+
+    if (currentPayload.run_id) {
+      btnMd.href = `/api/runs/${encodeURIComponent(currentPayload.run_id)}/export.md`;
+      btnHtml.href = `/api/runs/${encodeURIComponent(currentPayload.run_id)}/export.html`;
+      btnBundle.href = `/api/runs/${encodeURIComponent(currentPayload.run_id)}/bundle.zip`;
+      btnMd.classList.remove("hidden");
+      btnHtml.classList.remove("hidden");
+      btnBundle.classList.remove("hidden");
+    } else if (currentPayload.benchmark_slug) {
+      btnMd.href = `/api/benchmarks/${encodeURIComponent(currentPayload.benchmark_slug)}/export.md`;
+      btnHtml.href = `/api/benchmarks/${encodeURIComponent(currentPayload.benchmark_slug)}/export.html`;
+      btnMd.classList.remove("hidden");
+      btnHtml.classList.remove("hidden");
+      btnBundle.classList.add("hidden");
+    }
+  }
+
+  function showPayload(payload) {
+    currentPayload = payload;
+    activeCategory = "All";
+    resultsArea.classList.remove("hidden");
+    renderDocs();
+    renderBrief();
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const vendor = document.getElementById("vendor").value.trim();
+    if (!vendor) return;
+
+    runBtn.disabled = true;
+    statusBar.className = "status-bar";
+    statusBar.textContent = `Fetching public TPRM & AI documentation live for "${vendor}"… (usually 5–15 seconds)`;
+
+    try {
+      const resp = await fetch("/api/triage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          vendor,
+          use_case: document.getElementById("use-case").value.trim() || "General business evaluation",
+          sensitive_data: document.getElementById("sensitive-data").checked,
+          autonomous_writes: document.getElementById("autonomous-writes").checked,
+          ai_applicable: document.getElementById("ai-applicable").checked,
+          extra_urls: document.getElementById("extra-urls").value
+        })
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+      showPayload(data);
+      const fc = data.result.fetch_counts;
+      statusBar.textContent = `Completed live triage for ${data.result.vendor_name}: ${fc.ok}/${fc.total} public docs fetched cleanly.`;
+    } catch (err) {
+      statusBar.className = "status-bar error";
+      statusBar.textContent = `Error: ${err.message}`;
+    } finally {
+      runBtn.disabled = false;
+    }
+  });
+
+  async function loadBenchmarks() {
+    try {
+      const resp = await fetch("/api/benchmarks");
+      if (!resp.ok) return;
+      const data = await resp.json();
+      const list = data.benchmarks || [];
+      if (!list.length) return;
+      const strip = document.getElementById("bench-strip");
+      const pills = document.getElementById("bench-pills");
+      strip.classList.remove("hidden");
+      pills.innerHTML = list.map(b =>
+        `<button type="button" class="bench-pill" data-slug="${esc(b.slug)}">${esc(b.vendor_name)} · T${esc(b.tier_level)}</button>`
+      ).join("");
+      pills.querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          statusBar.className = "status-bar";
+          statusBar.textContent = `Loading pre-run benchmark brief for ${btn.dataset.slug}…`;
+          const r = await fetch(`/api/benchmarks/${encodeURIComponent(btn.dataset.slug)}`);
+          const payload = await r.json();
+          if (r.ok) {
+            showPayload(payload);
+            statusBar.textContent = `Loaded benchmark brief for ${payload.result.vendor_name} (click "Run Triage & Pull Docs" for a fresh live pull & ZIP bundle).`;
+          }
+        });
+      });
+    } catch { /* optional */ }
+  }
+
+  loadBenchmarks();
+})();
+</script>
+</body>
+</html>

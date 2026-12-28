@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "supplier-risk-triage-kit"
+version = "1.0.0"
+description = "Open-source public-evidence third-party & AI supplier risk triage toolkit with CLI and Web UI"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+srtk = "supplier_triage.cli:main"
+supplier-triage = "supplier_triage.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+supplier_triage = ["web/*"]

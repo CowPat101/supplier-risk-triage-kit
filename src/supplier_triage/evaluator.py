@@ -1,0 +1,958 @@
+"""High-precision, evidence-backed evaluator for the 18 TPRM & AI/Agentic checks."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import re
+from typing import Any
+
+from .models import CheckFinding, FetchedDocument
+
+
+@dataclass
+class EvidenceHit:
+    url: str
+    snippet: str
+    tag: str
+    category: str
+
+
+def split_sentences(text: str) -> list[str]:
+    """Split extracted page text into clean sentences/clauses without losing boundaries."""
+    chunks: list[str] = []
+    for line in text.splitlines():
+        line = " ".join(line.split()).strip()
+        if not line:
+            continue
+        # Split on sentence-ending punctuation followed by space + uppercase/digit
+        parts = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"'(])", line)
+        for p in parts:
+            p = p.strip()
+            if len(p) >= 15:
+                chunks.append(p)
+    return chunks
+
+
+def clip_snippet(text: str, max_len: int = 230) -> str:
+    clean = " ".join(text.split()).strip()
+    if len(clean) <= max_len:
+        return clean
+    clipped = clean[: max_len - 1].rsplit(" ", 1)[0]
+    return clipped.rstrip(",;:-") + "…"
+
+
+def _usable_docs(documents: list[FetchedDocument]) -> list[FetchedDocument]:
+    """Strictly restrict evidence evaluation to HTTP 200 documents with real extracted text."""
+    return [d for d in documents if d.usable_for_evidence]
+
+
+def _find_hits(
+    docs: list[FetchedDocument],
+    pattern: str,
+    tag: str,
+    negative_pattern: str | None = None,
+    url_filter: str | None = None,
+    flags: int = re.IGNORECASE,
+) -> list[EvidenceHit]:
+    regex = re.compile(pattern, flags)
+    neg_regex = re.compile(negative_pattern, flags) if negative_pattern else None
+    url_regex = re.compile(url_filter, re.IGNORECASE) if url_filter else None
+    hits: list[EvidenceHit] = []
+    seen_urls: set[str] = set()
+
+    for doc in docs:
+        if doc.final_url in seen_urls:
+            continue
+        if url_regex and not url_regex.search(doc.final_url):
+            continue
+        if not doc.extracted_text:
+            continue
+        for sent in split_sentences(doc.extracted_text):
+            if regex.search(sent):
+                if neg_regex and neg_regex.search(sent):
+                    continue
+                hits.append(
+                    EvidenceHit(
+                        url=doc.final_url,
+                        snippet=clip_snippet(sent),
+                        tag=tag,
+                        category=doc.category,
+                    )
+                )
+                seen_urls.add(doc.final_url)
+                break
+    return hits
+
+
+def _unique_urls(hits: list[EvidenceHit], limit: int = 3) -> list[str]:
+    urls: list[str] = []
+    for h in hits:
+        if h.url not in urls:
+            urls.append(h.url)
+        if len(urls) >= limit:
+            break
+    return urls
+
+
+def _ask_vendor(check_cfg: dict[str, Any], reason: str) -> CheckFinding:
+    return CheckFinding(
+        check_id=check_cfg["id"],
+        number=int(check_cfg["number"]),
+        group=check_cfg["group"],
+        name=check_cfg["name"],
+        ai_only=bool(check_cfg.get("ai_only", False)),
+        status="ASK_VENDOR",
+        summary=reason,
+        evidence_snippet="",
+        source_urls=[],
+    )
+
+
+def _na_finding(check_cfg: dict[str, Any]) -> CheckFinding:
+    return CheckFinding(
+        check_id=check_cfg["id"],
+        number=int(check_cfg["number"]),
+        group=check_cfg["group"],
+        name=check_cfg["name"],
+        ai_only=bool(check_cfg.get("ai_only", False)),
+        status="N/A",
+        summary="Not applicable — supplier evaluated as non-AI (--no-ai).",
+        evidence_snippet="",
+        source_urls=[],
+    )
+
+
+def _make_finding(
+    check_cfg: dict[str, Any],
+    status: str,
+    summary: str,
+    hits: list[EvidenceHit],
+    detected_items: list[str] | None = None,
+    extra_urls: list[str] | None = None,
+) -> CheckFinding:
+    urls = _unique_urls(hits, limit=3)
+    for eu in extra_urls or []:
+        if eu not in urls and len(urls) < 4:
+            urls.append(eu)
+    snippet = hits[0].snippet if hits else ""
+    # Strict invariant: never emit GREEN/AMBER/RED without verified source_urls + snippet
+    if status in ("GREEN", "AMBER", "RED") and (not urls or not snippet):
+        return _ask_vendor(check_cfg, check_cfg["criteria"]["ASK_VENDOR"])
+    return CheckFinding(
+        check_id=check_cfg["id"],
+        number=int(check_cfg["number"]),
+        group=check_cfg["group"],
+        name=check_cfg["name"],
+        ai_only=bool(check_cfg.get("ai_only", False)),
+        status=status,
+        summary=summary,
+        evidence_snippet=snippet,
+        source_urls=urls,
+        detected_items=detected_items or [],
+    )
+
+
+# --- Individual high-precision check evaluators ---
+
+
+def eval_c01_iso_attestations(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> CheckFinding:
+    iso27001 = _find_hits(docs, r"\biso(?:/iec)?\s*27001\b", "ISO 27001")
+    iso27701 = _find_hits(docs, r"\biso(?:/iec)?\s*27701\b", "ISO 27701")
+    iso22301 = _find_hits(docs, r"\biso\s*22301\b", "ISO 22301")
+    iso42001 = _find_hits(docs, r"\biso(?:/iec)?\s*42001\b", "ISO 42001")
+    soc2_t2 = _find_hits(docs, r"\bsoc\s*2\s*type\s*(?:ii|2)\b", "SOC 2 Type II")
+    soc2_t1 = _find_hits(docs, r"\bsoc\s*2\s*type\s*(?:i|1)\b", "SOC 2 Type I")
+    soc2_gen = _find_hits(docs, r"\bsoc\s*2\b", "SOC 2")
+    pentest = _find_hits(
+        docs,
+        r"\b(?:penetration\s+test(?:s|ing)?|pen[\s-]?test(?:s|ing)?|third[\s-]party\s+security\s+(?:audit|assessment))\b",
+        "Penetration Testing",
+    )
+    cert_pdfs = [
+        d.final_url
+        for d in docs
+        if d.is_pdf and d.category == "Certifications & ISO"
+    ]
+
+    detected: list[str] = []
+    all_hits: list[EvidenceHit] = []
+    for label, group_hits in (
+        ("SOC 2 Type II", soc2_t2),
+        ("ISO/IEC 27001", iso27001),
+        ("ISO/IEC 27701", iso27701),
+        ("ISO 22301", iso22301),
+        ("ISO/IEC 42001", iso42001),
+        ("SOC 2 Type I", soc2_t1),
+        ("Penetration Testing", pentest),
+    ):
+        if group_hits:
+            detected.append(label)
+            all_hits.extend(group_hits)
+
+    if not soc2_t2 and not soc2_t1 and soc2_gen:
+        detected.append("SOC 2 (type unspecified)")
+        all_hits.extend(soc2_gen)
+
+    has_strong_cert = bool(soc2_t2 or iso27001)
+    if has_strong_cert and (pentest or len(detected) >= 2):
+        return _make_finding(
+            check_cfg,
+            "GREEN",
+            f"Public pages confirm {', '.join(detected)}.",
+            all_hits,
+            detected_items=detected,
+            extra_urls=cert_pdfs,
+        )
+    if has_strong_cert:
+        return _make_finding(
+            check_cfg,
+            "GREEN",
+            f"Public pages confirm {', '.join(detected)}; confirm latest report scope and pen-test summary.",
+            all_hits,
+            detected_items=detected,
+            extra_urls=cert_pdfs,
+        )
+    if all_hits:
+        return _make_finding(
+            check_cfg,
+            "AMBER",
+            f"Partial assurance evidenced ({', '.join(detected)}); SOC 2 Type II or ISO 27001 not explicitly confirmed.",
+            all_hits,
+            detected_items=detected,
+            extra_urls=cert_pdfs,
+        )
+    return _ask_vendor(check_cfg, check_cfg["criteria"]["ASK_VENDOR"])
+
+
+def eval_c02_data_residency(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> CheckFinding:
+    residency = _find_hits(
+        docs,
+        r"\b(?:data\s+residency|region\s+pinning|eu\s+(?:data\s+)?residency|uk\s+(?:data\s+)?residency|"
+        r"hosted\s+in\s+(?:the\s+)?(?:united\s+states|european\s+union|eu|us|aws|gcp)|"
+        r"data\s+cent(?:re|er)s?\s+in\s+(?:the\s+)?(?:us|eu|europe|united\s+states|uk))\b",
+        "Data Residency",
+    )
+    transfers = _find_hits(
+        docs,
+        r"\b(?:standard\s+contractual\s+clauses|sccs?|uk\s+(?:international\s+data\s+transfer\s+)?addendum|"
+        r"idta|data\s+privacy\s+framework|eu[\s-]u\.?s\.?\s+data\s+privacy\s+framework|"
+        r"cross[\s-]border\s+(?:data\s+)?transfer)\b",
+        "Cross-Border Transfers",
+    )
+    if residency and transfers:
+        return _make_finding(
+            check_cfg,
+            "GREEN",
+            "Public pages document hosting/data residency and lawful cross-border transfer mechanisms.",
+            residency + transfers,
+            detected_items=["Hosting/Residency", "Lawful Transfer Safeguards"],
+        )
+    if residency or transfers:
+        found = "hosting/data residency" if residency else "cross-border transfer mechanisms"
+        missing = "lawful transfer safeguards" if residency else "regional data residency options"
+        return _make_finding(
+            check_cfg,
+            "AMBER",
+            f"Public pages confirm {found}, but {missing} were not fully detailed.",
+            residency + transfers,
+        )
+    return _ask_vendor(check_cfg, check_cfg["criteria"]["ASK_VENDOR"])
+
+
+def eval_c03_dpa_gdpr(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> CheckFinding:
+    dpa = _find_hits(
+        docs,
+        r"\b(?:data\s+processing\s+(?:addendum|agreement)|\bdpa\b)\b",
+        "DPA",
+        negative_pattern=r"\b(?:display\s+port|department\s+of)\b",
+    )
+    gdpr = _find_hits(docs, r"\b(?:uk\s+gdpr|general\s+data\s+protection\s+regulation|\bgdpr\b)\b", "GDPR/UK GDPR")
+    uk_gdpr = _find_hits(docs, r"\b(?:uk\s+gdpr|uk\s+(?:international\s+data\s+transfer\s+)?addendum|ico|united\s+kingdom\s+data\s+protection)\b", "UK GDPR")
+    sccs = _find_hits(docs, r"\b(?:standard\s+contractual\s+clauses|sccs?)\b", "SCCs")
+
+    if dpa and (gdpr or sccs):
+        parts = ["DPA"]
+        if uk_gdpr:
+            parts.append("UK GDPR")
+        elif gdpr:
+            parts.append("GDPR")
+        if sccs:
+            parts.append("SCCs")
+        return _make_finding(
+            check_cfg,
+            "GREEN",
+            f"Public legal pages confirm {', '.join(parts)} terms.",
+            dpa + uk_gdpr + gdpr + sccs,
+            detected_items=parts,
+        )
+    if dpa or gdpr:
+        what = "a DPA" if dpa else "GDPR compliance"
+        return _make_finding(
+            check_cfg,
+            "AMBER",
+            f"Public pages reference {what}, but complete DPA + UK GDPR/SCC terms were not confirmed.",
+            dpa + gdpr,
+        )
+    return _ask_vendor(check_cfg, check_cfg["criteria"]["ASK_VENDOR"])
+
+
+def eval_c04_breach_sla(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> CheckFinding:
+    # Look specifically for numeric hours/days in incident/breach notification context
+    numeric_hits = _find_hits(
+        docs,
+        r"(?:breach|security\s+incident|data\s+incident|unauthorized\s+access).{0,140}"
+        r"(?:within\s+)?(\d{1,3})\s*(?:hours?|hrs?)|"
+        r"(?:within\s+)?(\d{1,3})\s*(?:hours?|hrs?).{0,140}"
+        r"(?:notify|notification|breach|security\s+incident)",
+        "Numeric Breach SLA",
+    )
+    if numeric_hits:
+        # Check the smallest explicit hour number mentioned in matched snippet
+        hours_found: list[int] = []
+        for h in numeric_hits:
+            for m in re.finditer(r"\b(\d{1,3})\s*(?:hours?|hrs?)\b", h.snippet, re.IGNORECASE):
+                val = int(m.group(1))
+                if 1 <= val <= 240:
+                    hours_found.append(val)
+        if hours_found:
+            sla_hours = min(hours_found)
+            if sla_hours <= 72:
+                return _make_finding(
+                    check_cfg,
+                    "GREEN",
+                    f"Public terms specify a security/breach notification SLA of {sla_hours} hours (within 72h threshold).",
+                    numeric_hits,
+                    detected_items=[f"{sla_hours}h SLA"],
+                )
+            return _make_finding(
+                check_cfg,
+                "RED",
+                f"Public breach notification timeframe ({sla_hours} hours) exceeds the 72-hour threshold.",
+                numeric_hits,
+                detected_items=[f"{sla_hours}h SLA"],
+            )
+
+    undue_delay = _find_hits(
+        docs,
+        r"(?:personal\s+data\s+breach|security\s+(?:incident|breach)).{0,140}"
+        r"(?:without\s+undue\s+delay|promptly|as\s+soon\s+as\s+(?:practicable|possible))|"
+        r"(?:notify\s+(?:you|customer)s?).{0,90}(?:without\s+undue\s+delay|promptly).{0,90}"
+        r"(?:breach|security\s+incident)",
+        "Undue Delay Breach Notice",
+    )
+    if undue_delay:
+        return _make_finding(
+            check_cfg,
+            "AMBER",
+            "Public terms commit to breach notification 'without undue delay' / promptly, but no numeric hour SLA was specified.",
+            undue_delay,
+        )
+    return _ask_vendor(check_cfg, check_cfg["criteria"]["ASK_VENDOR"])
+
+
+def eval_c05_sso_mfa_rbac(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> CheckFinding:
+    sso = _find_hits(docs, r"\b(?:saml(?:\s*2\.0)?|single\s+sign[\s-]on|\bsso\b|oidc|openid\s+connect)\b", "SSO")
+    mfa = _find_hits(docs, r"\b(?:multi[\s-]factor\s+authentication|\bmfa\b|two[\s-]factor\s+authentication|\b2fa\b)\b", "MFA")
+    rbac = _find_hits(docs, r"\b(?:role[\s-]based\s+access\s+control|\brbac\b|granular\s+(?:role|permission)s?|scim\s+(?:provisioning)?)\b", "RBAC/SCIM")
+
+    found_labels: list[str] = []
+    hits: list[EvidenceHit] = []
+    if sso:
+        found_labels.append("SSO (SAML/OIDC)")
+        hits.extend(sso)
+    if mfa:
+        found_labels.append("MFA/2FA")
+        hits.extend(mfa)
+    if rbac:
+        found_labels.append("RBAC/SCIM")
+        hits.extend(rbac)
+
+    if len(found_labels) >= 2 and sso:
+        return _make_finding(
+            check_cfg,
+            "GREEN",
+            f"Public security pages confirm {', '.join(found_labels)}.",
+            hits,
+            detected_items=found_labels,
+        )
+    if found_labels:
+        return _make_finding(
+            check_cfg,
+            "AMBER",
+            f"Public pages confirm {', '.join(found_labels)}, but full SSO + MFA + RBAC coverage was not confirmed.",
+            hits,
+            detected_items=found_labels,
+        )
+    return _ask_vendor(check_cfg, check_cfg["criteria"]["ASK_VENDOR"])
+
+
+def eval_c06_encryption(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> CheckFinding:
+    transit = _find_hits(
+        docs,
+        r"(?:encrypt(?:ed|ion)\s+in\s+transit|\btls\s*1\.[23]\b|\bhttps\b.{0,50}encrypt)",
+        "Encryption in Transit",
+    )
+    at_rest = _find_hits(
+        docs,
+        r"(?:encrypt(?:ed|ion)\s+at\s+rest|\baes[\s-]?256\b|customer[\s-]managed\s+(?:encryption\s+)?keys|\bcmek\b)",
+        "Encryption at Rest",
+    )
+    both_same = _find_hits(
+        docs,
+        r"encrypt(?:ed|ion)\s+(?:both\s+)?in\s+transit\s+and\s+at\s+rest|at\s+rest\s+and\s+in\s+transit",
+        "Transit & Rest",
+    )
+
+    if both_same or (transit and at_rest):
+        hits = both_same + transit + at_rest
+        return _make_finding(
+            check_cfg,
+            "GREEN",
+            "Public security pages confirm encryption both in transit and at rest.",
+            hits,
+            detected_items=["In Transit (TLS)", "At Rest (AES-256/Encrypted)"],
+        )
+    if transit or at_rest:
+        which = "in transit" if transit else "at rest"
+        return _make_finding(
+            check_cfg,
+            "AMBER",
+            f"Public pages confirm encryption {which}, but the complementary layer was not explicitly stated.",
+            transit + at_rest,
+        )
+    return _ask_vendor(check_cfg, check_cfg["criteria"]["ASK_VENDOR"])
+
+
+def eval_c07_bcp_dr_uptime(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> CheckFinding:
+    bcp_dr = _find_hits(
+        docs,
+        r"\b(?:business\s+continuity|disaster\s+recovery|\bbcp\b|\bdrp\b|\brto\b|\brpo\b|"
+        r"recovery\s+time\s+objective|recovery\s+point\s+objective|"
+        r"multi[\s-]az|automated\s+backups?|point[\s-]in[\s-]time\s+recovery|failover)\b",
+        "BCP/DR",
+    )
+    uptime_sla = _find_hits(
+        docs,
+        r"(?:\b99\.\d{1,2}%\s*(?:uptime|availability|sla)?|\buptime\s+sla\b|\bservice\s+level\s+agreement\b.{0,80}(?:uptime|availability))",
+        "Uptime SLA",
+    )
+    status_pages = [
+        EvidenceHit(
+            url=d.final_url,
+            snippet=clip_snippet(f"Live public status page fetched ({d.title or d.final_url}): {d.extracted_text[:180]}"),
+            tag="Status Page",
+            category=d.category,
+        )
+        for d in docs
+        if d.category == "Resilience & Status"
+        and any(k in d.final_url.lower() for k in ("status.", "/status", "statuspage"))
+    ]
+
+    if bcp_dr and (uptime_sla or status_pages):
+        detected = ["BCP/DR"]
+        if uptime_sla:
+            detected.append("Uptime SLA")
+        if status_pages:
+            detected.append("Public Status Page")
+        return _make_finding(
+            check_cfg,
+            "GREEN",
+            f"Public pages confirm {', '.join(detected)}.",
+            bcp_dr + uptime_sla + status_pages,
+            detected_items=detected,
+        )
+    if bcp_dr or uptime_sla or status_pages:
+        detected = []
+        if bcp_dr:
+            detected.append("BCP/DR disclosures")
+        if uptime_sla:
+            detected.append("uptime SLA mention")
+        if status_pages:
+            detected.append("live public status page")
+        return _make_finding(
+            check_cfg,
+            "AMBER",
+            f"Partial resilience evidence found ({', '.join(detected)}); full BCP/DR testing and RTO/RPO targets not confirmed.",
+            bcp_dr + uptime_sla + status_pages,
+            detected_items=detected,
+        )
+    return _ask_vendor(check_cfg, check_cfg["criteria"]["ASK_VENDOR"])
+
+
+def eval_c08_vdp_security_txt(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> CheckFinding:
+    sec_txt = [
+        EvidenceHit(
+            url=d.final_url,
+            snippet=clip_snippet(" | ".join(line for line in d.extracted_text.splitlines()[:4] if line.strip())),
+            tag="security.txt",
+            category=d.category,
+        )
+        for d in docs
+        if d.final_url.lower().endswith("/.well-known/security.txt")
+    ]
+    bounty = _find_hits(
+        docs,
+        r"\b(?:bug\s+bounty|hackerone|bugcrowd|intigriti|synack|responsible\s+disclosure|"
+        r"coordinated\s+vulnerability\s+disclosure|vulnerability\s+disclosure\s+(?:policy|program(?:me)?))\b",
+        "VDP / Bug Bounty",
+    )
+    sec_contact = _find_hits(
+        docs,
+        r"(?:report\s+(?:a\s+)?(?:security\s+)?vulnerabilit|security@[a-z0-9.-]+\.[a-z]{2,})",
+        "Security Reporting Contact",
+    )
+
+    detected: list[str] = []
+    hits: list[EvidenceHit] = []
+    if sec_txt:
+        detected.append("RFC 9116 security.txt")
+        hits.extend(sec_txt)
+    if bounty:
+        detected.append("VDP / Bug Bounty")
+        hits.extend(bounty)
+
+    if sec_txt and bounty:
+        return _make_finding(
+            check_cfg,
+            "GREEN",
+            "Verified /.well-known/security.txt and public vulnerability disclosure / bug bounty programme.",
+            hits,
+            detected_items=detected,
+        )
+    if sec_txt or bounty:
+        return _make_finding(
+            check_cfg,
+            "GREEN",
+            f"Public disclosure channel verified ({', '.join(detected)}).",
+            hits,
+            detected_items=detected,
+        )
+    if sec_contact:
+        return _make_finding(
+            check_cfg,
+            "AMBER",
+            "A security reporting contact was found, but no /.well-known/security.txt or full VDP/bug bounty programme was confirmed.",
+            sec_contact,
+            detected_items=["Security Contact"],
+        )
+    return _ask_vendor(check_cfg, check_cfg["criteria"]["ASK_VENDOR"])
+
+
+def eval_c09_public_breach_cve(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> CheckFinding:
+    nvd_docs = [d for d in docs if "services.nvd.nist.gov" in d.final_url.lower()]
+    advisory_hits = _find_hits(
+        docs,
+        r"\b(?:security\s+advisor(?:y|ies)|cve-\d{4}-\d{4,7}|data\s+breach\s+(?:notice|update|disclosure))\b",
+        "Public Advisory / CVE",
+    )
+    # Exclude the NVD doc itself from advisory_hits to inspect separately
+    non_nvd_adv = [h for h in advisory_hits if "services.nvd.nist.gov" not in h.url.lower()]
+
+    if nvd_docs:
+        nd = nvd_docs[0]
+        matched_cves = nd.pdf_metadata.get("matched_cves", []) if isinstance(nd.pdf_metadata, dict) else []
+        nvd_hit = EvidenceHit(
+            url=nd.final_url,
+            snippet=clip_snippet(nd.extracted_text.splitlines()[0] if nd.extracted_text else ""),
+            tag="NVD CVE API",
+            category=nd.category,
+        )
+        if matched_cves:
+            critical = [c for c in matched_cves if c.get("severity") == "CRITICAL"]
+            cve_ids = [c["id"] for c in matched_cves[:4]]
+            detail_line = nd.extracted_text.splitlines()[1] if len(nd.extracted_text.splitlines()) > 1 else nd.extracted_text
+            detail_hit = EvidenceHit(
+                url=nd.final_url,
+                snippet=clip_snippet(detail_line),
+                tag="Matched CVE",
+                category=nd.category,
+            )
+            if critical:
+                return _make_finding(
+                    check_cfg,
+                    "AMBER",
+                    f"Live NVD lookup matched {len(matched_cves)} product CVE(s) including CRITICAL ({', '.join(cve_ids)}); confirm patch status.",
+                    [detail_hit, nvd_hit] + non_nvd_adv,
+                    detected_items=cve_ids,
+                )
+            return _make_finding(
+                check_cfg,
+                "AMBER",
+                f"Live NVD lookup matched {len(matched_cves)} product CVE(s) ({', '.join(cve_ids)}); verify remediation and affected versions.",
+                [detail_hit, nvd_hit] + non_nvd_adv,
+                detected_items=cve_ids,
+            )
+        return _make_finding(
+            check_cfg,
+            "GREEN",
+            "Live NVD CVE API lookup verified zero product-matched CVEs (confirm any non-CVE SaaS incidents with vendor).",
+            [nvd_hit] + non_nvd_adv,
+            detected_items=["0 matched NVD CVEs"],
+        )
+
+    if non_nvd_adv:
+        return _make_finding(
+            check_cfg,
+            "AMBER",
+            "Public security advisory or CVE reference found on vendor pages; verify full 24-month breach/CVE history.",
+            non_nvd_adv,
+        )
+    return _ask_vendor(check_cfg, check_cfg["criteria"]["ASK_VENDOR"])
+
+
+def eval_c10_retention_deletion(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> CheckFinding:
+    # Avoid cookie-only retention false positives
+    cookie_neg = r"\b(?:cookies?|browser\s+cache|advertising\s+pixels?)\b"
+    concrete_retention = _find_hits(
+        docs,
+        r"(?:retain(?:ed|s|ing)?|delet(?:e|ed|ion)|eras(?:e|ed|ure)|purge(?:d)?).{0,100}"
+        r"(?:within\s+\d+\s*(?:days?|months?)|for\s+(?:up\s+to\s+)?\d+\s*(?:days?|months?|years?)|"
+        r"upon\s+termination|after\s+(?:account\s+)?deletion|customer\s+(?:request|data))",
+        "Retention & Deletion Schedule",
+        negative_pattern=cookie_neg,
+    )
+    deletion_right = _find_hits(
+        docs,
+        r"\b(?:delete\s+your\s+(?:account|data|content|workspace)|right\s+to\s+(?:erasure|deletion)|"
+        r"return\s+or\s+delet(?:e|ion)\s+of\s+(?:customer|personal)\s+data)\b",
+        "Deletion Rights",
+        negative_pattern=cookie_neg,
+    )
+
+    if concrete_retention and deletion_right:
+        return _make_finding(
+            check_cfg,
+            "GREEN",
+            "Public policies specify customer data retention periods and deletion/erasure timelines.",
+            concrete_retention + deletion_right,
+        )
+    if concrete_retention:
+        return _make_finding(
+            check_cfg,
+            "GREEN",
+            "Public policies document customer data retention and deletion timelines.",
+            concrete_retention,
+        )
+    if deletion_right:
+        return _make_finding(
+            check_cfg,
+            "AMBER",
+            "Customer deletion rights are stated, but concrete retention schedules and backup purge timelines were not confirmed.",
+            deletion_right,
+        )
+    return _ask_vendor(check_cfg, check_cfg["criteria"]["ASK_VENDOR"])
+
+
+def eval_c11_subprocessors(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> CheckFinding:
+    subproc_list = _find_hits(
+        docs,
+        r"\b(?:sub[\s-]?processors?)\b.{0,120}(?:list|amazon\s+web\s+services|aws|google\s+cloud|cloudflare|stripe|datadog|snowflake|microsoft\s+azure|below|following)|"
+        r"(?:list\s+of|current|our)\s+sub[\s-]?processors?\b",
+        "Subprocessor Register",
+    )
+    change_notice = _find_hits(
+        docs,
+        r"(?:sub[\s-]?processors?).{0,160}(?:days?\s+(?:prior\s+|advance\s+)?notice|subscribe|notification|notify|object(?:ion)?)|"
+        r"(?:advance\s+notice|prior\s+(?:written\s+)?notice|subscribe\s+to\s+updates|right\s+to\s+object).{0,140}sub[\s-]?processors?",
+        "Change Notice / Objection",
+    )
+    if subproc_list and change_notice:
+        return _make_finding(
+            check_cfg,
+            "GREEN",
+            "Public subprocessor register and advance change-notification / objection process are documented.",
+            change_notice + subproc_list,
+            detected_items=["Public Register", "Change Notice"],
+        )
+    if subproc_list or change_notice:
+        what = "a public subprocessor list" if subproc_list else "subprocessor change-notice terms"
+        missing = "advance change-notice/objection timelines" if subproc_list else "an accessible subprocessor list"
+        return _make_finding(
+            check_cfg,
+            "AMBER",
+            f"Public pages evidence {what}, but {missing} were not confirmed.",
+            subproc_list + change_notice,
+        )
+    return _ask_vendor(check_cfg, check_cfg["criteria"]["ASK_VENDOR"])
+
+
+def eval_c12_model_training(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> CheckFinding:
+    # Strictly avoid matching "employee security training" or AUP clauses ("You may not use outputs to train a competing model")
+    non_ai_neg = (
+        r"\b(?:employee|staff|workforce|security\s+awareness|annual|onboarding)\s+training\b|"
+        r"\byou\s+(?:may|shall|must|will|agree)\s+not\s+use\b|\bcompeting\s+(?:ai\s+)?model\b"
+    )
+    no_train_default = _find_hits(
+        docs,
+        r"(?:do\s+not|does\s+not|never|will\s+not|won't|not\s+use|not\s+used)\b.{0,90}"
+        r"\btrain(?:ing)?\b.{0,70}\b(?:models?|ai|llm|foundation\s+models?|machine\s+learning)\b|"
+        r"(?:business|enterprise|api|commercial|customer|your)\s+(?:data|content|inputs?|prompts?|outputs?).{0,80}"
+        r"(?:never|not)\s+(?:be\s+)?used\s+to\s+train",
+        "No Training by Default",
+        negative_pattern=non_ai_neg,
+    )
+    opt_out = _find_hits(
+        docs,
+        r"(?:opt[\s-]?out\s+of\s+(?:model\s+)?training|model\s+training\s+opt[\s-]?out|"
+        r"unless\s+you\s+(?:explicitly\s+)?opt[\s-]?in|privacy\s+mode.{0,80}train)",
+        "Training Opt-Out / Control",
+        negative_pattern=non_ai_neg,
+    )
+    may_train = _find_hits(
+        docs,
+        r"(?:may\s+use|we\s+use)\s+(?:your\s+)?(?:content|data|inputs?|prompts?).{0,80}to\s+train\s+(?:our\s+)?(?:ai|models?)",
+        "Trains on Customer Data",
+        negative_pattern=non_ai_neg,
+    )
+
+    if no_train_default:
+        return _make_finding(
+            check_cfg,
+            "GREEN",
+            "Public pages explicitly state business/API/customer data is not used to train AI models by default.",
+            no_train_default + opt_out,
+        )
+    if opt_out:
+        return _make_finding(
+            check_cfg,
+            "AMBER",
+            "Public pages describe model-training opt-out or privacy-mode controls; verify default posture on target tier.",
+            opt_out,
+        )
+    if may_train:
+        return _make_finding(
+            check_cfg,
+            "RED",
+            "Public terms indicate customer content may be used to train AI models without a clear default commercial exclusion.",
+            may_train,
+        )
+    return _ask_vendor(check_cfg, check_cfg["criteria"]["ASK_VENDOR"])
+
+
+def eval_c13_zdr(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> CheckFinding:
+    # Strictly avoid generic cookie/log retention
+    zdr_yes = _find_hits(
+        docs,
+        r"\b(?:zero[\s-]data[\s-]retention|\bzdr\b|zero\s+retention\s+(?:agreement|policy|mode|option)|"
+        r"(?:do\s+not|does\s+not|never)\s+(?:store|retain|log)\s+(?:your\s+)?(?:prompts?|inputs?|outputs?|code|api\s+(?:requests?|data)))\b",
+        "ZDR Confirmed",
+    )
+    zdr_partial = _find_hits(
+        docs,
+        r"(?:retain(?:ed|s)?\s+(?:api\s+)?(?:inputs?|outputs?|prompts?|logs?)\s+for\s+(?:up\s+to\s+)?(?:30|14|7)\s+days?.{0,80}(?:abuse|trust|safety|monitoring))",
+        "Short-Lived Abuse-Monitoring Retention",
+    )
+
+    if zdr_yes:
+        return _make_finding(
+            check_cfg,
+            "GREEN",
+            "Public documentation confirms Zero-Data-Retention (ZDR) or non-persistence of AI prompts/inputs.",
+            zdr_yes,
+        )
+    if zdr_partial:
+        return _make_finding(
+            check_cfg,
+            "AMBER",
+            "Public docs mention short-lived abuse-monitoring retention for AI inputs/outputs; confirm ZDR addendum eligibility.",
+            zdr_partial,
+        )
+    return _ask_vendor(check_cfg, check_cfg["criteria"]["ASK_VENDOR"])
+
+
+def eval_c14_tool_permissions(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> CheckFinding:
+    granular = _find_hits(
+        docs,
+        r"\b(?:read[\s-]only\s+(?:access|mode|permission|scope|token)|read\s+(?:and|vs\.?|or)\s+write\s+(?:permissions?|scopes?|access)|"
+        r"granular\s+(?:oauth\s+)?(?:scopes?|permissions?)|least[\s-]privilege\s+(?:access|permissions?|scopes?)|"
+        r"scoped\s+(?:api\s+)?(?:keys?|tokens?))\b",
+        "Granular Read/Write Permissions",
+    )
+    basic_perms = _find_hits(
+        docs,
+        r"\b(?:oauth\s+(?:2\.0\s+)?scopes?|api\s+token\s+permissions?|connector\s+permissions?|integration\s+permissions?)\b",
+        "Integration Permissions",
+    )
+    if granular:
+        return _make_finding(
+            check_cfg,
+            "GREEN",
+            "Public docs confirm granular or read-vs-write permission scoping for tools, tokens, or connectors.",
+            granular,
+        )
+    if basic_perms:
+        return _make_finding(
+            check_cfg,
+            "AMBER",
+            "OAuth or integration permissions are referenced, but strict read-vs-write scoping for agentic actions was not detailed.",
+            basic_perms,
+        )
+    return _ask_vendor(check_cfg, check_cfg["criteria"]["ASK_VENDOR"])
+
+
+def eval_c15_prompt_injection(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> CheckFinding:
+    # Avoid Acceptable Use Policy clauses banning users from prompt injection rather than describing defences
+    aup_neg = r"\byou\s+(?:may|shall|must|agree)\s+not\b|\bnot\s+attempt\s+to\b|\bacceptable\s+use\b"
+    pi_defence = _find_hits(
+        docs,
+        r"(?:protect(?:s|ing|ion)?|defend(?:s|ing)?|mitigat(?:e|es|ing|ion)|guard(?:rail)?s?|prevent(?:s|ing)?|isolat(?:e|es|ing|ion))"
+        r".{0,90}\b(?:prompt[\s-]injection|indirect\s+prompt\s+injection)\b|"
+        r"\b(?:prompt[\s-]injection|indirect\s+prompt\s+injection)\b.{0,90}"
+        r"(?:defen[cs]e|mitigat|protect|guardrail|detect|filter|boundar|sandbox)|"
+        r"\b(?:instruction\s+hierarchy|sandbox(?:ed|ing)\s+(?:execution|environment|tool)|"
+        r"untrusted\s+(?:data|content|input).{0,80}(?:isolat|sandbox|boundar|mitigat))\b",
+        "Prompt-Injection / Sandboxing",
+        negative_pattern=aup_neg,
+    )
+    if pi_defence:
+        return _make_finding(
+            check_cfg,
+            "GREEN",
+            "Public docs describe prompt-injection defences, instruction hierarchy, or sandboxed execution boundaries.",
+            pi_defence,
+        )
+    return _ask_vendor(check_cfg, check_cfg["criteria"]["ASK_VENDOR"])
+
+
+def eval_c16_hitl(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> CheckFinding:
+    hitl = _find_hits(
+        docs,
+        r"\b(?:human[\s-]in[\s-]the[\s-]loop|\bhitl\b|approval\s+(?:gate|workflow|step)s?.{0,80}(?:action|agent|tool|execute|run|write)|"
+        r"(?:require|requires|requiring)\s+(?:human|user|explicit)\s+(?:approval|confirmation)\s+before\s+(?:running|executing|performing|sending))\b",
+        "Human-in-the-Loop Approval",
+    )
+    if hitl:
+        return _make_finding(
+            check_cfg,
+            "GREEN",
+            "Public docs confirm human-in-the-loop approval or user confirmation gates before executing actions.",
+            hitl,
+        )
+    return _ask_vendor(check_cfg, check_cfg["criteria"]["ASK_VENDOR"])
+
+
+def eval_c17_audit_logs(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> CheckFinding:
+    rich_audit = _find_hits(
+        docs,
+        r"\b(?:audit\s+logs?|audit\s+logging).{0,120}(?:siem|splunk|datadog|export|stream(?:ing)?|api|immutable|events?|actions?)|"
+        r"(?:siem|splunk|datadog).{0,100}\baudit\s+logs?\b",
+        "Audit Logs + Export/SIEM",
+    )
+    basic_audit = _find_hits(
+        docs,
+        r"\b(?:audit\s+logs?|audit\s+trail|activity\s+logs?)\b",
+        "Audit Logs",
+    )
+    if rich_audit:
+        return _make_finding(
+            check_cfg,
+            "GREEN",
+            "Public security docs confirm exportable or SIEM-integrated audit logging for user/API actions.",
+            rich_audit,
+        )
+    if basic_audit:
+        return _make_finding(
+            check_cfg,
+            "AMBER",
+            "Audit or activity logging is mentioned, but autonomous/agentic action coverage and SIEM export were not fully detailed.",
+            basic_audit,
+        )
+    return _ask_vendor(check_cfg, check_cfg["criteria"]["ASK_VENDOR"])
+
+
+def eval_c18_llm_chaining(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> CheckFinding:
+    named_providers = _find_hits(
+        docs,
+        r"(?:ai\s+(?:features?|models?|sub[\s-]?processors?|providers?|inference)|llm|large\s+language\s+model|powered\s+by).{0,140}"
+        r"\b(?:openai|anthropic|claude|google\s+(?:cloud|vertex|gemini)|aws\s+bedrock|amazon\s+bedrock|azure\s+openai|cohere|mistral|fireworks)\b|"
+        r"\b(?:aws\s+bedrock|amazon\s+bedrock|google\s+vertex|azure\s+openai)\b.{0,120}(?:sub[\s-]?processor|model\s+provider|ai\s+feature|zero\s+data\s+retention)|"
+        r"\b(?:openai|anthropic)\b.{0,100}\b(?:model\s+provider|llm\s+provider|ai\s+sub[\s-]?processor|zero\s+data\s+retention\s+sub[\s-]?processor)\b",
+        "Named AI/LLM Providers",
+    )
+    first_party = _find_hits(
+        docs,
+        r"(?:first[\s-]party\s+(?:models?|hosting)|hosted\s+directly\s+by\s+(?:openai|anthropic)|we\s+build\s+and\s+host\s+our\s+own\s+(?:ai\s+)?models)",
+        "First-Party Model Hosting",
+    )
+    generic_third_party = _find_hits(
+        docs,
+        r"\b(?:third[\s-]party\s+(?:ai|llm|model)\s+(?:providers?|services?|sub[\s-]?processors?))\b",
+        "Generic Third-Party AI Providers",
+    )
+
+    if named_providers or first_party:
+        return _make_finding(
+            check_cfg,
+            "GREEN",
+            "Public docs explicitly disclose downstream AI/LLM model providers or confirm first-party model hosting.",
+            named_providers + first_party,
+        )
+    if generic_third_party:
+        return _make_finding(
+            check_cfg,
+            "AMBER",
+            "Third-party AI/LLM providers are referenced generally without naming exact models or downstream ZDR terms.",
+            generic_third_party,
+        )
+    return _ask_vendor(check_cfg, check_cfg["criteria"]["ASK_VENDOR"])
+
+
+EVALUATOR_DISPATCH = {
+    "C01": eval_c01_iso_attestations,
+    "C02": eval_c02_data_residency,
+    "C03": eval_c03_dpa_gdpr,
+    "C04": eval_c04_breach_sla,
+    "C05": eval_c05_sso_mfa_rbac,
+    "C06": eval_c06_encryption,
+    "C07": eval_c07_bcp_dr_uptime,
+    "C08": eval_c08_vdp_security_txt,
+    "C09": eval_c09_public_breach_cve,
+    "C10": eval_c10_retention_deletion,
+    "C11": eval_c11_subprocessors,
+    "C12": eval_c12_model_training,
+    "C13": eval_c13_zdr,
+    "C14": eval_c14_tool_permissions,
+    "C15": eval_c15_prompt_injection,
+    "C16": eval_c16_hitl,
+    "C17": eval_c17_audit_logs,
+    "C18": eval_c18_llm_chaining,
+}
+
+
+def evaluate_all_checks(
+    rubric: dict[str, Any],
+    documents: list[FetchedDocument],
+    ai_applicable: bool = True,
+) -> list[CheckFinding]:
+    """Evaluate all 18 rubric checks strictly from live-fetched HTTP 200 public documents."""
+    usable = _usable_docs(documents)
+    findings: list[CheckFinding] = []
+
+    for check_cfg in rubric["checks"]:
+        cid = check_cfg["id"]
+        if bool(check_cfg.get("ai_only", False)) and not ai_applicable:
+            findings.append(_na_finding(check_cfg))
+            continue
+
+        fn = EVALUATOR_DISPATCH.get(cid)
+        if fn is None:
+            findings.append(_ask_vendor(check_cfg, check_cfg["criteria"]["ASK_VENDOR"]))
+            continue
+
+        finding = fn(check_cfg, usable)
+
+        # Final hard safety guard: zero fabricated citations allowed
+        if finding.status in ("GREEN", "AMBER", "RED"):
+            usable_url_set = {d.final_url for d in usable}
+            verified_urls = [u for u in finding.source_urls if u in usable_url_set]
+            if not verified_urls or not finding.evidence_snippet.strip():
+                finding = _ask_vendor(check_cfg, check_cfg["criteria"]["ASK_VENDOR"])
+            else:
+                finding.source_urls = verified_urls
+        else:
+            finding.source_urls = []
+            finding.evidence_snippet = ""
+
+        findings.append(finding)
+
+    return findings

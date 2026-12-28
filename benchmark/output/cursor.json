@@ -1,0 +1,593 @@
+{
+  "vendor_name": "Cursor",
+  "vendor_slug": "cursor",
+  "vendor_url": "https://cursor.com",
+  "use_case": "AI-native code editor with autonomous multi-file edits and terminal commands",
+  "sensitive_data": true,
+  "autonomous_writes": true,
+  "ai_applicable": true,
+  "generated_at_london": "2026-12-28 18:49 GMT",
+  "rubric_version": "1.1.0",
+  "tier": {
+    "tier_id": "tier_1",
+    "level": 1,
+    "label": "Tier 1 (Deep Review)",
+    "summary": "High-impact, critical, or autonomous agentic tools capable of autonomous write actions or critical AI/agentic scope.",
+    "review_action": "Flag for full security architecture, contractual DPA/AI addendum, and assume-breach review prior to production enablement.",
+    "rationale": "Assigned Tier 1 (Deep Review) because the intended use case involves autonomous write actions alongside sensitive or internal data."
+  },
+  "status_counts": {
+    "GREEN": 9,
+    "AMBER": 4,
+    "RED": 0,
+    "ASK_VENDOR": 5,
+    "N/A": 0
+  },
+  "fetch_counts": {
+    "total": 16,
+    "ok": 16,
+    "blocked": 0,
+    "js_shell": 0,
+    "http_error": 0,
+    "other_error": 0,
+    "pdf": 0
+  },
+  "findings": [
+    {
+      "check_id": "C01",
+      "number": 1,
+      "group": "Core TPRM & Governance",
+      "name": "ISO certifications & external attestations",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public pages confirm SOC 2 Type II, ISO/IEC 27001, ISO/IEC 42001, Penetration Testing.",
+      "evidence_snippet": "Cursor holds AIUC-1, ISO/IEC 27001:2022, and ISO/IEC 42001:2023 certifications, along with a SOC 2 Type II attestation.",
+      "source_urls": [
+        "https://cursor.com/security",
+        "https://cursor.com/en-US/security",
+        "https://docs.grok.com/build/agents-window/help/security-and-privacy/privacy"
+      ],
+      "detected_items": [
+        "SOC 2 Type II",
+        "ISO/IEC 27001",
+        "ISO/IEC 42001",
+        "Penetration Testing"
+      ]
+    },
+    {
+      "check_id": "C02",
+      "number": 2,
+      "group": "Core TPRM & Governance",
+      "name": "Data residency & cross-border transfers",
+      "ai_only": false,
+      "status": "ASK_VENDOR",
+      "summary": "No public documentation clarifying hosting regions, data residency options, or cross-border transfer safeguards was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C03",
+      "number": 3,
+      "group": "Core TPRM & Governance",
+      "name": "DPA / GDPR / UK GDPR terms",
+      "ai_only": false,
+      "status": "AMBER",
+      "summary": "Public pages reference a DPA, but complete DPA + UK GDPR/SCC terms were not confirmed.",
+      "evidence_snippet": "These Grok Bot Terms (“Grok Bot Terms”) supplement the agreement governing Customer’s use of the Services, which include the product identified as Grok Bot (“Grok Bot”), including any applicable Order Forms, data processing…",
+      "source_urls": [
+        "https://cursor.com/terms/grok-bot",
+        "https://cursor.com/en-US/legal",
+        "https://docs.grok.com/build/agents-window/enterprise/security-hardening"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C04",
+      "number": 4,
+      "group": "Core TPRM & Governance",
+      "name": "Incident / breach notification SLA",
+      "ai_only": false,
+      "status": "ASK_VENDOR",
+      "summary": "No explicit public security incident or personal data breach notification SLA was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C05",
+      "number": 5,
+      "group": "Security & Resilience",
+      "name": "SSO / MFA & RBAC",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public security pages confirm SSO (SAML/OIDC), MFA/2FA.",
+      "evidence_snippet": "Lock identity with SSO, SCIM, and Allowed Team IDs (MDM); restrict extensions, set an install cooldown (and optional signature verification), and keep clients on a supported version.",
+      "source_urls": [
+        "https://docs.grok.com/build/agents-window/enterprise/security-hardening",
+        "https://cursor.com/security",
+        "https://cursor.com/en-US/security"
+      ],
+      "detected_items": [
+        "SSO (SAML/OIDC)",
+        "MFA/2FA"
+      ]
+    },
+    {
+      "check_id": "C06",
+      "number": 6,
+      "group": "Security & Resilience",
+      "name": "Encryption in transit / at rest",
+      "ai_only": false,
+      "status": "AMBER",
+      "summary": "Public pages confirm encryption at rest, but the complementary layer was not explicitly stated.",
+      "evidence_snippet": "Data Encryption and CMEK",
+      "source_urls": [
+        "https://cursor.com/security",
+        "https://cursor.com/en-US/security",
+        "https://docs.grok.com/build/agents-window/enterprise/security-hardening"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C07",
+      "number": 7,
+      "group": "Security & Resilience",
+      "name": "Business continuity (BCP/DR) & uptime SLA",
+      "ai_only": false,
+      "status": "AMBER",
+      "summary": "Partial resilience evidence found (live public status page); full BCP/DR testing and RTO/RPO targets not confirmed.",
+      "evidence_snippet": "Live public status page fetched (SpaceXSI Status): Current status of SpaceXSI products and APIs. OverviewHistory Toggle theme Time Try Grok on WebiOSAndroidGrok on X Products Grok𝕏Grok EnterpriseGrokipedia API OverviewVoice…",
+      "source_urls": [
+        "https://status.x.ai/"
+      ],
+      "detected_items": [
+        "live public status page"
+      ]
+    },
+    {
+      "check_id": "C08",
+      "number": 8,
+      "group": "Security & Resilience",
+      "name": "Vulnerability disclosure, security.txt & bug bounty",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Verified /.well-known/security.txt and public vulnerability disclosure / bug bounty programme.",
+      "evidence_snippet": "Contact: https://hackerone.com/spacexsi | Expires: 2027-12-15T00:00:00.000Z | Preferred-Languages: en | Canonical: https://cursor.com/.well-known/security.txt",
+      "source_urls": [
+        "https://cursor.com/.well-known/security.txt",
+        "https://cursor.com/security",
+        "https://cursor.com/en-US/security"
+      ],
+      "detected_items": [
+        "RFC 9116 security.txt",
+        "VDP / Bug Bounty"
+      ]
+    },
+    {
+      "check_id": "C09",
+      "number": 9,
+      "group": "Security & Resilience",
+      "name": "Public breach / CVE track record",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Live NVD CVE API lookup verified zero product-matched CVEs (confirm any non-CVE SaaS incidents with vendor).",
+      "evidence_snippet": "Live NVD CVE API v2.0 lookup for 'cursor' (domain: cursor.com): 309 raw keyword hits returned; 0 product-matched CVE(s) identified.",
+      "source_urls": [
+        "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=cursor&resultsPerPage=15"
+      ],
+      "detected_items": [
+        "0 matched NVD CVEs"
+      ]
+    },
+    {
+      "check_id": "C10",
+      "number": 10,
+      "group": "Privacy & Supply Chain",
+      "name": "Data retention & deletion",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public policies specify customer data retention periods and deletion/erasure timelines.",
+      "evidence_snippet": "Grok Bot may retain Customer Data, files, browser sessions, credentials, memory, and routines in a persistent cloud environment.",
+      "source_urls": [
+        "https://cursor.com/terms/grok-bot",
+        "https://cursor.com/terms-of-service",
+        "https://cursor.com/security"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C11",
+      "number": 11,
+      "group": "Privacy & Supply Chain",
+      "name": "Subprocessor transparency & change notice",
+      "ai_only": false,
+      "status": "AMBER",
+      "summary": "Public pages evidence a public subprocessor list, but advance change-notice/objection timelines were not confirmed.",
+      "evidence_snippet": "Our list of subprocessors is published on our trust portal.",
+      "source_urls": [
+        "https://cursor.com/security",
+        "https://cursor.com/en-US/security",
+        "https://docs.grok.com/build/agents-window/help/security-and-privacy/privacy"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C12",
+      "number": 12,
+      "group": "AI & Agentic Controls",
+      "name": "Model-training defaults / opt-out",
+      "ai_only": true,
+      "status": "GREEN",
+      "summary": "Public pages explicitly state business/API/customer data is not used to train AI models by default.",
+      "evidence_snippet": "ANYSPHERE WILL NOT USE CONTENT TO TRAIN, OR ALLOW ANY THIRD PARTY TO TRAIN, ANY AI MODELS, UNLESS YOU’VE EXPLICITLY AGREED TO THE USE OF CONTENT FOR TRAINING.",
+      "source_urls": [
+        "https://cursor.com/terms-of-service",
+        "https://cursor.com/privacy",
+        "https://cursor.com/en-US/privacy"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C13",
+      "number": 13,
+      "group": "AI & Agentic Controls",
+      "name": "Zero-data-retention (ZDR) availability",
+      "ai_only": true,
+      "status": "GREEN",
+      "summary": "Public documentation confirms Zero-Data-Retention (ZDR) or non-persistence of AI prompts/inputs.",
+      "evidence_snippet": "Enforce Privacy Mode org-wide so members can't disable Privacy Mode or its zero data retention commitments for Grok Build-routed models.",
+      "source_urls": [
+        "https://docs.grok.com/build/agents-window/enterprise/security-hardening",
+        "https://docs.grok.com/build/agents-window/help/security-and-privacy/privacy"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C14",
+      "number": 14,
+      "group": "AI & Agentic Controls",
+      "name": "Tool/connector read-vs-write permissions",
+      "ai_only": true,
+      "status": "ASK_VENDOR",
+      "summary": "No public documentation detailing read-vs-write permission scoping for tools, connectors, or API tokens was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C15",
+      "number": 15,
+      "group": "AI & Agentic Controls",
+      "name": "Untrusted-data & prompt-injection boundaries",
+      "ai_only": true,
+      "status": "ASK_VENDOR",
+      "summary": "No public technical documentation on prompt-injection mitigations or untrusted-data isolation boundaries was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C16",
+      "number": 16,
+      "group": "AI & Agentic Controls",
+      "name": "Human-in-the-loop approval gates",
+      "ai_only": true,
+      "status": "ASK_VENDOR",
+      "summary": "No public evidence of configurable human-in-the-loop approval gates before write or tool actions was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C17",
+      "number": 17,
+      "group": "AI & Agentic Controls",
+      "name": "Autonomous action audit logs",
+      "ai_only": true,
+      "status": "GREEN",
+      "summary": "Public security docs confirm exportable or SIEM-integrated audit logging for user/API actions.",
+      "evidence_snippet": "Periodically review and stream audit logs to your SIEM.",
+      "source_urls": [
+        "https://docs.grok.com/build/agents-window/enterprise/security-hardening"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C18",
+      "number": 18,
+      "group": "AI & Agentic Controls",
+      "name": "Third-party LLM / subprocessor chaining",
+      "ai_only": true,
+      "status": "GREEN",
+      "summary": "Public docs explicitly disclose downstream AI/LLM model providers or confirm first-party model hosting.",
+      "evidence_snippet": "When you use AI features, Grok Build sends prompts and code context to model providers like Anthropic and Google.",
+      "source_urls": [
+        "https://docs.grok.com/build/agents-window/help/security-and-privacy/privacy"
+      ],
+      "detected_items": []
+    }
+  ],
+  "follow_up_questions": [
+    {
+      "check_id": "C15",
+      "check_name": "Untrusted-data & prompt-injection boundaries",
+      "status": "ASK_VENDOR",
+      "priority_score": 73,
+      "question": "What architectural controls does Cursor enforce to prevent indirect prompt injection and isolate untrusted external content from privileged actions in AI-native code editor with autonomous multi-file edits and terminal commands?"
+    },
+    {
+      "check_id": "C04",
+      "check_name": "Incident / breach notification SLA",
+      "status": "ASK_VENDOR",
+      "priority_score": 72,
+      "question": "What is Cursor's binding contractual SLA (in hours) for notifying customers of a confirmed security incident or personal data breach affecting customer data?"
+    },
+    {
+      "check_id": "C14",
+      "check_name": "Tool/connector read-vs-write permissions",
+      "status": "ASK_VENDOR",
+      "priority_score": 72,
+      "question": "Can Cursor's connectors, integrations, and API tokens be restricted to least-privilege read-only scopes, and how are write permissions isolated for AI-native code editor with autonomous multi-file edits and terminal commands?"
+    },
+    {
+      "check_id": "C16",
+      "check_name": "Human-in-the-loop approval gates",
+      "status": "ASK_VENDOR",
+      "priority_score": 72,
+      "question": "Can administrators enforce mandatory human-in-the-loop approval gates in Cursor before any state-changing, external, or destructive action executes for AI-native code editor with autonomous multi-file edits and terminal commands?"
+    },
+    {
+      "check_id": "C02",
+      "check_name": "Data residency & cross-border transfers",
+      "status": "ASK_VENDOR",
+      "priority_score": 71,
+      "question": "Where will our organisation's data be hosted and processed by Cursor for AI-native code editor with autonomous multi-file edits and terminal commands, is UK/EU data residency available, and which lawful cross-border transfer mechanism applies?"
+    }
+  ],
+  "documents": [
+    {
+      "requested_url": "https://cursor.com/terms-of-service",
+      "final_url": "https://cursor.com/terms-of-service",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Cursor · Terms of Service",
+      "char_count": 31615,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Cursor is now Grok Build → Skip to content Cursor Models↓ Grok Evals Product↓ Agents Cloud Grok Bot ↗ Mobile Automations CLI Marketplace ↗ Review Enterprise Pricing Resources↓ Changelog Blog Docs Community Help ↗ Workshops Forum ↗ Careers Models → Product → Enterprise Pricing Resources → Sign inContactContact salesDownload Terms of Service Privacy Policy Terms of Service Last updated September 3, 2026 Welcome, and th..."
+    },
+    {
+      "requested_url": "https://cursor.com/privacy",
+      "final_url": "https://cursor.com/privacy",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Cursor · Privacy Policy",
+      "char_count": 17875,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Cursor is now Grok Build → Skip to content Cursor Models↓ Grok Evals Product↓ Agents Cloud Grok Bot ↗ Mobile Automations CLI Marketplace ↗ Review Enterprise Pricing Resources↓ Changelog Blog Docs Community Help ↗ Workshops Forum ↗ Careers Models → Product → Enterprise Pricing Resources → Sign inContactContact salesDownload Terms of Service Privacy Policy Privacy Policy Last updated November 6, 2026 Table of Contents ..."
+    },
+    {
+      "requested_url": "https://cursor.com/security",
+      "final_url": "https://cursor.com/security",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Cursor · Security",
+      "char_count": 4243,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Cursor is now Grok Build → Skip to content Cursor Models↓ Grok Evals Product↓ Agents Cloud Grok Bot ↗ Mobile Automations CLI Marketplace ↗ Review Enterprise Pricing Resources↓ Changelog Blog Docs Community Help ↗ Workshops Forum ↗ Careers Models → Product → Enterprise Pricing Resources → Sign inContactContact salesDownload Security Last updated December 15, 2026 Table of Contents ↑ Certifications and third-party asse..."
+    },
+    {
+      "requested_url": "https://trust.cursor.com/",
+      "final_url": "https://trust.cursor.com/",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html",
+      "title": "Cursor Trust Center",
+      "char_count": 304,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Built to make you extraordinarily productive, Cursor is the best way to code with AI. Modern engineering organizations of all sizes use Cursor to accelerate and reshape the way code is written, read, and edited. Over 50,000 companies trust Cursor as their best way to code with AI. Cursor Security Page"
+    },
+    {
+      "requested_url": "https://cursor.com",
+      "final_url": "https://cursor.com",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "AI Coding Agent for Building Ambitious Software | Cursor",
+      "char_count": 4378,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Built to make you extraordinarily productive, agents turn ideas into code. Accelerate development by handing off tasks to Cursor. Skip to content Cursor Models↓ Grok Evals Product↓ Agents Cloud Grok Bot ↗ Mobile Automations CLI Marketplace ↗ Review Enterprise Pricing Resources↓ Changelog Blog Docs Community Help ↗ Workshops Forum ↗ Careers Models → Product → Enterprise Pricing Resources → Sign inContactContact salesD..."
+    },
+    {
+      "requested_url": "https://cursor.com/.well-known/security.txt",
+      "final_url": "https://cursor.com/.well-known/security.txt",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Vulnerability & Advisories",
+      "content_type": "text/plain; charset=utf-8",
+      "title": "security.txt",
+      "char_count": 191,
+      "note": "Plain-text public disclosure fetched.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Contact: https://hackerone.com/spacexsi Expires: 2027-12-15T00:00:00.000Z Preferred-Languages: en Canonical: https://cursor.com/.well-known/security.txt Policy: https://hackerone.com/spacexsi"
+    },
+    {
+      "requested_url": "https://status.cursor.com/",
+      "final_url": "https://status.x.ai/",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Resilience & Status",
+      "content_type": "text/html",
+      "title": "SpaceXSI Status",
+      "char_count": 308,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Current status of SpaceXSI products and APIs. OverviewHistory Toggle theme Time Try Grok on WebiOSAndroidGrok on X Products Grok𝕏Grok EnterpriseGrokipedia API OverviewVoice APIImagine APIPricingAPI Console LoginDocumentation Company CompanyCareersContactNews Resources Privacy policySecuritySafetyLegalStatus"
+    },
+    {
+      "requested_url": "https://trust.cursor.com/subprocessors",
+      "final_url": "https://trust.cursor.com/subprocessors",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Subprocessors",
+      "content_type": "text/html",
+      "title": "Cursor Trust Center",
+      "char_count": 304,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Built to make you extraordinarily productive, Cursor is the best way to code with AI. Modern engineering organizations of all sizes use Cursor to accelerate and reshape the way code is written, read, and edited. Over 50,000 companies trust Cursor as their best way to code with AI. Cursor Security Page"
+    },
+    {
+      "requested_url": "https://cursor.com/en-US/security",
+      "final_url": "https://cursor.com/en-US/security",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Cursor · Security",
+      "char_count": 4243,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Cursor is now Grok Build → Skip to content Cursor Models↓ Grok Evals Product↓ Agents Cloud Grok Bot ↗ Mobile Automations CLI Marketplace ↗ Review Enterprise Pricing Resources↓ Changelog Blog Docs Community Help ↗ Workshops Forum ↗ Careers Models → Product → Enterprise Pricing Resources → Sign inContactContact salesDownload Security Last updated December 15, 2026 Table of Contents ↑ Certifications and third-party asse..."
+    },
+    {
+      "requested_url": "https://cursor.com/terms/grok-bot",
+      "final_url": "https://cursor.com/terms/grok-bot",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Cursor · Grok Bot Terms",
+      "char_count": 11787,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Supplemental terms that apply when you enable or access Grok Bot. Cursor is now Grok Build → Skip to content Cursor Models↓ Grok Evals Product↓ Agents Cloud Grok Bot ↗ Mobile Automations CLI Marketplace ↗ Review Enterprise Pricing Resources↓ Changelog Blog Docs Community Help ↗ Workshops Forum ↗ Careers Models → Product → Enterprise Pricing Resources → Sign inContactContact salesDownload Grok Bot Terms Last updated O..."
+    },
+    {
+      "requested_url": "https://cursor.com/en-US/legal",
+      "final_url": "https://cursor.com/en-US/legal",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Cursor · Legal",
+      "char_count": 1076,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Terms and policies for Cursor. Cursor is now Grok Build → Skip to content Cursor Models↓ Grok Evals Product↓ Agents Cloud Grok Bot ↗ Mobile Automations CLI Marketplace ↗ Review Enterprise Pricing Resources↓ Changelog Blog Docs Community Help ↗ Workshops Forum ↗ Careers Models → Product → Enterprise Pricing Resources → Sign inContactContact salesDownload Legal #Terms Terms of Service Master Services Agreement Data Pro..."
+    },
+    {
+      "requested_url": "https://cursor.com/docs/enterprise/security-hardening",
+      "final_url": "https://docs.grok.com/build/agents-window/enterprise/security-hardening",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Security and privacy hardening | SpaceXSI Docs",
+      "char_count": 19455,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Security and privacy controls to set when you deploy Grok Build, with a recommendation and a configuration link for each one. API Grok Build Grok Bot Grok Search docs⌘KGet Grok BuildGet Grok Build Agents Window Get started Learn Agent Tools Customize Guides Reference Troubleshooting Terminal UI Get started Everyday use Agents and automation Customize Security and enterprise Reference Cloud and APIs Cloud Agents Code ..."
+    },
+    {
+      "requested_url": "https://cursor.com/en-US/privacy",
+      "final_url": "https://cursor.com/en-US/privacy",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Cursor · Privacy Policy",
+      "char_count": 17875,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Cursor is now Grok Build → Skip to content Cursor Models↓ Grok Evals Product↓ Agents Cloud Grok Bot ↗ Mobile Automations CLI Marketplace ↗ Review Enterprise Pricing Resources↓ Changelog Blog Docs Community Help ↗ Workshops Forum ↗ Careers Models → Product → Enterprise Pricing Resources → Sign inContactContact salesDownload Terms of Service Privacy Policy Privacy Policy Last updated November 6, 2026 Table of Contents ..."
+    },
+    {
+      "requested_url": "https://cursor.com/docs/agent/security",
+      "final_url": "https://docs.grok.com/build/agents-window/agent/security",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Agent security | SpaceXSI Docs",
+      "char_count": 3410,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Security considerations for using Grok Build Agent API Grok Build Grok Bot Grok Search docs⌘KGet Grok BuildGet Grok Build Agents Window Get started Learn Agent Overview Agents Window Projects Agent review Planning Prompting Voice chat Debugging Design mode Security Run modes Agent mode Ask mode Max mode on legacy plans Tools Customize Guides Reference Troubleshooting Terminal UI Get started Everyday use Agents and au..."
+    },
+    {
+      "requested_url": "https://cursor.com/help/security-and-privacy/privacy",
+      "final_url": "https://docs.grok.com/build/agents-window/help/security-and-privacy/privacy",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Privacy and data | SpaceXSI Docs",
+      "char_count": 5559,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "How Grok Build handles your code, Privacy Mode, and data retention. API Grok Build Grok Bot Grok Search docs⌘KGet Grok BuildGet Grok Build Agents Window Get started Learn Agent Tools Customize Guides Reference Troubleshooting Terminal UI Get started Everyday use Agents and automation Customize Security and enterprise Reference Cloud and APIs Cloud Agents Code review Integrations Security Self-hosted machines Origin S..."
+    },
+    {
+      "requested_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=cursor&resultsPerPage=15",
+      "final_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=cursor&resultsPerPage=15",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Vulnerability & Advisories",
+      "content_type": "application/json",
+      "title": "NVD CVE API v2.0 (cursor)",
+      "char_count": 131,
+      "note": "Live NVD lookup complete: 0 product-matched CVE(s) out of 309 keyword hits.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {
+        "matched_cves": [],
+        "total_raw_hits": 309
+      },
+      "preview": "Live NVD CVE API v2.0 lookup for 'cursor' (domain: cursor.com): 309 raw keyword hits returned; 0 product-matched CVE(s) identified."
+    }
+  ]
+}

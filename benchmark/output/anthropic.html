@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supplier Risk Triage Brief — Anthropic</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --border: #e2e8f0;
+    --accent: #1d4ed8;
+    --green-bg: #dcfce7; --green-ink: #166534;
+    --amber-bg: #fef3c7; --amber-ink: #92400e;
+    --red-bg: #fee2e2; --red-ink: #991b1b;
+    --ask-bg: #e0e7ff; --ask-ink: #3730a3;
+    --na-bg: #f1f5f9; --na-ink: #475569;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px 16px; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    line-height: 1.45; font-size: 14px;
+  }
+  .page {
+    max-width: 1120px; margin: 0 auto; background: var(--card);
+    border: 1px solid var(--border); border-radius: 12px; padding: 28px 32px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  }
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start;
+    gap: 16px; border-bottom: 2px solid var(--border); padding-bottom: 16px; margin-bottom: 18px;
+  }
+  h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: -0.01em; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .meta a { color: var(--accent); text-decoration: none; }
+  .meta a:hover { text-decoration: underline; }
+  .tier-pill {
+    padding: 8px 14px; border-radius: 8px; font-weight: 700; font-size: 14px; white-space: nowrap;
+  }
+  .tier-1 { background: var(--red-bg); color: var(--red-ink); border: 1px solid #fecaca; }
+  .tier-2 { background: var(--amber-bg); color: var(--amber-ink); border: 1px solid #fde68a; }
+  .tier-3 { background: var(--green-bg); color: var(--green-ink); border: 1px solid #bbf7d0; }
+  .callout {
+    background: #f8fafc; border-left: 4px solid var(--accent); padding: 12px 14px;
+    border-radius: 6px; margin-bottom: 18px; font-size: 13px;
+  }
+  .summary-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px; margin-bottom: 20px;
+  }
+  .stat-card {
+    border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; text-align: center;
+  }
+  .stat-val { font-size: 22px; font-weight: 700; line-height: 1.2; }
+  .stat-lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+  h2 { font-size: 16px; margin: 22px 0 10px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  .group-heading { font-size: 14px; margin: 16px 0 8px; color: #1e293b; }
+  .table-wrap { overflow-x: auto; margin-bottom: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #f1f5f9; font-weight: 600; font-size: 12px; color: #334155; }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; white-space: nowrap;
+  }
+  .badge-green { background: var(--green-bg); color: var(--green-ink); }
+  .badge-amber { background: var(--amber-bg); color: var(--amber-ink); }
+  .badge-red { background: var(--red-bg); color: var(--red-ink); }
+  .badge-ask { background: var(--ask-bg); color: var(--ask-ink); }
+  .badge-na { background: var(--na-bg); color: var(--na-ink); }
+  .snippet {
+    margin-top: 5px; font-size: 12px; color: var(--muted); font-style: italic;
+    background: #f8fafc; padding: 5px 8px; border-radius: 4px; border-left: 2px solid #cbd5e1;
+  }
+  .src-link {
+    display: inline-block; color: var(--accent); text-decoration: none;
+    font-size: 12px; margin-right: 8px; word-break: break-all;
+  }
+  .src-link:hover { text-decoration: underline; }
+  .muted { color: var(--muted); }
+  .questions { padding-left: 20px; margin: 8px 0 18px; }
+  .questions li { margin-bottom: 8px; }
+  footer {
+    margin-top: 22px; padding-top: 12px; border-top: 1px solid var(--border);
+    color: var(--muted); font-size: 12px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+  @media print {
+    body { background: #fff; padding: 0; font-size: 11px; }
+    .page { box-shadow: none; border: none; padding: 0; max-width: 100%; }
+    a { color: #1d4ed8; }
+    .group-heading { page-break-after: avoid; }
+    tr { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div>
+      <h1>Supplier Risk Triage Brief — Anthropic</h1>
+      <div class="meta">
+        Primary URL: <a href="https://www.anthropic.com" target="_blank" rel="noopener noreferrer">https://www.anthropic.com</a>
+        &nbsp;·&nbsp; Use case: <strong>Autonomous AI engineering and document-processing agents with tool execution</strong>
+        &nbsp;·&nbsp; Assessed: 2026-12-28 18:49 GMT
+      </div>
+      <div class="meta" style="margin-top:4px;">
+        Sensitive data: <strong>Yes</strong> ·
+        Autonomous writes: <strong>Yes</strong> ·
+        AI/Agentic scope: <strong>Applicable</strong>
+      </div>
+    </div>
+    <div class="tier-pill tier-1">Tier 1 (Deep Review)</div>
+  </header>
+
+  <div class="callout">
+    <strong>Tiering rationale:</strong> Assigned Tier 1 (Deep Review) because the intended use case involves autonomous write actions alongside sensitive or internal data.<br>
+    <strong>Recommended action:</strong> Flag for full security architecture, contractual DPA/AI addendum, and assume-breach review prior to production enablement.
+  </div>
+
+  <div class="summary-grid">
+    <div class="stat-card"><div class="stat-val" style="color:var(--green-ink)">11</div><div class="stat-lbl">Green</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--amber-ink)">3</div><div class="stat-lbl">Amber</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--red-ink)">0</div><div class="stat-lbl">Red</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--ask-ink)">4</div><div class="stat-lbl">Ask Vendor</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--na-ink)">0</div><div class="stat-lbl">N/A</div></div>
+    <div class="stat-card"><div class="stat-val">18/19</div><div class="stat-lbl">Pages OK (0 blk · 1 JS)</div></div>
+  </div>
+
+  <h2>Assessment Breakdown (18 Checks)</h2>
+  <h3 class="group-heading">Core TPRM &amp; Governance</h3><div class="table-wrap"><table><thead><tr><th style="width:6%">ID</th><th style="width:20%">Check</th><th style="width:11%">Status</th><th style="width:41%">Evidence Summary &amp; Snippet</th><th style="width:22%">Exact Public Source(s)</th></tr></thead><tbody><tr><td class="col-id"><code>C01</code></td><td class="col-name"><strong>ISO certifications &amp; external attestations</strong></td><td class="col-status"><span class="badge badge-amber">AMBER</span></td><td class="col-ev"><div>Partial assurance evidenced (Penetration Testing, SOC 2 (type unspecified)); SOC 2 Type II or ISO 27001 not explicitly confirmed.</div><div class="snippet">“Anthropic engages qualified external assessors for the completion of annual penetration testing of systems that process Customer Data to identify vulnerabilities and attack vectors that can be used to exploit those systems, and…”</div></td><td class="col-src"><a class="src-link" href="https://www.anthropic.com/legal/data-processing-addendum" target="_blank" rel="noopener noreferrer">anthropic.com/legal/data-processing-addendum</a></td></tr><tr><td class="col-id"><code>C02</code></td><td class="col-name"><strong>Data residency &amp; cross-border transfers</strong></td><td class="col-status"><span class="badge badge-amber">AMBER</span></td><td class="col-ev"><div>Public pages confirm cross-border transfer mechanisms, but regional data residency options were not fully detailed.</div><div class="snippet">“Standard contractual clauses: The European Commission has approved contractual clauses under Article 46 GDPR that allows companies in the EEA to transfer data outside the EEA.”</div></td><td class="col-src"><a class="src-link" href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noopener noreferrer">anthropic.com/legal/privacy</a><a class="src-link" href="https://www.anthropic.com/legal/data-processing-addendum" target="_blank" rel="noopener noreferrer">anthropic.com/legal/data-processing-addendum</a><a class="src-link" href="https://www.atlassian.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer">atlassian.com/legal/privacy-policy</a></td></tr><tr><td class="col-id"><code>C03</code></td><td class="col-name"><strong>DPA / GDPR / UK GDPR terms</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public legal pages confirm DPA, UK GDPR, SCCs terms.</div><div class="snippet">“Data submitted through the Services will be processed in accordance with the Anthropic Data Processing Addendum (“DPA”), which is incorporated into these Terms by reference.”</div></td><td class="col-src"><a class="src-link" href="https://www.anthropic.com/legal/commercial-terms" target="_blank" rel="noopener noreferrer">anthropic.com/legal/commercial-terms</a><a class="src-link" href="https://www.anthropic.com/legal/service-specific-terms" target="_blank" rel="noopener noreferrer">anthropic.com/legal/service-specific-terms</a><a class="src-link" href="https://www.atlassian.com/legal/product-terms" target="_blank" rel="noopener noreferrer">atlassian.com/legal/product-terms</a></td></tr><tr><td class="col-id"><code>C04</code></td><td class="col-name"><strong>Incident / breach notification SLA</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public terms specify a security/breach notification SLA of 48 hours (within 72h threshold).</div><div class="snippet">“Anthropic will notify Customer in writing without undue delay, but in any event within 48 hours, after becoming aware of any Security Breach, and will assist Customer in complying with Customer’s obligations under Applicable…”</div></td><td class="col-src"><a class="src-link" href="https://www.anthropic.com/legal/data-processing-addendum" target="_blank" rel="noopener noreferrer">anthropic.com/legal/data-processing-addendum</a></td></tr></tbody></table></div><h3 class="group-heading">Security &amp; Resilience</h3><div class="table-wrap"><table><thead><tr><th style="width:6%">ID</th><th style="width:20%">Check</th><th style="width:11%">Status</th><th style="width:41%">Evidence Summary &amp; Snippet</th><th style="width:22%">Exact Public Source(s)</th></tr></thead><tbody><tr><td class="col-id"><code>C05</code></td><td class="col-name"><strong>SSO / MFA &amp; RBAC</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public security pages confirm SSO (SAML/OIDC), MFA/2FA, RBAC/SCIM.</div><div class="snippet">“SSO via Anthropic’s primary IDP is enforced for all systems with access to, or that store or maintain, Customer Data.”</div></td><td class="col-src"><a class="src-link" href="https://www.anthropic.com/legal/data-processing-addendum" target="_blank" rel="noopener noreferrer">anthropic.com/legal/data-processing-addendum</a></td></tr><tr><td class="col-id"><code>C06</code></td><td class="col-name"><strong>Encryption in transit / at rest</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public security pages confirm encryption both in transit and at rest.</div><div class="snippet">“Anthropic utilizes industry standard encryption methods for protection of Customer Data, including a minimum of AES-256 for data at rest, and TLS1.2+ for data in transit over public networks.”</div></td><td class="col-src"><a class="src-link" href="https://www.anthropic.com/legal/data-processing-addendum" target="_blank" rel="noopener noreferrer">anthropic.com/legal/data-processing-addendum</a></td></tr><tr><td class="col-id"><code>C07</code></td><td class="col-name"><strong>Business continuity (BCP/DR) &amp; uptime SLA</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public pages confirm BCP/DR, Uptime SLA, Public Status Page.</div><div class="snippet">“• Business Continuity and Disaster Recovery”</div></td><td class="col-src"><a class="src-link" href="https://www.anthropic.com/legal/data-processing-addendum" target="_blank" rel="noopener noreferrer">anthropic.com/legal/data-processing-addendum</a><a class="src-link" href="https://www.atlassian.com/legal/product-terms" target="_blank" rel="noopener noreferrer">atlassian.com/legal/product-terms</a><a class="src-link" href="https://status.claude.com/" target="_blank" rel="noopener noreferrer">status.claude.com</a></td></tr><tr><td class="col-id"><code>C08</code></td><td class="col-name"><strong>Vulnerability disclosure, security.txt &amp; bug bounty</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Verified /.well-known/security.txt and public vulnerability disclosure / bug bounty programme.</div><div class="snippet">“Contact: https://hackerone.com/4f1f16ba-10d3-4d09-9ecc-c721aad90f24/embedded_submissions/new | Expires: 2027-11-01T00:00:00.000Z | Preferred-Languages: en | Canonical: https://anthropic.com/.well-known/security.txt”</div></td><td class="col-src"><a class="src-link" href="https://www.anthropic.com/.well-known/security.txt" target="_blank" rel="noopener noreferrer">anthropic.com/.well-known/security.txt</a><a class="src-link" href="https://privacy.claude.com/en/" target="_blank" rel="noopener noreferrer">privacy.claude.com/en</a></td></tr><tr><td class="col-id"><code>C09</code></td><td class="col-name"><strong>Public breach / CVE track record</strong></td><td class="col-status"><span class="badge badge-amber">AMBER</span></td><td class="col-ev"><div>Live NVD lookup matched 6 product CVE(s) (CVE-2026-21852, CVE-2026-22561, CVE-2026-34450, CVE-2026-34451); verify remediation and affected versions.</div><div class="snippet">“CVE-2026-21852 [HIGH (CVSS 7.5), 2026-01-21]: Claude Code is an agentic coding tool. Prior to version 2.0.65, vulnerability in Claude Code&#x27;s project-load flow allowed malicious repositories to exfiltrate data including Anthropic…”</div></td><td class="col-src"><a class="src-link" href="https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=anthropic&amp;resultsPerPage=15" target="_blank" rel="noopener noreferrer">services.nvd.nist.gov/rest/json/cves/2.0</a></td></tr></tbody></table></div><h3 class="group-heading">Privacy &amp; Supply Chain</h3><div class="table-wrap"><table><thead><tr><th style="width:6%">ID</th><th style="width:20%">Check</th><th style="width:11%">Status</th><th style="width:41%">Evidence Summary &amp; Snippet</th><th style="width:22%">Exact Public Source(s)</th></tr></thead><tbody><tr><td class="col-id"><code>C10</code></td><td class="col-name"><strong>Data retention &amp; deletion</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public policies specify customer data retention periods and deletion/erasure timelines.</div><div class="snippet">“You also are able to delete individual conversations, which will be removed immediately from your conversation history and automatically deleted from our back-end within 30 days.”</div></td><td class="col-src"><a class="src-link" href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noopener noreferrer">anthropic.com/legal/privacy</a><a class="src-link" href="https://www.anthropic.com/legal/data-processing-addendum" target="_blank" rel="noopener noreferrer">anthropic.com/legal/data-processing-addendum</a><a class="src-link" href="https://www.atlassian.com/legal/atlassian-customer-agreement" target="_blank" rel="noopener noreferrer">atlassian.com/legal/atlassian-customer-agreement</a></td></tr><tr><td class="col-id"><code>C11</code></td><td class="col-name"><strong>Subprocessor transparency &amp; change notice</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public subprocessor register and advance change-notification / objection process are documented.</div><div class="snippet">“In the event that Anthropic wishes to appoint an additional Subprocessor: (a) Anthropic will provide Customer reasonable notice of the new Subprocessor prior to giving the Subprocessor access to Customer Personal Data; and (b)…”</div></td><td class="col-src"><a class="src-link" href="https://www.anthropic.com/legal/data-processing-addendum" target="_blank" rel="noopener noreferrer">anthropic.com/legal/data-processing-addendum</a><a class="src-link" href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noopener noreferrer">anthropic.com/legal/privacy</a><a class="src-link" href="https://www.atlassian.com/legal/product-terms" target="_blank" rel="noopener noreferrer">atlassian.com/legal/product-terms</a></td></tr></tbody></table></div><h3 class="group-heading">AI &amp; Agentic Controls</h3><div class="table-wrap"><table><thead><tr><th style="width:6%">ID</th><th style="width:20%">Check</th><th style="width:11%">Status</th><th style="width:41%">Evidence Summary &amp; Snippet</th><th style="width:22%">Exact Public Source(s)</th></tr></thead><tbody><tr><td class="col-id"><code>C12</code></td><td class="col-name"><strong>Model-training defaults / opt-out</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public pages explicitly state business/API/customer data is not used to train AI models by default.</div><div class="snippet">“Models identify general patterns in text in order to help people create new content, and they do not have access to or pull from the original training data once the models have been trained.”</div></td><td class="col-src"><a class="src-link" href="https://www.anthropic.com/legal/non-user-privacy-policy" target="_blank" rel="noopener noreferrer">anthropic.com/legal/non-user-privacy-policy</a><a class="src-link" href="https://www.anthropic.com/legal/consumer-terms" target="_blank" rel="noopener noreferrer">anthropic.com/legal/consumer-terms</a></td></tr><tr><td class="col-id"><code>C13</code></td><td class="col-name"><strong>Zero-data-retention (ZDR) availability</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public documentation confirms Zero-Data-Retention (ZDR) or non-persistence of AI prompts/inputs.</div><div class="snippet">“For clarity, this supersedes any modified retention commitments (e.g., ZDR) provided by Anthropic that may otherwise apply to Customer’s use of the Services.”</div></td><td class="col-src"><a class="src-link" href="https://www.anthropic.com/legal/service-specific-terms" target="_blank" rel="noopener noreferrer">anthropic.com/legal/service-specific-terms</a></td></tr><tr><td class="col-id"><code>C14</code></td><td class="col-name"><strong>Tool/connector read-vs-write permissions</strong></td><td class="col-status"><span class="badge badge-ask">Ask Vendor</span></td><td class="col-ev"><div>No public documentation detailing read-vs-write permission scoping for tools, connectors, or API tokens was found in the fetched pages.</div></td><td class="col-src"><span class="muted">—</span></td></tr><tr><td class="col-id"><code>C15</code></td><td class="col-name"><strong>Untrusted-data &amp; prompt-injection boundaries</strong></td><td class="col-status"><span class="badge badge-ask">Ask Vendor</span></td><td class="col-ev"><div>No public technical documentation on prompt-injection mitigations or untrusted-data isolation boundaries was found in the fetched pages.</div></td><td class="col-src"><span class="muted">—</span></td></tr><tr><td class="col-id"><code>C16</code></td><td class="col-name"><strong>Human-in-the-loop approval gates</strong></td><td class="col-status"><span class="badge badge-ask">Ask Vendor</span></td><td class="col-ev"><div>No public evidence of configurable human-in-the-loop approval gates before write or tool actions was found in the fetched pages.</div></td><td class="col-src"><span class="muted">—</span></td></tr><tr><td class="col-id"><code>C17</code></td><td class="col-name"><strong>Autonomous action audit logs</strong></td><td class="col-status"><span class="badge badge-ask">Ask Vendor</span></td><td class="col-ev"><div>No public documentation describing customer-accessible audit logs for user or autonomous actions was found in the fetched pages.</div></td><td class="col-src"><span class="muted">—</span></td></tr><tr><td class="col-id"><code>C18</code></td><td class="col-name"><strong>Third-party LLM / subprocessor chaining</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public docs explicitly disclose downstream AI/LLM model providers or confirm first-party model hosting.</div><div class="snippet">“Customer may not and must not attempt to (a) access the Services to build a competing product or service, including to train competing AI models or resell the Services except as expressly approved by Anthropic; (b) reverse…”</div></td><td class="col-src"><a class="src-link" href="https://www.anthropic.com/legal/commercial-terms" target="_blank" rel="noopener noreferrer">anthropic.com/legal/commercial-terms</a><a class="src-link" href="https://www.anthropic.com/legal/non-user-privacy-policy" target="_blank" rel="noopener noreferrer">anthropic.com/legal/non-user-privacy-policy</a></td></tr></tbody></table></div>
+
+  <h2>Targeted Follow-Up Questions (Prioritised)</h2>
+  <ol class="questions">
+    <li><span class="badge badge-ask">Ask Vendor</span> <strong>C15 (Untrusted-data &amp; prompt-injection boundaries):</strong> What architectural controls does Anthropic enforce to prevent indirect prompt injection and isolate untrusted external content from privileged actions in Autonomous AI engineering and document-processing agents with tool execution?</li><li><span class="badge badge-ask">Ask Vendor</span> <strong>C17 (Autonomous action audit logs):</strong> Do Anthropic&#x27;s audit logs record every automated/agentic tool invocation (actor, target, payload summary, timestamp), how long are logs retained, and can they stream to our SIEM?</li><li><span class="badge badge-ask">Ask Vendor</span> <strong>C14 (Tool/connector read-vs-write permissions):</strong> Can Anthropic&#x27;s connectors, integrations, and API tokens be restricted to least-privilege read-only scopes, and how are write permissions isolated for Autonomous AI engineering and document-processing agents with tool execution?</li><li><span class="badge badge-ask">Ask Vendor</span> <strong>C16 (Human-in-the-loop approval gates):</strong> Can administrators enforce mandatory human-in-the-loop approval gates in Anthropic before any state-changing, external, or destructive action executes for Autonomous AI engineering and document-processing agents with tool execution?</li><li><span class="badge badge-amber">AMBER</span> <strong>C01 (ISO certifications &amp; external attestations):</strong> Can Anthropic provide its latest SOC 2 Type II report, active ISO certificates (ISO 27001, 27701, 22301, 42001 where held) with scope statements, and most recent third-party penetration test executive summary under NDA?</li>
+  </ol>
+
+  <h2>Pulled Public Documentation &amp; Fetch Log</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Category</th>
+          <th>Outcome</th>
+          <th>HTTP</th>
+          <th>Chars / Size</th>
+          <th>Exact Public URL</th>
+          <th>Note</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Trust &amp; Security</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>2,198</td><td><a class="src-link" href="https://www.anthropic.com" target="_blank" rel="noopener noreferrer">anthropic.com</a></td><td>Fetched cleanly.</td></tr><tr><td>Trust &amp; Security</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>241</td><td><a class="src-link" href="https://trust.anthropic.com/" target="_blank" rel="noopener noreferrer">trust.anthropic.com</a></td><td>Fetched cleanly.</td></tr><tr><td>Privacy &amp; DPA</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>25,179</td><td><a class="src-link" href="https://www.anthropic.com/legal/commercial-terms" target="_blank" rel="noopener noreferrer">anthropic.com/legal/commercial-terms</a></td><td>Fetched cleanly.</td></tr><tr><td>Resilience &amp; Status</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>9,286</td><td><a class="src-link" href="https://status.claude.com/" target="_blank" rel="noopener noreferrer">status.claude.com</a></td><td>Fetched cleanly.</td></tr><tr><td>Privacy &amp; DPA</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>41,855</td><td><a class="src-link" href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noopener noreferrer">anthropic.com/legal/privacy</a></td><td>Fetched cleanly.</td></tr><tr><td>Vulnerability &amp; Advisories</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>430</td><td><a class="src-link" href="https://www.anthropic.com/.well-known/security.txt" target="_blank" rel="noopener noreferrer">anthropic.com/.well-known/security.txt</a></td><td>Plain-text public disclosure fetched.</td></tr><tr><td>AI Governance</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>613</td><td><a class="src-link" href="https://privacy.claude.com/en/" target="_blank" rel="noopener noreferrer">privacy.claude.com/en</a></td><td>Fetched cleanly.</td></tr><tr><td>Privacy &amp; DPA</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>6,964</td><td><a class="src-link" href="https://www.anthropic.com/legal/service-specific-terms" target="_blank" rel="noopener noreferrer">anthropic.com/legal/service-specific-terms</a></td><td>Fetched cleanly.</td></tr><tr><td>Privacy &amp; DPA</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>29,723</td><td><a class="src-link" href="https://www.atlassian.com/legal/product-terms" target="_blank" rel="noopener noreferrer">atlassian.com/legal/product-terms</a></td><td>Fetched cleanly.</td></tr><tr><td>Privacy &amp; DPA</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>3,582</td><td><a class="src-link" href="https://www.anthropic.com/legal/credit-terms" target="_blank" rel="noopener noreferrer">anthropic.com/legal/credit-terms</a></td><td>Fetched cleanly.</td></tr><tr><td>Privacy &amp; DPA</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>34,674</td><td><a class="src-link" href="https://www.anthropic.com/legal/consumer-terms" target="_blank" rel="noopener noreferrer">anthropic.com/legal/consumer-terms</a></td><td>Fetched cleanly.</td></tr><tr><td>Privacy &amp; DPA</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>35,466</td><td><a class="src-link" href="https://www.anthropic.com/legal/data-processing-addendum" target="_blank" rel="noopener noreferrer">anthropic.com/legal/data-processing-addendum</a></td><td>Fetched cleanly.</td></tr><tr><td>Privacy &amp; DPA</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>68,421</td><td><a class="src-link" href="https://www.atlassian.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer">atlassian.com/legal/privacy-policy</a></td><td>Fetched cleanly.</td></tr><tr><td>Subprocessors</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>241</td><td><a class="src-link" href="https://trust.anthropic.com/subprocessors" target="_blank" rel="noopener noreferrer">trust.anthropic.com/subprocessors</a></td><td>Fetched cleanly.</td></tr><tr><td>Resilience &amp; Status</td><td><span class="badge badge-amber">js_shell</span></td><td>200</td><td>0</td><td><a class="src-link" href="https://slack.com/oauth/v2/authorize?client_id=411775940161.1292941066582&amp;redirect_uri=https%3A%2F%2Fsubscriptions.statuspage.io%2Fauth%2Fslack%2Fcallback%3Fpage_code%3Dtymt9n04zgry&amp;scope=app_mentions%3Aread%2Cchannels%3Ajoin%2Cchannels%3Aread%2Cchat%3Awrite%2Cchat%3Awrite.customize%2Cchat%3Awrite.public%2Cgroups%3Aread%2Cincoming-webhook%2Cteam%3Aread%2Cim%3Ahistory&amp;state=faeb6e26d39216cda75b470f1d89a7dc87b956ba6830169d" target="_blank" rel="noopener noreferrer">slack.com/oauth/v2/authorize</a></td><td>Minimal visible text extracted (0 chars); likely dynamic or empty shell.</td></tr><tr><td>Privacy &amp; DPA</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>56,818</td><td><a class="src-link" href="https://www.atlassian.com/legal/atlassian-customer-agreement" target="_blank" rel="noopener noreferrer">atlassian.com/legal/atlassian-customer-agreement</a></td><td>Fetched cleanly.</td></tr><tr><td>Privacy &amp; DPA</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>4,694</td><td><a class="src-link" href="https://www.anthropic.com/legal/consumer-health-data-privacy-policy" target="_blank" rel="noopener noreferrer">anthropic.com/legal/consumer-health-data-priva…</a></td><td>Fetched cleanly.</td></tr><tr><td>Privacy &amp; DPA</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>21,252</td><td><a class="src-link" href="https://www.anthropic.com/legal/non-user-privacy-policy" target="_blank" rel="noopener noreferrer">anthropic.com/legal/non-user-privacy-policy</a></td><td>Fetched cleanly.</td></tr><tr><td>Vulnerability &amp; Advisories</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>1,477</td><td><a class="src-link" href="https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=anthropic&amp;resultsPerPage=15" target="_blank" rel="noopener noreferrer">services.nvd.nist.gov/rest/json/cves/2.0</a></td><td>Live NVD lookup complete: 6 product-matched CVE(s) out of 28 keyword hits.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <footer>
+    <span>100% public vendor evidence only · Zero confidential or fabricated data</span>
+    <span>Rubric v1.1.0 · 2026-12-28 18:49 GMT</span>
+  </footer>
+</div>
+</body>
+</html>

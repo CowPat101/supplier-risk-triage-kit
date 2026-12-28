@@ -1,0 +1,652 @@
+{
+  "vendor_name": "OpenAI",
+  "vendor_slug": "openai",
+  "vendor_url": "https://openai.com",
+  "use_case": "Autonomous coding and workflow agents connected to internal repositories and APIs",
+  "sensitive_data": true,
+  "autonomous_writes": true,
+  "ai_applicable": true,
+  "generated_at_london": "2026-12-28 18:49 GMT",
+  "rubric_version": "1.1.0",
+  "tier": {
+    "tier_id": "tier_1",
+    "level": 1,
+    "label": "Tier 1 (Deep Review)",
+    "summary": "High-impact, critical, or autonomous agentic tools capable of autonomous write actions or critical AI/agentic scope.",
+    "review_action": "Flag for full security architecture, contractual DPA/AI addendum, and assume-breach review prior to production enablement.",
+    "rationale": "Assigned Tier 1 (Deep Review) because the intended use case involves autonomous write actions alongside sensitive or internal data."
+  },
+  "status_counts": {
+    "GREEN": 13,
+    "AMBER": 2,
+    "RED": 0,
+    "ASK_VENDOR": 3,
+    "N/A": 0
+  },
+  "fetch_counts": {
+    "total": 19,
+    "ok": 17,
+    "blocked": 0,
+    "js_shell": 1,
+    "http_error": 0,
+    "other_error": 1,
+    "pdf": 0
+  },
+  "findings": [
+    {
+      "check_id": "C01",
+      "number": 1,
+      "group": "Core TPRM & Governance",
+      "name": "ISO certifications & external attestations",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public pages confirm SOC 2 Type II, ISO/IEC 27001, ISO/IEC 27701, ISO/IEC 42001, Penetration Testing.",
+      "evidence_snippet": "They’ve each successfully completed a SOC 2 Type 2 audit.",
+      "source_urls": [
+        "https://openai.com/enterprise-privacy/",
+        "https://trust.openai.com/",
+        "https://openai.com/security-and-privacy/"
+      ],
+      "detected_items": [
+        "SOC 2 Type II",
+        "ISO/IEC 27001",
+        "ISO/IEC 27701",
+        "ISO/IEC 42001",
+        "Penetration Testing"
+      ]
+    },
+    {
+      "check_id": "C02",
+      "number": 2,
+      "group": "Core TPRM & Governance",
+      "name": "Data residency & cross-border transfers",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public pages document hosting/data residency and lawful cross-border transfer mechanisms.",
+      "evidence_snippet": "OpenAI business products also support a range of compliance and administrative features⁠⁠ such as audit logs⁠(opens in a new window), data residency for ChatGPT⁠(opens in a new window) and API⁠(opens in a new window), account…",
+      "source_urls": [
+        "https://openai.com/security-and-privacy/",
+        "https://openai.com/policies/data-processing-addendum/"
+      ],
+      "detected_items": [
+        "Hosting/Residency",
+        "Lawful Transfer Safeguards"
+      ]
+    },
+    {
+      "check_id": "C03",
+      "number": 3,
+      "group": "Core TPRM & Governance",
+      "name": "DPA / GDPR / UK GDPR terms",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public legal pages confirm DPA, UK GDPR, SCCs terms.",
+      "evidence_snippet": "Yes, we are able to execute a Data Processing Addendum (DPA) with customers for their use of ChatGPT Business, ChatGPT Enterprise, and the API in support of their compliance with GDPR and other privacy laws.",
+      "source_urls": [
+        "https://openai.com/enterprise-privacy/",
+        "https://openai.com/policies/data-processing-addendum/",
+        "https://trust.openai.com/"
+      ],
+      "detected_items": [
+        "DPA",
+        "UK GDPR",
+        "SCCs"
+      ]
+    },
+    {
+      "check_id": "C04",
+      "number": 4,
+      "group": "Core TPRM & Governance",
+      "name": "Incident / breach notification SLA",
+      "ai_only": false,
+      "status": "AMBER",
+      "summary": "Public terms commit to breach notification 'without undue delay' / promptly, but no numeric hour SLA was specified.",
+      "evidence_snippet": "OpenAI will notify Customer without undue delay after becoming aware of any Personal Data Breach.",
+      "source_urls": [
+        "https://openai.com/policies/data-processing-addendum/"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C05",
+      "number": 5,
+      "group": "Security & Resilience",
+      "name": "SSO / MFA & RBAC",
+      "ai_only": false,
+      "status": "AMBER",
+      "summary": "Public pages confirm SSO (SAML/OIDC), but full SSO + MFA + RBAC coverage was not confirmed.",
+      "evidence_snippet": "Enterprise-level authentication through SAML SSO",
+      "source_urls": [
+        "https://openai.com/enterprise-privacy/"
+      ],
+      "detected_items": [
+        "SSO (SAML/OIDC)"
+      ]
+    },
+    {
+      "check_id": "C06",
+      "number": 6,
+      "group": "Security & Resilience",
+      "name": "Encryption in transit / at rest",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public security pages confirm encryption both in transit and at rest.",
+      "evidence_snippet": "Your content is encrypted at rest and in transit between you and OpenAI, and between OpenAI and its service providers.",
+      "source_urls": [
+        "https://openai.com/security-and-privacy/",
+        "https://openai.com/enterprise-privacy/"
+      ],
+      "detected_items": [
+        "In Transit (TLS)",
+        "At Rest (AES-256/Encrypted)"
+      ]
+    },
+    {
+      "check_id": "C07",
+      "number": 7,
+      "group": "Security & Resilience",
+      "name": "Business continuity (BCP/DR) & uptime SLA",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public pages confirm BCP/DR, Public Status Page.",
+      "evidence_snippet": "Business Continuity/Disaster Recovery (BC/DR) Policy",
+      "source_urls": [
+        "https://trust.openai.com/",
+        "https://trust.openai.com/?bs2cb=9e7499106794e973&itemName=application_security&itemUid=a5bb6b4d-c23b-4d4f-9da1-bedf5dc74ff5&source=click",
+        "https://trust.openai.com/?bs2cb=9e7499106794e973&itemName=endpoint_security&itemUid=a5bb6b4d-c23b-4d4f-9da1-bedf5dc74ff5&source=click"
+      ],
+      "detected_items": [
+        "BCP/DR",
+        "Public Status Page"
+      ]
+    },
+    {
+      "check_id": "C08",
+      "number": 8,
+      "group": "Security & Resilience",
+      "name": "Vulnerability disclosure, security.txt & bug bounty",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Verified /.well-known/security.txt and public vulnerability disclosure / bug bounty programme.",
+      "evidence_snippet": "-----BEGIN PGP SIGNED MESSAGE----- | Hash: SHA512 | #",
+      "source_urls": [
+        "https://openai.com/.well-known/security.txt",
+        "https://openai.com/enterprise-privacy/",
+        "https://trust.openai.com/"
+      ],
+      "detected_items": [
+        "RFC 9116 security.txt",
+        "VDP / Bug Bounty"
+      ]
+    },
+    {
+      "check_id": "C09",
+      "number": 9,
+      "group": "Security & Resilience",
+      "name": "Public breach / CVE track record",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Live NVD CVE API lookup verified zero product-matched CVEs (confirm any non-CVE SaaS incidents with vendor).",
+      "evidence_snippet": "Live NVD CVE API v2.0 lookup for 'openai' (domain: openai.com): 196 raw keyword hits returned; 0 product-matched CVE(s) identified.",
+      "source_urls": [
+        "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=openai&resultsPerPage=15"
+      ],
+      "detected_items": [
+        "0 matched NVD CVEs"
+      ]
+    },
+    {
+      "check_id": "C10",
+      "number": 10,
+      "group": "Privacy & Supply Chain",
+      "name": "Data retention & deletion",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public policies specify customer data retention periods and deletion/erasure timelines.",
+      "evidence_snippet": "Any deleted conversations are removed from our systems within 30 days, unless we are legally required to retain them.",
+      "source_urls": [
+        "https://openai.com/enterprise-privacy/",
+        "https://openai.com/policies/data-processing-addendum/",
+        "https://openai.com/policies/row-privacy-policy/"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C11",
+      "number": 11,
+      "group": "Privacy & Supply Chain",
+      "name": "Subprocessor transparency & change notice",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public subprocessor register and advance change-notification / objection process are documented.",
+      "evidence_snippet": "OpenAI will notify Customer of any changes to the Sub-Processor List via blog post, notification within the Services or other reasonable means, or via email if Customer subscribes to email notifications on the Sub-Processor List…",
+      "source_urls": [
+        "https://openai.com/policies/data-processing-addendum/"
+      ],
+      "detected_items": [
+        "Public Register",
+        "Change Notice"
+      ]
+    },
+    {
+      "check_id": "C12",
+      "number": 12,
+      "group": "AI & Agentic Controls",
+      "name": "Model-training defaults / opt-out",
+      "ai_only": true,
+      "status": "GREEN",
+      "summary": "Public pages explicitly state business/API/customer data is not used to train AI models by default.",
+      "evidence_snippet": "We do not train our models on your data by default",
+      "source_urls": [
+        "https://openai.com/enterprise-privacy/"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C13",
+      "number": 13,
+      "group": "AI & Agentic Controls",
+      "name": "Zero-data-retention (ZDR) availability",
+      "ai_only": true,
+      "status": "GREEN",
+      "summary": "Public documentation confirms Zero-Data-Retention (ZDR) or non-persistence of AI prompts/inputs.",
+      "evidence_snippet": "You can also request zero data retention (ZDR) for eligible endpoints if you have a qualifying use-case.",
+      "source_urls": [
+        "https://openai.com/enterprise-privacy/"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C14",
+      "number": 14,
+      "group": "AI & Agentic Controls",
+      "name": "Tool/connector read-vs-write permissions",
+      "ai_only": true,
+      "status": "ASK_VENDOR",
+      "summary": "No public documentation detailing read-vs-write permission scoping for tools, connectors, or API tokens was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C15",
+      "number": 15,
+      "group": "AI & Agentic Controls",
+      "name": "Untrusted-data & prompt-injection boundaries",
+      "ai_only": true,
+      "status": "ASK_VENDOR",
+      "summary": "No public technical documentation on prompt-injection mitigations or untrusted-data isolation boundaries was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C16",
+      "number": 16,
+      "group": "AI & Agentic Controls",
+      "name": "Human-in-the-loop approval gates",
+      "ai_only": true,
+      "status": "ASK_VENDOR",
+      "summary": "No public evidence of configurable human-in-the-loop approval gates before write or tool actions was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C17",
+      "number": 17,
+      "group": "AI & Agentic Controls",
+      "name": "Autonomous action audit logs",
+      "ai_only": true,
+      "status": "GREEN",
+      "summary": "Public security docs confirm exportable or SIEM-integrated audit logging for user/API actions.",
+      "evidence_snippet": "Your organization has control over workspaces, and workspace admins can access an audit log of conversations and GPTs through the Enterprise Compliance API⁠⁠(opens in a new window). ​​Authorized OpenAI employees will only ever…",
+      "source_urls": [
+        "https://openai.com/enterprise-privacy/",
+        "https://openai.com/security-and-privacy/"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C18",
+      "number": 18,
+      "group": "AI & Agentic Controls",
+      "name": "Third-party LLM / subprocessor chaining",
+      "ai_only": true,
+      "status": "GREEN",
+      "summary": "Public docs explicitly disclose downstream AI/LLM model providers or confirm first-party model hosting.",
+      "evidence_snippet": "Enterprise-grade ChatGPT connected to company data, powered by OpenAI’s models, products, and expertise.",
+      "source_urls": [
+        "https://openai.com/product-compliance-status/"
+      ],
+      "detected_items": []
+    }
+  ],
+  "follow_up_questions": [
+    {
+      "check_id": "C15",
+      "check_name": "Untrusted-data & prompt-injection boundaries",
+      "status": "ASK_VENDOR",
+      "priority_score": 73,
+      "question": "What architectural controls does OpenAI enforce to prevent indirect prompt injection and isolate untrusted external content from privileged actions in Autonomous coding and workflow agents connected to internal repositories and APIs?"
+    },
+    {
+      "check_id": "C14",
+      "check_name": "Tool/connector read-vs-write permissions",
+      "status": "ASK_VENDOR",
+      "priority_score": 72,
+      "question": "Can OpenAI's connectors, integrations, and API tokens be restricted to least-privilege read-only scopes, and how are write permissions isolated for Autonomous coding and workflow agents connected to internal repositories and APIs?"
+    },
+    {
+      "check_id": "C16",
+      "check_name": "Human-in-the-loop approval gates",
+      "status": "ASK_VENDOR",
+      "priority_score": 72,
+      "question": "Can administrators enforce mandatory human-in-the-loop approval gates in OpenAI before any state-changing, external, or destructive action executes for Autonomous coding and workflow agents connected to internal repositories and APIs?"
+    },
+    {
+      "check_id": "C04",
+      "check_name": "Incident / breach notification SLA",
+      "status": "AMBER",
+      "priority_score": 42,
+      "question": "What is OpenAI's binding contractual SLA (in hours) for notifying customers of a confirmed security incident or personal data breach affecting customer data?"
+    },
+    {
+      "check_id": "C05",
+      "check_name": "SSO / MFA & RBAC",
+      "status": "AMBER",
+      "priority_score": 42,
+      "question": "Are SAML/OIDC SSO, enforced MFA, SCIM provisioning, and granular RBAC included on our target OpenAI plan without requiring an enterprise-only upgrade?"
+    }
+  ],
+  "documents": [
+    {
+      "requested_url": "https://openai.com",
+      "final_url": "https://openai.com",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "OpenAI | Research & Deployment",
+      "char_count": 3838,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "We believe our research will eventually lead to artificial general intelligence, a system that can solve human-level problems. Skip to main content Research Products Business Developers Company Foundation(opens in a new window) Log inTalk to usTry ChatGPT(opens in a new window) Research Products Business Developers Company Foundation(opens in a new window) Talk to usTry ChatGPT(opens in a new window)Login OpenAI What..."
+    },
+    {
+      "requested_url": "https://openai.com/enterprise-privacy/",
+      "final_url": "https://openai.com/enterprise-privacy/",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "AI Governance",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Enterprise privacy at OpenAI | OpenAI",
+      "char_count": 15532,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Trust and privacy are at the core of our mission at OpenAI. We’re committed to privacy and security for ChatGPT Business, ChatGPT Enterprise, and our API Platform. Skip to main content Research Products Business Developers Company Foundation(opens in a new window) Log inTry ChatGPT(opens in a new window) Research Products Business Developers Company Foundation(opens in a new window) Try ChatGPT(opens in a new window)..."
+    },
+    {
+      "requested_url": "https://openai.com/policies/data-processing-addendum/",
+      "final_url": "https://openai.com/policies/data-processing-addendum/",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "OpenAI Data Processing Addendum | OpenAI",
+      "char_count": 21359,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Skip to main content Research Products Business Developers Company Foundation(opens in a new window) Log inTry ChatGPT(opens in a new window) Research Products Business Developers Company Foundation(opens in a new window) Try ChatGPT(opens in a new window)Login OpenAI Select language English (United States)العربيةአማርኛհայերենবাংলাbosanskiбългарскиမြန်မာcatalàhrvatskičeštinadanskNederlandseestisuomifrançais (Canada)fra..."
+    },
+    {
+      "requested_url": "https://openai.com/policies/row-privacy-policy/",
+      "final_url": "https://openai.com/policies/row-privacy-policy/",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Privacy policy | OpenAI",
+      "char_count": 29807,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Privacy Policy at OpenAI Skip to main content Research Products Business Developers Company Foundation(opens in a new window) Log inTry ChatGPT(opens in a new window) Research Products Business Developers Company Foundation(opens in a new window) Try ChatGPT(opens in a new window)Login OpenAI Select language English (United States)العربيةአማርኛհայերենবাংলাbosanskiбългарскиမြန်မာcatalàhrvatskičeštinadanskNederlandseesti..."
+    },
+    {
+      "requested_url": "https://platform.openai.com/subprocessors",
+      "final_url": "https://platform.openai.com/subprocessors",
+      "http_status": 200,
+      "outcome": "js_shell",
+      "category": "Subprocessors",
+      "content_type": "text/html",
+      "title": "OpenAI Platform",
+      "char_count": 0,
+      "note": "JS-rendered SPA shell (0 extracted chars, 3 scripts); requires headless browser.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": ""
+    },
+    {
+      "requested_url": "https://openai.com/.well-known/security.txt",
+      "final_url": "https://openai.com/.well-known/security.txt",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Vulnerability & Advisories",
+      "content_type": "text/plain; charset=utf-8",
+      "title": "security.txt",
+      "char_count": 1272,
+      "note": "Plain-text public disclosure fetched.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "-----BEGIN PGP SIGNED MESSAGE----- Hash: SHA512 # # .d88888b. # .8P\" \"9bd888b. # .8P .d8P\" `\"988. # .8888 .d8P\" , 98. # .8P\" 88 8\" .d98b. 88 # .8P 88 8 .d8P\" \"98b. 88 # 88 88 8P\" `\"8b. \"98. # 88. 88 8 8\"8b. 88 # 88 \"98.8 8 88 \"88 # `8b. \"98., .d8 88 88 # 88 \"98b. .d8P\" 8 88 d8\" # 88 \"98bP\" .8 88 .d8\" # \"8b ` .d8P\" 8888\" # \"88b., .d8P\" d8\" # \"9888P98b. .d8\" # \"988888P\" # Contact: https://bugcrowd.com/openai Acknowledg..."
+    },
+    {
+      "requested_url": "https://trust.openai.com/",
+      "final_url": "https://trust.openai.com/",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "OpenAI Trust Portal | Powered by SafeBase",
+      "char_count": 6480,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "SafeBase monitors your security practices to enable you to win enterprise deals. Trust Portal Start your security review View & download sensitive information Get access ​ ​ Overview Welcome to our Trust Portal for OpenAI's ChatGPT services, including ChatGPT Enterprise and ChatGPT Edu. Here, you can access our comprehensive compliance documentation, find answers to frequently asked questions related to security and ..."
+    },
+    {
+      "requested_url": "https://openai.com/security-and-privacy/",
+      "final_url": "https://openai.com/security-and-privacy/",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Security and privacy at OpenAI | OpenAI",
+      "char_count": 6659,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "OpenAI is committed to building trust in our organization and platform by protecting our customer data, models, and products. Skip to main content Research Products Business Developers Company Foundation(opens in a new window) Log inTry ChatGPT(opens in a new window) Research Products Business Developers Company Foundation(opens in a new window) Try ChatGPT(opens in a new window)Login OpenAI Security & privacy OpenAI..."
+    },
+    {
+      "requested_url": "https://status.openai.com/",
+      "final_url": "https://status.openai.com/",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Resilience & Status",
+      "content_type": "text/html; charset=utf-8",
+      "title": "OpenAI Status",
+      "char_count": 1868,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Latest service status for OpenAI Subscribe to updates We’re fully operational We’re not aware of any issues affecting our systems. System status Sep 2026-Dec 2026 APIs 14 components 99.92% uptime APIs 14 components Chat Completions 99.995% uptime Chat Completions Responses 99.995% uptime Responses Agents 99.97% uptime Agents Decisions 100% uptime Decisions Fine-tuning 100% uptime Fine-tuning Embeddings 100% uptime Em..."
+    },
+    {
+      "requested_url": "https://trust.openai.com/?bs2cb=9e7499106794e973&itemName=application_security&itemUid=a5bb6b4d-c23b-4d4f-9da1-bedf5dc74ff5&source=click",
+      "final_url": "https://trust.openai.com/?bs2cb=9e7499106794e973&itemName=application_security&itemUid=a5bb6b4d-c23b-4d4f-9da1-bedf5dc74ff5&source=click",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "OpenAI Trust Portal | Powered by SafeBase",
+      "char_count": 6480,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "SafeBase monitors your security practices to enable you to win enterprise deals. Trust Portal Start your security review View & download sensitive information Get access ​ ​ Overview Welcome to our Trust Portal for OpenAI's ChatGPT services, including ChatGPT Enterprise and ChatGPT Edu. Here, you can access our comprehensive compliance documentation, find answers to frequently asked questions related to security and ..."
+    },
+    {
+      "requested_url": "https://trust.openai.com/?bs2cb=9e7499106794e973&itemName=endpoint_security&itemUid=a5bb6b4d-c23b-4d4f-9da1-bedf5dc74ff5&source=click",
+      "final_url": "https://trust.openai.com/?bs2cb=9e7499106794e973&itemName=endpoint_security&itemUid=a5bb6b4d-c23b-4d4f-9da1-bedf5dc74ff5&source=click",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "OpenAI Trust Portal | Powered by SafeBase",
+      "char_count": 6480,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "SafeBase monitors your security practices to enable you to win enterprise deals. Trust Portal Start your security review View & download sensitive information Get access ​ ​ Overview Welcome to our Trust Portal for OpenAI's ChatGPT services, including ChatGPT Enterprise and ChatGPT Edu. Here, you can access our comprehensive compliance documentation, find answers to frequently asked questions related to security and ..."
+    },
+    {
+      "requested_url": "https://trust.openai.com/?bs2cb=9e7499106794e973&itemName=certifications&itemUid=a5bb6b4d-c23b-4d4f-9da1-bedf5dc74ff5&source=click",
+      "final_url": "https://trust.openai.com/?bs2cb=9e7499106794e973&itemName=certifications&itemUid=a5bb6b4d-c23b-4d4f-9da1-bedf5dc74ff5&source=click",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "OpenAI Trust Portal | Powered by SafeBase",
+      "char_count": 6480,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "SafeBase monitors your security practices to enable you to win enterprise deals. Trust Portal Start your security review View & download sensitive information Get access ​ ​ Overview Welcome to our Trust Portal for OpenAI's ChatGPT services, including ChatGPT Enterprise and ChatGPT Edu. Here, you can access our comprehensive compliance documentation, find answers to frequently asked questions related to security and ..."
+    },
+    {
+      "requested_url": "https://trust.openai.com/?bs2cb=9e7499106794e973&itemName=data_security&itemUid=a5bb6b4d-c23b-4d4f-9da1-bedf5dc74ff5&source=click",
+      "final_url": "https://trust.openai.com/?bs2cb=9e7499106794e973&itemName=data_security&itemUid=a5bb6b4d-c23b-4d4f-9da1-bedf5dc74ff5&source=click",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "OpenAI Trust Portal | Powered by SafeBase",
+      "char_count": 6480,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "SafeBase monitors your security practices to enable you to win enterprise deals. Trust Portal Start your security review View & download sensitive information Get access ​ ​ Overview Welcome to our Trust Portal for OpenAI's ChatGPT services, including ChatGPT Enterprise and ChatGPT Edu. Here, you can access our comprehensive compliance documentation, find answers to frequently asked questions related to security and ..."
+    },
+    {
+      "requested_url": "https://trust.openai.com/?bs2cb=9e7499106794e973&itemName=legal&itemUid=a5bb6b4d-c23b-4d4f-9da1-bedf5dc74ff5&source=click",
+      "final_url": "https://trust.openai.com/?bs2cb=9e7499106794e973&itemName=legal&itemUid=a5bb6b4d-c23b-4d4f-9da1-bedf5dc74ff5&source=click",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "OpenAI Trust Portal | Powered by SafeBase",
+      "char_count": 6480,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "SafeBase monitors your security practices to enable you to win enterprise deals. Trust Portal Start your security review View & download sensitive information Get access ​ ​ Overview Welcome to our Trust Portal for OpenAI's ChatGPT services, including ChatGPT Enterprise and ChatGPT Edu. Here, you can access our comprehensive compliance documentation, find answers to frequently asked questions related to security and ..."
+    },
+    {
+      "requested_url": "https://trust.openai.com/?bs2cb=9e7499106794e973&itemName=network_security&itemUid=a5bb6b4d-c23b-4d4f-9da1-bedf5dc74ff5&source=click",
+      "final_url": "https://trust.openai.com/?bs2cb=9e7499106794e973&itemName=network_security&itemUid=a5bb6b4d-c23b-4d4f-9da1-bedf5dc74ff5&source=click",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "OpenAI Trust Portal | Powered by SafeBase",
+      "char_count": 6480,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "SafeBase monitors your security practices to enable you to win enterprise deals. Trust Portal Start your security review View & download sensitive information Get access ​ ​ Overview Welcome to our Trust Portal for OpenAI's ChatGPT services, including ChatGPT Enterprise and ChatGPT Edu. Here, you can access our comprehensive compliance documentation, find answers to frequently asked questions related to security and ..."
+    },
+    {
+      "requested_url": "https://trust.openai.com/?bs2cb=9e7499106794e973&itemName=data_privacy&itemUid=a5bb6b4d-c23b-4d4f-9da1-bedf5dc74ff5&source=click",
+      "final_url": "https://trust.openai.com/?bs2cb=9e7499106794e973&itemName=data_privacy&itemUid=a5bb6b4d-c23b-4d4f-9da1-bedf5dc74ff5&source=click",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "OpenAI Trust Portal | Powered by SafeBase",
+      "char_count": 6480,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "SafeBase monitors your security practices to enable you to win enterprise deals. Trust Portal Start your security review View & download sensitive information Get access ​ ​ Overview Welcome to our Trust Portal for OpenAI's ChatGPT services, including ChatGPT Enterprise and ChatGPT Edu. Here, you can access our comprehensive compliance documentation, find answers to frequently asked questions related to security and ..."
+    },
+    {
+      "requested_url": "https://cdn.openai.com/osa/openai-sdpa.pdf",
+      "final_url": "https://cdn.openai.com/osa/openai-sdpa.pdf",
+      "http_status": 200,
+      "outcome": "error",
+      "category": "Privacy & DPA",
+      "content_type": "application/pdf",
+      "title": "",
+      "char_count": 0,
+      "note": "Expected PDF but response did not have a valid %PDF header.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": ""
+    },
+    {
+      "requested_url": "https://openai.com/product-compliance-status/",
+      "final_url": "https://openai.com/product-compliance-status/",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Certifications & ISO",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Product compliance status | OpenAI",
+      "char_count": 4240,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Enterprise and government product compliance status across OpenAI products and audit programs. Skip to main content Research Products Business Developers Company Foundation(opens in a new window) Log inTry ChatGPT(opens in a new window) Research Products Business Developers Company Foundation(opens in a new window) Try ChatGPT(opens in a new window)Login OpenAI Security Product compliance status Page version 1.1 Upda..."
+    },
+    {
+      "requested_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=openai&resultsPerPage=15",
+      "final_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=openai&resultsPerPage=15",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Vulnerability & Advisories",
+      "content_type": "application/json",
+      "title": "NVD CVE API v2.0 (openai)",
+      "char_count": 131,
+      "note": "Live NVD lookup complete: 0 product-matched CVE(s) out of 196 keyword hits.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {
+        "matched_cves": [],
+        "total_raw_hits": 196
+      },
+      "preview": "Live NVD CVE API v2.0 lookup for 'openai' (domain: openai.com): 196 raw keyword hits returned; 0 product-matched CVE(s) identified."
+    }
+  ]
+}

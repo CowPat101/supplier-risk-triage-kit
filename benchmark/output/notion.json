@@ -1,0 +1,635 @@
+{
+  "vendor_name": "Notion",
+  "vendor_slug": "notion",
+  "vendor_url": "https://www.notion.com",
+  "use_case": "Internal knowledge base and AI-assisted document summarisation",
+  "sensitive_data": true,
+  "autonomous_writes": false,
+  "ai_applicable": true,
+  "generated_at_london": "2026-12-28 18:49 GMT",
+  "rubric_version": "1.1.0",
+  "tier": {
+    "tier_id": "tier_2",
+    "level": 2,
+    "label": "Tier 2 (Targeted Review)",
+    "summary": "Standard SaaS or AI assistant touching internal or sensitive data without autonomous write permissions.",
+    "review_action": "Conduct a focused targeted review and resolve the 3–5 prioritised gap questions with the vendor prior to onboarding.",
+    "rationale": "Assigned Tier 2 (Targeted Review) because the supplier touches internal or sensitive data without autonomous write actions."
+  },
+  "status_counts": {
+    "GREEN": 14,
+    "AMBER": 2,
+    "RED": 0,
+    "ASK_VENDOR": 2,
+    "N/A": 0
+  },
+  "fetch_counts": {
+    "total": 17,
+    "ok": 15,
+    "blocked": 0,
+    "js_shell": 1,
+    "http_error": 1,
+    "other_error": 0,
+    "pdf": 0
+  },
+  "findings": [
+    {
+      "check_id": "C01",
+      "number": 1,
+      "group": "Core TPRM & Governance",
+      "name": "ISO certifications & external attestations",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public pages confirm SOC 2 Type II, ISO/IEC 27001, ISO/IEC 27701, Penetration Testing.",
+      "evidence_snippet": "Independently certified: Notion AI is in scope for our SOC 2 Type 2 report and ISO 27001 certification and we require equivalent standards from our third-party providers.",
+      "source_urls": [
+        "https://www.notion.com/help/notion-ai-security-practices",
+        "https://trust.notion.com/",
+        "https://trust.notion.com/security-advisories"
+      ],
+      "detected_items": [
+        "SOC 2 Type II",
+        "ISO/IEC 27001",
+        "ISO/IEC 27701",
+        "Penetration Testing"
+      ]
+    },
+    {
+      "check_id": "C02",
+      "number": 2,
+      "group": "Core TPRM & Governance",
+      "name": "Data residency & cross-border transfers",
+      "ai_only": false,
+      "status": "AMBER",
+      "summary": "Public pages confirm hosting/data residency, but lawful transfer safeguards were not fully detailed.",
+      "evidence_snippet": "Data residency for Notion",
+      "source_urls": [
+        "https://www.notion.com/security",
+        "https://trust.notion.com/",
+        "https://www.notion.com/help/category/security-and-privacy"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C03",
+      "number": 3,
+      "group": "Core TPRM & Governance",
+      "name": "DPA / GDPR / UK GDPR terms",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public legal pages confirm DPA, GDPR terms.",
+      "evidence_snippet": "For more detailed information about the technical and organizational measures Notion maintains to protect customer data, review our Security Exhibit and the Technical and Organisational Security Measures in our Data Processing…",
+      "source_urls": [
+        "https://www.notion.com/security",
+        "https://www.notion.com/help/notion-ai-security-practices",
+        "https://trust.notion.com/"
+      ],
+      "detected_items": [
+        "DPA",
+        "GDPR"
+      ]
+    },
+    {
+      "check_id": "C04",
+      "number": 4,
+      "group": "Core TPRM & Governance",
+      "name": "Incident / breach notification SLA",
+      "ai_only": false,
+      "status": "ASK_VENDOR",
+      "summary": "No explicit public security incident or personal data breach notification SLA was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C05",
+      "number": 5,
+      "group": "Security & Resilience",
+      "name": "SSO / MFA & RBAC",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public security pages confirm SSO (SAML/OIDC), MFA/2FA, RBAC/SCIM.",
+      "evidence_snippet": "Sign in with SSO, add MFA, and enforce role‑based and least‑privilege permissions.",
+      "source_urls": [
+        "https://www.notion.com/security",
+        "https://trust.notion.com/notion-security-trust",
+        "https://trust.notion.com/product-security-features"
+      ],
+      "detected_items": [
+        "SSO (SAML/OIDC)",
+        "MFA/2FA",
+        "RBAC/SCIM"
+      ]
+    },
+    {
+      "check_id": "C06",
+      "number": 6,
+      "group": "Security & Resilience",
+      "name": "Encryption in transit / at rest",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public security pages confirm encryption both in transit and at rest.",
+      "evidence_snippet": "Encryption in transit and at rest.",
+      "source_urls": [
+        "https://trust.notion.com/notion-security-trust",
+        "https://www.notion.com/security",
+        "https://www.notion.com/help/notion-ai-security-practices"
+      ],
+      "detected_items": [
+        "In Transit (TLS)",
+        "At Rest (AES-256/Encrypted)"
+      ]
+    },
+    {
+      "check_id": "C07",
+      "number": 7,
+      "group": "Security & Resilience",
+      "name": "Business continuity (BCP/DR) & uptime SLA",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public pages confirm BCP/DR, Uptime SLA, Public Status Page.",
+      "evidence_snippet": "Notion’s infrastructure is built on highly available cloud services with multi-region failover capabilities to minimize downtime and provide seamless service continuity in case of localized failures.",
+      "source_urls": [
+        "https://www.notion.com/security",
+        "https://trust.notion.com/notion-security-trust",
+        "https://trust.notion.com/"
+      ],
+      "detected_items": [
+        "BCP/DR",
+        "Uptime SLA",
+        "Public Status Page"
+      ]
+    },
+    {
+      "check_id": "C08",
+      "number": 8,
+      "group": "Security & Resilience",
+      "name": "Vulnerability disclosure, security.txt & bug bounty",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public disclosure channel verified (VDP / Bug Bounty).",
+      "evidence_snippet": "Notion also maintains a bug bounty program.",
+      "source_urls": [
+        "https://www.notion.com/security",
+        "https://trust.notion.com/",
+        "https://trust.notion.com/security-advisories"
+      ],
+      "detected_items": [
+        "VDP / Bug Bounty"
+      ]
+    },
+    {
+      "check_id": "C09",
+      "number": 9,
+      "group": "Security & Resilience",
+      "name": "Public breach / CVE track record",
+      "ai_only": false,
+      "status": "AMBER",
+      "summary": "Live NVD lookup matched 1 product CVE(s) (CVE-2024-23743); verify remediation and affected versions.",
+      "evidence_snippet": "CVE-2024-23743 [LOW (CVSS 3.3), 2024-01-28]: Notion through 3.1.0 on macOS might allow code execution because of RunAsNode and enableNodeClilnspectArguments. NOTE: the vendor states \"the attacker must launch the Notion Desktop…",
+      "source_urls": [
+        "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=notion&resultsPerPage=15",
+        "https://www.notion-status.com/",
+        "https://www.notion.com/security/advisories"
+      ],
+      "detected_items": [
+        "CVE-2024-23743"
+      ]
+    },
+    {
+      "check_id": "C10",
+      "number": 10,
+      "group": "Privacy & Supply Chain",
+      "name": "Data retention & deletion",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public policies document customer data retention and deletion timelines.",
+      "evidence_snippet": "Free, Plus, and Business: AI provider retains your data for 30 days or fewer, then deletes it.",
+      "source_urls": [
+        "https://www.notion.com/help/notion-ai-security-practices",
+        "https://www.notion.com/help/notion-ai-security-practices?_ck=3217d825eed0c6bf7a330a82f0fc3f3ba1f333cf0f8b2bc6a6ec42a28fc51af3",
+        "https://trust.notion.com/product-security-features"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C11",
+      "number": 11,
+      "group": "Privacy & Supply Chain",
+      "name": "Subprocessor transparency & change notice",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public subprocessor register and advance change-notification / objection process are documented.",
+      "evidence_snippet": "How do I subscribe to new Subprocessor notifications?",
+      "source_urls": [
+        "https://trust.notion.com/subprocessors",
+        "https://www.notion.com/security",
+        "https://www.notion.com/help/notion-ai-security-practices"
+      ],
+      "detected_items": [
+        "Public Register",
+        "Change Notice"
+      ]
+    },
+    {
+      "check_id": "C12",
+      "number": 12,
+      "group": "AI & Agentic Controls",
+      "name": "Model-training defaults / opt-out",
+      "ai_only": true,
+      "status": "GREEN",
+      "summary": "Public pages explicitly state business/API/customer data is not used to train AI models by default.",
+      "evidence_snippet": "Customer data is never used to train AI models by Notion or its subprocessors.",
+      "source_urls": [
+        "https://www.notion.com/security",
+        "https://www.notion.com/help/notion-ai-security-practices",
+        "https://www.notion.com/help/notion-ai-security-practices?_ck=3217d825eed0c6bf7a330a82f0fc3f3ba1f333cf0f8b2bc6a6ec42a28fc51af3"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C13",
+      "number": 13,
+      "group": "AI & Agentic Controls",
+      "name": "Zero-data-retention (ZDR) availability",
+      "ai_only": true,
+      "status": "GREEN",
+      "summary": "Public documentation confirms Zero-Data-Retention (ZDR) or non-persistence of AI prompts/inputs.",
+      "evidence_snippet": "Enterprise customers - Varies by model: Most models we use offer zero data retention (ZDR), meaning they process your data only to generate a response and keep nothing afterward.",
+      "source_urls": [
+        "https://www.notion.com/help/notion-ai-security-practices",
+        "https://trust.notion.com/notion-security-trust",
+        "https://www.notion.com/help/notion-ai-security-practices?_ck=3217d825eed0c6bf7a330a82f0fc3f3ba1f333cf0f8b2bc6a6ec42a28fc51af3"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C14",
+      "number": 14,
+      "group": "AI & Agentic Controls",
+      "name": "Tool/connector read-vs-write permissions",
+      "ai_only": true,
+      "status": "GREEN",
+      "summary": "Public docs confirm granular or read-vs-write permission scoping for tools, tokens, or connectors.",
+      "evidence_snippet": "Least privilege access based on role, business need, and need-to-know coupled with time-bound access, reviewed frequently.",
+      "source_urls": [
+        "https://www.notion.com/security"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C15",
+      "number": 15,
+      "group": "AI & Agentic Controls",
+      "name": "Untrusted-data & prompt-injection boundaries",
+      "ai_only": true,
+      "status": "GREEN",
+      "summary": "Public docs describe prompt-injection defences, instruction hierarchy, or sandboxed execution boundaries.",
+      "evidence_snippet": "Features include prompt-injection guardrails, least-privilege permission enforcement, human-in-the-loop confirmation, hidden-command detection, and OWASP LLM Top 10-aligned adversarial testing.",
+      "source_urls": [
+        "https://www.notion.com/security",
+        "https://trust.notion.com/"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C16",
+      "number": 16,
+      "group": "AI & Agentic Controls",
+      "name": "Human-in-the-loop approval gates",
+      "ai_only": true,
+      "status": "GREEN",
+      "summary": "Public docs confirm human-in-the-loop approval or user confirmation gates before executing actions.",
+      "evidence_snippet": "Features include prompt-injection guardrails, least-privilege permission enforcement, human-in-the-loop confirmation, hidden-command detection, and OWASP LLM Top 10-aligned adversarial testing.",
+      "source_urls": [
+        "https://www.notion.com/security"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C17",
+      "number": 17,
+      "group": "AI & Agentic Controls",
+      "name": "Autonomous action audit logs",
+      "ai_only": true,
+      "status": "GREEN",
+      "summary": "Public security docs confirm exportable or SIEM-integrated audit logging for user/API actions.",
+      "evidence_snippet": "Custom Agent activity can be exported to supported SIEM platforms through audit logs.",
+      "source_urls": [
+        "https://trust.notion.com/notion-security-trust",
+        "https://trust.notion.com/product-security-features"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C18",
+      "number": 18,
+      "group": "AI & Agentic Controls",
+      "name": "Third-party LLM / subprocessor chaining",
+      "ai_only": true,
+      "status": "ASK_VENDOR",
+      "summary": "No public disclosure clarifying third-party LLM providers or AI subprocessor chaining was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    }
+  ],
+  "follow_up_questions": [
+    {
+      "check_id": "C04",
+      "check_name": "Incident / breach notification SLA",
+      "status": "ASK_VENDOR",
+      "priority_score": 70,
+      "question": "What is Notion's binding contractual SLA (in hours) for notifying customers of a confirmed security incident or personal data breach affecting customer data?"
+    },
+    {
+      "check_id": "C18",
+      "check_name": "Third-party LLM / subprocessor chaining",
+      "status": "ASK_VENDOR",
+      "priority_score": 69,
+      "question": "Which third-party LLM or AI model providers receive customer data when using Notion for Internal knowledge base and AI-assisted document summarisation, can model routing be pinned, and do downstream providers enforce ZDR and non-training terms?"
+    },
+    {
+      "check_id": "C02",
+      "check_name": "Data residency & cross-border transfers",
+      "status": "AMBER",
+      "priority_score": 40,
+      "question": "Where will our organisation's data be hosted and processed by Notion for Internal knowledge base and AI-assisted document summarisation, is UK/EU data residency available, and which lawful cross-border transfer mechanism applies?"
+    },
+    {
+      "check_id": "C09",
+      "check_name": "Public breach / CVE track record",
+      "status": "AMBER",
+      "priority_score": 38,
+      "question": "Has Notion experienced any material security incidents, data breaches, or critical CVEs affecting customer data in the past 24 months, and what root-cause remediation was completed?"
+    }
+  ],
+  "documents": [
+    {
+      "requested_url": "https://www.notion.com",
+      "final_url": "https://www.notion.com",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "A shared brain for your team and agents | Notion",
+      "char_count": 3556,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Notion is where your company’s knowledge and context lives so your team and agents can get more done, faster. Product How to Enterprise Resources Notion for Enterprise Small businesses Startups Developers Discover What’s New Customer stories Webinars Templates Consultants Blog Learn Academy Product tours Help Center New: Agent can build forms. See what’s new Download the Notion app Pricing Request a demo Download Try..."
+    },
+    {
+      "requested_url": "https://www.notion.com/security",
+      "final_url": "https://www.notion.com/security",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Certifications & ISO",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Notion Security & Compliance | SOC 2 Certified, trusted by Enterprises",
+      "char_count": 8286,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Learn how Notion protects your data with enterprise-grade security, SOC 2 compliance, ISO compliance, and comprehensive trust features. Discover our commitment to security, privacy, and compliance standards that keep your workspace safe. Product How to Enterprise Resources Notion for Enterprise Small businesses Startups Developers Discover What’s New Customer stories Webinars Templates Consultants Blog Learn Academy ..."
+    },
+    {
+      "requested_url": "https://www.notion.com/help/notion-ai-security-practices",
+      "final_url": "https://www.notion.com/help/notion-ai-security-practices",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "AI Governance",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Notion AI security & privacy practices | Notion Help",
+      "char_count": 9629,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Product Enterprise Resources Notion for Enterprise Small businesses Startups Developers Discover What’s New Customer stories Webinars Templates Consultants Blog Learn Academy Product tours Help Center New: Agent can build forms. See what’s new Download the Notion app Pricing Request a demo Download Try NotionTry Notion Open NotionOpen Notion Request a demoLog inLog in Open NotionRequest a demo Search help center Help..."
+    },
+    {
+      "requested_url": "https://notion.com/.well-known/security.txt",
+      "final_url": "https://www.notion.com/.well-known/security.txt",
+      "http_status": 404,
+      "outcome": "http_error",
+      "category": "Vulnerability & Advisories",
+      "content_type": "",
+      "title": "",
+      "char_count": 0,
+      "note": "HTTP 404 (Not Found).",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": ""
+    },
+    {
+      "requested_url": "https://www.notion.com/help/security-and-privacy",
+      "final_url": "https://notion.notion.site/Security-Exhibit-306efdeead0580b1b316ff746169a11f",
+      "http_status": 200,
+      "outcome": "js_shell",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Notion",
+      "char_count": 0,
+      "note": "JS-rendered SPA shell (113 extracted chars, 39 scripts); requires headless browser.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": ""
+    },
+    {
+      "requested_url": "https://trust.notion.com/",
+      "final_url": "https://trust.notion.com/",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Notion Trust Center - SOC 2 Type II, SOC 3, ISO 27001",
+      "char_count": 5723,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "See Notion's SOC 2 Type II, SOC 3 & ISO 27001 compliance, security documentation, and subprocessors with Wolfia. Notion Trust Center Notion's security and compliance program is built on transparency, trust, and enterprise-grade protection. Explore our certifications, security controls, policies, and subprocessors to understand how Notion safeguards your data. * Annual third-party audits: SOC 2 Type II, ISO 27001/17/1..."
+    },
+    {
+      "requested_url": "https://status.notion.so/",
+      "final_url": "https://www.notion-status.com/",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Resilience & Status",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Notion Status",
+      "char_count": 954,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Latest service status for Notion Subscribe to updates 🔐 Security Advisories We’re fully operational We’re not aware of any issues affecting our systems. System status Sep 2026-Dec 2026 Core Services 5 components Core Services 5 components Login and user accounts Login and user accounts View and edit content View and edit content Databases Databases Search Search Notifications Notifications Notion AI 4 components Noti..."
+    },
+    {
+      "requested_url": "https://www.notion.com/security/advisories",
+      "final_url": "https://www.notion.com/security/advisories",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Vulnerability & Advisories",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Security advisories",
+      "char_count": 1765,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Public updates on vulnerabilities and whether they affect Notion. Product How to Enterprise Resources Notion for Enterprise Small businesses Startups Developers Discover What’s New Customer stories Webinars Templates Consultants Blog Learn Academy Product tours Help Center New: Agent can build forms. See what’s new Download the Notion app Pricing Request a demo Download Try NotionTry Notion Open NotionOpen Notion Req..."
+    },
+    {
+      "requested_url": "https://trust.notion.com/security-advisories",
+      "final_url": "https://trust.notion.com/security-advisories",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Vulnerability & Advisories",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Security advisories | Notion Trust Center",
+      "char_count": 2917,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Security advisories at Notion. Notion Trust Center Notion's security and compliance program is built on transparency, trust, and enterprise-grade protection. Explore our certifications, security controls, policies, and subprocessors to understand how Notion safeguards your data. * Annual third-party audits: SOC 2 Type II, ISO 27001/17/18/701, HIPAA. * Annual third-party penetration testing. * Bug bounty program throu..."
+    },
+    {
+      "requested_url": "https://trust.notion.com/terms-and-privacy",
+      "final_url": "https://trust.notion.com/terms-and-privacy",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Terms and Privacy | Notion Trust Center",
+      "char_count": 3398,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Notion Trust Center Notion's security and compliance program is built on transparency, trust, and enterprise-grade protection. Explore our certifications, security controls, policies, and subprocessors to understand how Notion safeguards your data. * Annual third-party audits: SOC 2 Type II, ISO 27001/17/18/701, HIPAA. * Annual third-party penetration testing. * Bug bounty program through [HackerOne](https://hackeron..."
+    },
+    {
+      "requested_url": "https://trust.notion.com/bug-bounty",
+      "final_url": "https://trust.notion.com/bug-bounty",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Vulnerability & Advisories",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Bug Bounty | Notion Trust Center",
+      "char_count": 5326,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Notion Trust Center Notion's security and compliance program is built on transparency, trust, and enterprise-grade protection. Explore our certifications, security controls, policies, and subprocessors to understand how Notion safeguards your data. * Annual third-party audits: SOC 2 Type II, ISO 27001/17/18/701, HIPAA. * Annual third-party penetration testing. * Bug bounty program through [HackerOne](https://hackeron..."
+    },
+    {
+      "requested_url": "https://trust.notion.com/notion-security-trust",
+      "final_url": "https://trust.notion.com/notion-security-trust",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Notion Security & Trust | Notion Trust Center",
+      "char_count": 11097,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Notion Trust Center Notion's security and compliance program is built on transparency, trust, and enterprise-grade protection. Explore our certifications, security controls, policies, and subprocessors to understand how Notion safeguards your data. * Annual third-party audits: SOC 2 Type II, ISO 27001/17/18/701, HIPAA. * Annual third-party penetration testing. * Bug bounty program through [HackerOne](https://hackeron..."
+    },
+    {
+      "requested_url": "https://www.notion.com/help/category/security-and-privacy",
+      "final_url": "https://www.notion.com/help/category/security-and-privacy",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Privacy & security – Notion Help Center",
+      "char_count": 2442,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Product Enterprise Resources Notion for Enterprise Small businesses Startups Developers Discover What’s New Customer stories Webinars Templates Consultants Blog Learn Academy Product tours Help Center New: Agent can build forms. See what’s new Download the Notion app Pricing Request a demo Download Try NotionTry Notion Open NotionOpen Notion Request a demoLog inLog in Open NotionRequest a demo Search help center Help..."
+    },
+    {
+      "requested_url": "https://www.notion.com/help/notion-ai-security-practices?_ck=3217d825eed0c6bf7a330a82f0fc3f3ba1f333cf0f8b2bc6a6ec42a28fc51af3",
+      "final_url": "https://www.notion.com/help/notion-ai-security-practices?_ck=3217d825eed0c6bf7a330a82f0fc3f3ba1f333cf0f8b2bc6a6ec42a28fc51af3",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "AI Governance",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Notion AI security & privacy practices | Notion Help",
+      "char_count": 9629,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Product Enterprise Resources Notion for Enterprise Small businesses Startups Developers Discover What’s New Customer stories Webinars Templates Consultants Blog Learn Academy Product tours Help Center New: Agent can build forms. See what’s new Download the Notion app Pricing Request a demo Download Try NotionTry Notion Open NotionOpen Notion Request a demoLog inLog in Open NotionRequest a demo Search help center Help..."
+    },
+    {
+      "requested_url": "https://trust.notion.com/product-security-features",
+      "final_url": "https://trust.notion.com/product-security-features",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Product Security Features | Notion Trust Center",
+      "char_count": 6424,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Notion Trust Center Notion's security and compliance program is built on transparency, trust, and enterprise-grade protection. Explore our certifications, security controls, policies, and subprocessors to understand how Notion safeguards your data. * Annual third-party audits: SOC 2 Type II, ISO 27001/17/18/701, HIPAA. * Annual third-party penetration testing. * Bug bounty program through [HackerOne](https://hackeron..."
+    },
+    {
+      "requested_url": "https://trust.notion.com/subprocessors",
+      "final_url": "https://trust.notion.com/subprocessors",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Subprocessors",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Subprocessors | Notion Trust Center",
+      "char_count": 6578,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Notion uses 31 subprocessors, including AWS, Anthropic, and Anysource Inc., dba Runlayer. Notion Trust Center Notion's security and compliance program is built on transparency, trust, and enterprise-grade protection. Explore our certifications, security controls, policies, and subprocessors to understand how Notion safeguards your data. * Annual third-party audits: SOC 2 Type II, ISO 27001/17/18/701, HIPAA. * Annual ..."
+    },
+    {
+      "requested_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=notion&resultsPerPage=15",
+      "final_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=notion&resultsPerPage=15",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Vulnerability & Advisories",
+      "content_type": "application/json",
+      "title": "NVD CVE API v2.0 (notion)",
+      "char_count": 396,
+      "note": "Live NVD lookup complete: 1 product-matched CVE(s) out of 15 keyword hits.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {
+        "matched_cves": [
+          {
+            "id": "CVE-2024-23743",
+            "published": "2024-01-28",
+            "severity": "LOW",
+            "score": 3.3,
+            "description": "Notion through 3.1.0 on macOS might allow code execution because of RunAsNode and enableNodeClilnspectArguments. NOTE: the vendor states \"the attacker must launch the Notion Desktop application with nonstandard flags tha"
+          }
+        ],
+        "total_raw_hits": 15
+      },
+      "preview": "Live NVD CVE API v2.0 lookup for 'notion' (domain: notion.com): 15 raw keyword hits returned; 1 product-matched CVE(s) identified. CVE-2024-23743 [LOW (CVSS 3.3), 2024-01-28]: Notion through 3.1.0 on macOS might allow code execution because of RunAsNode and enableNodeClilnspectArguments. NOTE: the vendor states \"the attacker must launch the Notion Desktop application with nonstandard flags tha"
+    }
+  ]
+}

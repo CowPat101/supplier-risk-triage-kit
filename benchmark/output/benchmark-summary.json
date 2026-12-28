@@ -1,0 +1,294 @@
+{
+  "vendors": [
+    {
+      "vendor_name": "OpenAI",
+      "vendor_slug": "openai",
+      "vendor_url": "https://openai.com",
+      "tier_level": 1,
+      "tier_label": "Tier 1 (Deep Review)",
+      "status_counts": {
+        "GREEN": 13,
+        "AMBER": 2,
+        "RED": 0,
+        "ASK_VENDOR": 3,
+        "N/A": 0
+      },
+      "fetch_counts": {
+        "total": 19,
+        "ok": 17,
+        "blocked": 0,
+        "js_shell": 1,
+        "http_error": 0,
+        "other_error": 1,
+        "pdf": 0
+      },
+      "generated_at_london": "2026-12-28 18:49 GMT",
+      "outputs": {
+        "md": "benchmark/output/openai.md",
+        "html": "benchmark/output/openai.html",
+        "json": "benchmark/output/openai.json"
+      }
+    },
+    {
+      "vendor_name": "Anthropic",
+      "vendor_slug": "anthropic",
+      "vendor_url": "https://www.anthropic.com",
+      "tier_level": 1,
+      "tier_label": "Tier 1 (Deep Review)",
+      "status_counts": {
+        "GREEN": 11,
+        "AMBER": 3,
+        "RED": 0,
+        "ASK_VENDOR": 4,
+        "N/A": 0
+      },
+      "fetch_counts": {
+        "total": 19,
+        "ok": 18,
+        "blocked": 0,
+        "js_shell": 1,
+        "http_error": 0,
+        "other_error": 0,
+        "pdf": 0
+      },
+      "generated_at_london": "2026-12-28 18:49 GMT",
+      "outputs": {
+        "md": "benchmark/output/anthropic.md",
+        "html": "benchmark/output/anthropic.html",
+        "json": "benchmark/output/anthropic.json"
+      }
+    },
+    {
+      "vendor_name": "Vercel",
+      "vendor_slug": "vercel",
+      "vendor_url": "https://vercel.com",
+      "tier_level": 1,
+      "tier_label": "Tier 1 (Deep Review)",
+      "status_counts": {
+        "GREEN": 12,
+        "AMBER": 3,
+        "RED": 0,
+        "ASK_VENDOR": 3,
+        "N/A": 0
+      },
+      "fetch_counts": {
+        "total": 18,
+        "ok": 18,
+        "blocked": 0,
+        "js_shell": 0,
+        "http_error": 0,
+        "other_error": 0,
+        "pdf": 0
+      },
+      "generated_at_london": "2026-12-28 18:49 GMT",
+      "outputs": {
+        "md": "benchmark/output/vercel.md",
+        "html": "benchmark/output/vercel.html",
+        "json": "benchmark/output/vercel.json"
+      }
+    },
+    {
+      "vendor_name": "Zapier",
+      "vendor_slug": "zapier",
+      "vendor_url": "https://zapier.com",
+      "tier_level": 1,
+      "tier_label": "Tier 1 (Deep Review)",
+      "status_counts": {
+        "GREEN": 12,
+        "AMBER": 3,
+        "RED": 0,
+        "ASK_VENDOR": 3,
+        "N/A": 0
+      },
+      "fetch_counts": {
+        "total": 18,
+        "ok": 18,
+        "blocked": 0,
+        "js_shell": 0,
+        "http_error": 0,
+        "other_error": 0,
+        "pdf": 0
+      },
+      "generated_at_london": "2026-12-28 18:49 GMT",
+      "outputs": {
+        "md": "benchmark/output/zapier.md",
+        "html": "benchmark/output/zapier.html",
+        "json": "benchmark/output/zapier.json"
+      }
+    },
+    {
+      "vendor_name": "Cursor",
+      "vendor_slug": "cursor",
+      "vendor_url": "https://cursor.com",
+      "tier_level": 1,
+      "tier_label": "Tier 1 (Deep Review)",
+      "status_counts": {
+        "GREEN": 9,
+        "AMBER": 4,
+        "RED": 0,
+        "ASK_VENDOR": 5,
+        "N/A": 0
+      },
+      "fetch_counts": {
+        "total": 16,
+        "ok": 16,
+        "blocked": 0,
+        "js_shell": 0,
+        "http_error": 0,
+        "other_error": 0,
+        "pdf": 0
+      },
+      "generated_at_london": "2026-12-28 18:49 GMT",
+      "outputs": {
+        "md": "benchmark/output/cursor.md",
+        "html": "benchmark/output/cursor.html",
+        "json": "benchmark/output/cursor.json"
+      }
+    },
+    {
+      "vendor_name": "Notion",
+      "vendor_slug": "notion",
+      "vendor_url": "https://www.notion.com",
+      "tier_level": 2,
+      "tier_label": "Tier 2 (Targeted Review)",
+      "status_counts": {
+        "GREEN": 14,
+        "AMBER": 2,
+        "RED": 0,
+        "ASK_VENDOR": 2,
+        "N/A": 0
+      },
+      "fetch_counts": {
+        "total": 17,
+        "ok": 15,
+        "blocked": 0,
+        "js_shell": 1,
+        "http_error": 1,
+        "other_error": 0,
+        "pdf": 0
+      },
+      "generated_at_london": "2026-12-28 18:49 GMT",
+      "outputs": {
+        "md": "benchmark/output/notion.md",
+        "html": "benchmark/output/notion.html",
+        "json": "benchmark/output/notion.json"
+      }
+    },
+    {
+      "vendor_name": "Linear",
+      "vendor_slug": "linear",
+      "vendor_url": "https://linear.app",
+      "tier_level": 2,
+      "tier_label": "Tier 2 (Targeted Review)",
+      "status_counts": {
+        "GREEN": 9,
+        "AMBER": 2,
+        "RED": 0,
+        "ASK_VENDOR": 7,
+        "N/A": 0
+      },
+      "fetch_counts": {
+        "total": 15,
+        "ok": 13,
+        "blocked": 0,
+        "js_shell": 2,
+        "http_error": 0,
+        "other_error": 0,
+        "pdf": 0
+      },
+      "generated_at_london": "2026-12-28 18:49 GMT",
+      "outputs": {
+        "md": "benchmark/output/linear.md",
+        "html": "benchmark/output/linear.html",
+        "json": "benchmark/output/linear.json"
+      }
+    },
+    {
+      "vendor_name": "Slack",
+      "vendor_slug": "slack",
+      "vendor_url": "https://slack.com",
+      "tier_level": 2,
+      "tier_label": "Tier 2 (Targeted Review)",
+      "status_counts": {
+        "GREEN": 10,
+        "AMBER": 2,
+        "RED": 0,
+        "ASK_VENDOR": 6,
+        "N/A": 0
+      },
+      "fetch_counts": {
+        "total": 20,
+        "ok": 20,
+        "blocked": 0,
+        "js_shell": 0,
+        "http_error": 0,
+        "other_error": 0,
+        "pdf": 4
+      },
+      "generated_at_london": "2026-12-28 18:50 GMT",
+      "outputs": {
+        "md": "benchmark/output/slack.md",
+        "html": "benchmark/output/slack.html",
+        "json": "benchmark/output/slack.json"
+      }
+    },
+    {
+      "vendor_name": "Figma",
+      "vendor_slug": "figma",
+      "vendor_url": "https://www.figma.com",
+      "tier_level": 3,
+      "tier_label": "Tier 3 (Fast-Track)",
+      "status_counts": {
+        "GREEN": 9,
+        "AMBER": 3,
+        "RED": 0,
+        "ASK_VENDOR": 6,
+        "N/A": 0
+      },
+      "fetch_counts": {
+        "total": 19,
+        "ok": 18,
+        "blocked": 0,
+        "js_shell": 0,
+        "http_error": 0,
+        "other_error": 1,
+        "pdf": 0
+      },
+      "generated_at_london": "2026-12-28 18:50 GMT",
+      "outputs": {
+        "md": "benchmark/output/figma.md",
+        "html": "benchmark/output/figma.html",
+        "json": "benchmark/output/figma.json"
+      }
+    },
+    {
+      "vendor_name": "Loom",
+      "vendor_slug": "loom",
+      "vendor_url": "https://www.loom.com",
+      "tier_level": 3,
+      "tier_label": "Tier 3 (Fast-Track)",
+      "status_counts": {
+        "GREEN": 11,
+        "AMBER": 2,
+        "RED": 0,
+        "ASK_VENDOR": 5,
+        "N/A": 0
+      },
+      "fetch_counts": {
+        "total": 19,
+        "ok": 18,
+        "blocked": 0,
+        "js_shell": 0,
+        "http_error": 0,
+        "other_error": 1,
+        "pdf": 0
+      },
+      "generated_at_london": "2026-12-28 18:50 GMT",
+      "outputs": {
+        "md": "benchmark/output/loom.md",
+        "html": "benchmark/output/loom.html",
+        "json": "benchmark/output/loom.json"
+      }
+    }
+  ]
+}

@@ -1,0 +1,450 @@
+{
+  "version": "1.1.0",
+  "name": "AI & SaaS Third-Party Supplier Risk Triage Rubric",
+  "language": "en-GB",
+  "principles": [
+    "100% public vendor evidence only; never rely on confidential, internal, or unverified claims.",
+    "Every GREEN, AMBER, or RED rating must cite at least one live-fetched HTTP 200 public URL and a verbatim evidence snippet.",
+    "Where public evidence is absent, ambiguous, or blocked behind bot protection or JS-only portals, rate the check as ASK_VENDOR.",
+    "When a non-AI supplier is evaluated with --no-ai, AI & Agentic Controls are rated N/A rather than penalised."
+  ],
+  "document_categories": [
+    "Certifications & ISO",
+    "Trust & Security",
+    "Privacy & DPA",
+    "Subprocessors",
+    "Resilience & Status",
+    "Vulnerability & Advisories",
+    "AI Governance"
+  ],
+  "groups": [
+    {
+      "id": "core_tprm_governance",
+      "name": "Core TPRM & Governance",
+      "ai_only": false
+    },
+    {
+      "id": "security_resilience",
+      "name": "Security & Resilience",
+      "ai_only": false
+    },
+    {
+      "id": "privacy_supply_chain",
+      "name": "Privacy & Supply Chain",
+      "ai_only": false
+    },
+    {
+      "id": "ai_agentic_controls",
+      "name": "AI & Agentic Controls",
+      "ai_only": true
+    }
+  ],
+  "tiers": [
+    {
+      "id": "tier_1",
+      "level": 1,
+      "label": "Tier 1 (Deep Review)",
+      "summary": "High-impact, critical, or autonomous agentic tools capable of autonomous write actions or critical AI/agentic scope.",
+      "triggers": {
+        "autonomous_writes": true
+      },
+      "review_action": "Flag for full security architecture, contractual DPA/AI addendum, and assume-breach review prior to production enablement.",
+      "question_count": {
+        "min": 3,
+        "max": 5
+      }
+    },
+    {
+      "id": "tier_2",
+      "level": 2,
+      "label": "Tier 2 (Targeted Review)",
+      "summary": "Standard SaaS or AI assistant touching internal or sensitive data without autonomous write permissions.",
+      "triggers": {
+        "sensitive_data": true,
+        "autonomous_writes": false
+      },
+      "review_action": "Conduct a focused targeted review and resolve the 3–5 prioritised gap questions with the vendor prior to onboarding.",
+      "question_count": {
+        "min": 3,
+        "max": 5
+      }
+    },
+    {
+      "id": "tier_3",
+      "level": 3,
+      "label": "Tier 3 (Fast-Track)",
+      "summary": "Low-risk SaaS with no sensitive data and no autonomous write actions.",
+      "triggers": {
+        "sensitive_data": false,
+        "autonomous_writes": false
+      },
+      "review_action": "Fast-track onboarding subject to standard SSO/access hygiene and resolving any material RED or high-priority Ask Vendor items.",
+      "question_count": {
+        "min": 3,
+        "max": 5
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "C01",
+      "number": 1,
+      "group": "Core TPRM & Governance",
+      "ai_only": false,
+      "name": "ISO certifications & external attestations",
+      "description": "Independent third-party assurance including ISO/IEC 27001, ISO/IEC 27701, ISO 22301, ISO/IEC 42001, SOC 2 Type II, and regular external penetration testing, with links to public certificates or trust-centre pages.",
+      "priority": {
+        "base": 9,
+        "sensitive_data_boost": 2,
+        "autonomous_writes_boost": 2
+      },
+      "criteria": {
+        "GREEN": "Public docs confirm SOC 2 Type II and/or ISO 27001 (plus any ISO 27701/22301/42001 attestations) alongside independent penetration testing or comprehensive assurance.",
+        "AMBER": "Partial attestation evidenced (e.g. SOC 2 Type I, general SOC 2 mention without Type II, or pen-testing alone without ISO/SOC 2 Type II).",
+        "RED": "Vendor publicly states it holds no independent security audits or penetration testing programme.",
+        "ASK_VENDOR": "No verifiable public attestation of ISO 27001/27701/22301/42001, SOC 2 Type II, or independent penetration testing was found in the fetched pages."
+      },
+      "question_template": "Can {vendor} provide its latest SOC 2 Type II report, active ISO certificates (ISO 27001, 27701, 22301, 42001 where held) with scope statements, and most recent third-party penetration test executive summary under NDA?"
+    },
+    {
+      "id": "C02",
+      "number": 2,
+      "group": "Core TPRM & Governance",
+      "ai_only": false,
+      "name": "Data residency & cross-border transfers",
+      "description": "Public disclosure of primary hosting regions, optional EU/UK/US data residency controls, and lawful cross-border transfer safeguards (SCCs, UK IDTA/Addendum, EU-US/UK Data Privacy Framework).",
+      "priority": {
+        "base": 7,
+        "sensitive_data_boost": 3,
+        "autonomous_writes_boost": 1
+      },
+      "criteria": {
+        "GREEN": "Public docs state hosting regions/data residency options AND specify lawful cross-border transfer mechanisms (EU SCCs, UK Addendum/IDTA, or DPF).",
+        "AMBER": "Cross-border transfer mechanisms or hosting region are mentioned partially, but UK/EU data residency controls or transfer safeguards are incomplete.",
+        "RED": "Terms permit unrestricted international transfers with no stated lawful transfer safeguard.",
+        "ASK_VENDOR": "No public documentation clarifying hosting regions, data residency options, or cross-border transfer safeguards was found in the fetched pages."
+      },
+      "question_template": "Where will our organisation's data be hosted and processed by {vendor} for {use_case}, is UK/EU data residency available, and which lawful cross-border transfer mechanism applies?"
+    },
+    {
+      "id": "C03",
+      "number": 3,
+      "group": "Core TPRM & Governance",
+      "ai_only": false,
+      "name": "DPA / GDPR / UK GDPR terms",
+      "description": "Availability of a Data Processing Addendum (DPA) covering GDPR, UK GDPR / UK International Data Transfer Addendum, and processor obligations.",
+      "priority": {
+        "base": 8,
+        "sensitive_data_boost": 3,
+        "autonomous_writes_boost": 1
+      },
+      "criteria": {
+        "GREEN": "Public legal/privacy pages provide or incorporate a DPA explicitly covering GDPR and/or UK GDPR processor obligations and transfer clauses.",
+        "AMBER": "GDPR compliance or a DPA is referenced, but UK GDPR coverage or self-serve DPA availability is unclear.",
+        "RED": "Terms explicitly disclaim GDPR/UK GDPR processor obligations or refuse to execute a DPA.",
+        "ASK_VENDOR": "No public Data Processing Addendum (DPA) or GDPR/UK GDPR processor terms were found in the fetched pages."
+      },
+      "question_template": "Will {vendor} execute a Data Processing Addendum (DPA) incorporating GDPR, UK GDPR, EU Standard Contractual Clauses, and the UK International Data Transfer Addendum?"
+    },
+    {
+      "id": "C04",
+      "number": 4,
+      "group": "Core TPRM & Governance",
+      "ai_only": false,
+      "name": "Incident / breach notification SLA",
+      "description": "Contractual timeframe for notifying customers following confirmation of a personal data breach or security incident affecting customer data.",
+      "priority": {
+        "base": 7,
+        "sensitive_data_boost": 3,
+        "autonomous_writes_boost": 2
+      },
+      "criteria": {
+        "GREEN": "Public DPA or security policy commits to a specific incident/breach notification window of 72 hours or less (e.g. 24, 48, or 72 hours).",
+        "AMBER": "Breach notification is committed 'without undue delay' or 'promptly' without a concrete numeric hour SLA.",
+        "RED": "Public SLA exceeds 72 hours or disclaims incident notification obligations.",
+        "ASK_VENDOR": "No explicit public security incident or personal data breach notification SLA was found in the fetched pages."
+      },
+      "question_template": "What is {vendor}'s binding contractual SLA (in hours) for notifying customers of a confirmed security incident or personal data breach affecting customer data?"
+    },
+    {
+      "id": "C05",
+      "number": 5,
+      "group": "Security & Resilience",
+      "ai_only": false,
+      "name": "SSO / MFA & RBAC",
+      "description": "Enterprise identity and access management controls: SAML/OIDC single sign-on, multi-factor authentication, role-based access control, and SCIM provisioning.",
+      "priority": {
+        "base": 8,
+        "sensitive_data_boost": 2,
+        "autonomous_writes_boost": 2
+      },
+      "criteria": {
+        "GREEN": "Public docs confirm SAML/OIDC SSO, MFA/2FA, and granular RBAC (and/or SCIM provisioning).",
+        "AMBER": "Some identity controls (e.g. SSO or MFA) are confirmed, but full SSO + MFA + RBAC coverage is not evidenced.",
+        "RED": "Public docs indicate MFA or enterprise SSO is unsupported.",
+        "ASK_VENDOR": "No public documentation confirming SSO (SAML/OIDC), MFA, and RBAC capabilities was found in the fetched pages."
+      },
+      "question_template": "Are SAML/OIDC SSO, enforced MFA, SCIM provisioning, and granular RBAC included on our target {vendor} plan without requiring an enterprise-only upgrade?"
+    },
+    {
+      "id": "C06",
+      "number": 6,
+      "group": "Security & Resilience",
+      "ai_only": false,
+      "name": "Encryption in transit / at rest",
+      "description": "Strong cryptographic protection of customer data in transit (TLS 1.2/1.3) and at rest (AES-256 or equivalent), plus key management details.",
+      "priority": {
+        "base": 7,
+        "sensitive_data_boost": 3,
+        "autonomous_writes_boost": 1
+      },
+      "criteria": {
+        "GREEN": "Public security docs explicitly confirm both strong encryption in transit (TLS 1.2/1.3) and encryption at rest (e.g. AES-256).",
+        "AMBER": "Only one of encryption in transit or encryption at rest is confirmed, or generic encryption wording lacks cipher/protocol specifics.",
+        "RED": "Public docs disclose unencrypted storage or transmission of customer data.",
+        "ASK_VENDOR": "No explicit public documentation of encryption protocols in transit and at rest was found in the fetched pages."
+      },
+      "question_template": "Please confirm {vendor}'s exact cryptographic standards in transit and at rest (e.g. TLS 1.2+/AES-256), key rotation cadence, and whether customer-managed keys (CMEK) are supported."
+    },
+    {
+      "id": "C07",
+      "number": 7,
+      "group": "Security & Resilience",
+      "ai_only": false,
+      "name": "Business continuity (BCP/DR) & uptime SLA",
+      "description": "Public business continuity and disaster recovery (BCP/DR) disclosures, backup/failover resilience, live public status page, uptime SLA percentages, and RTO/RPO targets.",
+      "priority": {
+        "base": 7,
+        "sensitive_data_boost": 2,
+        "autonomous_writes_boost": 2
+      },
+      "criteria": {
+        "GREEN": "Public docs evidence BCP/DR controls (backups, failover, or RTO/RPO) alongside a live status page or published uptime SLA commitment.",
+        "AMBER": "Either a public status page/uptime mention OR high-level backup/availability statement exists, but BCP/DR testing or RTO/RPO disclosures are missing.",
+        "RED": "Vendor explicitly disclaims backups, disaster recovery, or availability commitments.",
+        "ASK_VENDOR": "No public BCP/DR statement, RTO/RPO target, uptime SLA, or accessible status page was found in the fetched pages."
+      },
+      "question_template": "What are {vendor}'s contractual uptime SLA, Recovery Time Objective (RTO), and Recovery Point Objective (RPO), and how frequently are disaster recovery failovers tested?"
+    },
+    {
+      "id": "C08",
+      "number": 8,
+      "group": "Security & Resilience",
+      "ai_only": false,
+      "name": "Vulnerability disclosure, security.txt & bug bounty",
+      "description": "Existence of a public RFC 9116 /.well-known/security.txt file, coordinated vulnerability disclosure policy (VDP), and/or bug bounty programme.",
+      "priority": {
+        "base": 6,
+        "sensitive_data_boost": 1,
+        "autonomous_writes_boost": 2
+      },
+      "criteria": {
+        "GREEN": "Verified /.well-known/security.txt and/or published coordinated vulnerability disclosure policy plus bug bounty programme (e.g. HackerOne/Bugcrowd).",
+        "AMBER": "A basic security contact or vulnerability reporting channel exists, without full VDP safe-harbour or bug bounty details.",
+        "RED": "Vendor explicitly prohibits security research reporting without offering a disclosure channel.",
+        "ASK_VENDOR": "No /.well-known/security.txt, vulnerability disclosure policy, or bug bounty programme was found in the fetched public pages."
+      },
+      "question_template": "Does {vendor} maintain a coordinated vulnerability disclosure policy, bug bounty programme, and published patch-remediation SLAs by severity (Critical/High/Medium)?"
+    },
+    {
+      "id": "C09",
+      "number": 9,
+      "group": "Security & Resilience",
+      "ai_only": false,
+      "name": "Public breach / CVE track record",
+      "description": "Review of publicly disclosed security advisories, incident reports, and product-matched NVD CVE records fetched live during triage.",
+      "priority": {
+        "base": 6,
+        "sensitive_data_boost": 2,
+        "autonomous_writes_boost": 2
+      },
+      "criteria": {
+        "GREEN": "Live public NVD CVE lookup and/or security advisory source verified with zero confirmed unresolved critical/high product CVEs.",
+        "AMBER": "One or more product-matched public CVEs or historical advisories were retrieved from live public sources and require remediation confirmation.",
+        "RED": "Live public sources report active unpatched critical vulnerabilities or severe recent public breach disclosures.",
+        "ASK_VENDOR": "No verifiable vendor-specific CVE query or public security advisory source could be fetched during this run."
+      },
+      "question_template": "Has {vendor} experienced any material security incidents, data breaches, or critical CVEs affecting customer data in the past 24 months, and what root-cause remediation was completed?"
+    },
+    {
+      "id": "C10",
+      "number": 10,
+      "group": "Privacy & Supply Chain",
+      "ai_only": false,
+      "name": "Data retention & deletion",
+      "description": "Clarity of customer data retention schedules, self-service or contractual deletion timelines, and post-termination erasure.",
+      "priority": {
+        "base": 7,
+        "sensitive_data_boost": 3,
+        "autonomous_writes_boost": 1
+      },
+      "criteria": {
+        "GREEN": "Public policy or DPA specifies clear retention periods and customer-initiated or post-termination data deletion timelines.",
+        "AMBER": "General deletion rights or retention principles are described, but concrete deletion timelines or backup purge windows are unclear.",
+        "RED": "Terms claim indefinite retention or prohibit deletion of customer data after termination.",
+        "ASK_VENDOR": "No concrete customer data retention schedule or deletion timeline was found in the fetched public pages."
+      },
+      "question_template": "What are {vendor}'s exact retention periods and deletion SLAs for active customer data, logs, and backups upon user request or contract termination?"
+    },
+    {
+      "id": "C11",
+      "number": 11,
+      "group": "Privacy & Supply Chain",
+      "ai_only": false,
+      "name": "Subprocessor transparency & change notice",
+      "description": "Publicly accessible subprocessor / fourth-party register paired with advance change notification and a contractual right to object.",
+      "priority": {
+        "base": 7,
+        "sensitive_data_boost": 3,
+        "autonomous_writes_boost": 1
+      },
+      "criteria": {
+        "GREEN": "A public subprocessor register is published AND advance change notice (e.g. subscription mechanism or 15–30 days' notice with objection right) is documented.",
+        "AMBER": "A public subprocessor list or subprocessor disclosure exists, but advance change notification or objection timelines are missing or unclear.",
+        "RED": "Terms permit adding subprocessors without disclosure or customer notice.",
+        "ASK_VENDOR": "No accessible public subprocessor register or change-notification policy was found in the fetched pages."
+      },
+      "question_template": "Where is {vendor}'s complete subprocessor register maintained, how many days' advance notice is provided before onboarding new subprocessors, and how can our organisation subscribe and object?"
+    },
+    {
+      "id": "C12",
+      "number": 12,
+      "group": "AI & Agentic Controls",
+      "ai_only": true,
+      "name": "Model-training defaults / opt-out",
+      "description": "Whether customer inputs, outputs, or workspace content are excluded from foundation-model training by default, or whether explicit opt-out is required.",
+      "priority": {
+        "base": 8,
+        "sensitive_data_boost": 3,
+        "autonomous_writes_boost": 2
+      },
+      "criteria": {
+        "GREEN": "Public documentation explicitly states that business/API/enterprise customer data is not used to train AI models by default (no opt-out required).",
+        "AMBER": "Model training applies by default on some tiers or features, but a documented opt-out or higher-tier exclusion is available.",
+        "RED": "Public terms state customer content may be used to train AI models with no clear exclusion or opt-out for commercial users.",
+        "ASK_VENDOR": "No explicit public statement on AI model-training defaults or opt-out was found in the fetched pages."
+      },
+      "question_template": "Does {vendor} exclude all organisation prompts, files, and outputs from AI model training by default on our intended plan for {use_case}, and is this commitment binding in contract?"
+    },
+    {
+      "id": "C13",
+      "number": 13,
+      "group": "AI & Agentic Controls",
+      "ai_only": true,
+      "name": "Zero-data-retention (ZDR) availability",
+      "description": "Availability of zero-data-retention (ZDR) or non-persistence modes for AI prompts, completions, and API payloads.",
+      "priority": {
+        "base": 6,
+        "sensitive_data_boost": 4,
+        "autonomous_writes_boost": 3
+      },
+      "criteria": {
+        "GREEN": "Public documentation confirms zero-data-retention (ZDR) is available for eligible API or enterprise plans and explains its scope.",
+        "AMBER": "Short-lived abuse-monitoring retention or partial ZDR exists, or ZDR is restricted to select endpoints/custom agreements.",
+        "RED": "Public documentation explicitly states ZDR is unavailable and prompts/outputs are retained long-term.",
+        "ASK_VENDOR": "No public documentation confirming or ruling out zero-data-retention (ZDR) for AI inputs/outputs was found in the fetched pages."
+      },
+      "question_template": "Is Zero-Data-Retention (ZDR) available for {vendor} on our target tier for {use_case}, which endpoints or features are excluded (e.g. abuse-monitoring logs), and what contractual addendum is required?"
+    },
+    {
+      "id": "C14",
+      "number": 14,
+      "group": "AI & Agentic Controls",
+      "ai_only": true,
+      "name": "Tool/connector read-vs-write permissions",
+      "description": "Support for granular, least-privilege scopes separating read-only access from state-changing write permissions across integrations, connectors, and API tokens.",
+      "priority": {
+        "base": 5,
+        "sensitive_data_boost": 1,
+        "autonomous_writes_boost": 6
+      },
+      "criteria": {
+        "GREEN": "Public security or product docs confirm granular OAuth/API scopes or role permissions that separate read-only access from write/execute actions.",
+        "AMBER": "Integrations or API keys exist with basic permissions, but read-vs-write granularity is not clearly documented.",
+        "RED": "Public docs indicate connectors or agents require broad read/write admin credentials without scoping.",
+        "ASK_VENDOR": "No public documentation detailing read-vs-write permission scoping for tools, connectors, or API tokens was found in the fetched pages."
+      },
+      "question_template": "Can {vendor}'s connectors, integrations, and API tokens be restricted to least-privilege read-only scopes, and how are write permissions isolated for {use_case}?"
+    },
+    {
+      "id": "C15",
+      "number": 15,
+      "group": "AI & Agentic Controls",
+      "ai_only": true,
+      "name": "Untrusted-data & prompt-injection boundaries",
+      "description": "Documented technical controls separating trusted system instructions from untrusted external content, plus mitigations against direct and indirect prompt injection.",
+      "priority": {
+        "base": 5,
+        "sensitive_data_boost": 2,
+        "autonomous_writes_boost": 6
+      },
+      "criteria": {
+        "GREEN": "Public security docs describe concrete prompt-injection defences, untrusted-input isolation, sandboxing, or content boundaries.",
+        "AMBER": "Prompt injection or AI safety risks are acknowledged generally, but concrete architectural boundaries or sandboxing controls are sparse.",
+        "RED": "Public docs indicate untrusted external data is fed directly into privileged tool execution with no documented isolation.",
+        "ASK_VENDOR": "No public technical documentation on prompt-injection mitigations or untrusted-data isolation boundaries was found in the fetched pages."
+      },
+      "question_template": "What architectural controls does {vendor} enforce to prevent indirect prompt injection and isolate untrusted external content from privileged actions in {use_case}?"
+    },
+    {
+      "id": "C16",
+      "number": 16,
+      "group": "AI & Agentic Controls",
+      "ai_only": true,
+      "name": "Human-in-the-loop approval gates",
+      "description": "Support for configurable human confirmation or approval gates before executing destructive, external, or high-impact write actions.",
+      "priority": {
+        "base": 5,
+        "sensitive_data_boost": 1,
+        "autonomous_writes_boost": 6
+      },
+      "criteria": {
+        "GREEN": "Public docs explicitly describe human-in-the-loop (HITL) approval gates, user confirmation prompts, or review workflows before executing write or tool actions.",
+        "AMBER": "Manual approval or review workflows are mentioned only partially or as optional UI conventions without enforcement controls.",
+        "RED": "Public docs indicate autonomous write actions execute with no option to require human approval.",
+        "ASK_VENDOR": "No public evidence of configurable human-in-the-loop approval gates before write or tool actions was found in the fetched pages."
+      },
+      "question_template": "Can administrators enforce mandatory human-in-the-loop approval gates in {vendor} before any state-changing, external, or destructive action executes for {use_case}?"
+    },
+    {
+      "id": "C17",
+      "number": 17,
+      "group": "AI & Agentic Controls",
+      "ai_only": true,
+      "name": "Autonomous action audit logs",
+      "description": "Immutable or exportable audit logging covering user and autonomous/API/agent actions, including actor identity, parameters, timestamps, and SIEM integration.",
+      "priority": {
+        "base": 6,
+        "sensitive_data_boost": 2,
+        "autonomous_writes_boost": 5
+      },
+      "criteria": {
+        "GREEN": "Public docs confirm comprehensive audit/activity logs capturing user, API, or automated actions with export or SIEM streaming.",
+        "AMBER": "Basic audit or activity logging is mentioned, but coverage of automated/agentic actions, retention, or SIEM export is unclear.",
+        "RED": "Public docs state that automated or API actions are not captured in customer-accessible audit logs.",
+        "ASK_VENDOR": "No public documentation describing customer-accessible audit logs for user or autonomous actions was found in the fetched pages."
+      },
+      "question_template": "Do {vendor}'s audit logs record every automated/agentic tool invocation (actor, target, payload summary, timestamp), how long are logs retained, and can they stream to our SIEM?"
+    },
+    {
+      "id": "C18",
+      "number": 18,
+      "group": "AI & Agentic Controls",
+      "ai_only": true,
+      "name": "Third-party LLM / subprocessor chaining",
+      "description": "Transparency on whether customer data is routed to downstream third-party LLM providers or chained AI subprocessors, and under what terms.",
+      "priority": {
+        "base": 6,
+        "sensitive_data_boost": 3,
+        "autonomous_writes_boost": 2
+      },
+      "criteria": {
+        "GREEN": "Public docs explicitly name downstream AI/LLM model providers (with non-training/ZDR posture) or confirm first-party model hosting without third-party LLM chaining.",
+        "AMBER": "Use of third-party AI/LLM providers is referenced generally, but exact providers, routing controls, or downstream terms are unclear.",
+        "RED": "Customer data is routed to undisclosed third-party AI services permitted to retain or train on inputs.",
+        "ASK_VENDOR": "No public disclosure clarifying third-party LLM providers or AI subprocessor chaining was found in the fetched pages."
+      },
+      "question_template": "Which third-party LLM or AI model providers receive customer data when using {vendor} for {use_case}, can model routing be pinned, and do downstream providers enforce ZDR and non-training terms?"
+    }
+  ]
+}

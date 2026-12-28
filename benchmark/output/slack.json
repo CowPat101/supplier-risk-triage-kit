@@ -1,0 +1,679 @@
+{
+  "vendor_name": "Slack",
+  "vendor_slug": "slack",
+  "vendor_url": "https://slack.com",
+  "use_case": "Internal team messaging and AI thread summarisation",
+  "sensitive_data": true,
+  "autonomous_writes": false,
+  "ai_applicable": true,
+  "generated_at_london": "2026-12-28 18:50 GMT",
+  "rubric_version": "1.1.0",
+  "tier": {
+    "tier_id": "tier_2",
+    "level": 2,
+    "label": "Tier 2 (Targeted Review)",
+    "summary": "Standard SaaS or AI assistant touching internal or sensitive data without autonomous write permissions.",
+    "review_action": "Conduct a focused targeted review and resolve the 3–5 prioritised gap questions with the vendor prior to onboarding.",
+    "rationale": "Assigned Tier 2 (Targeted Review) because the supplier touches internal or sensitive data without autonomous write actions."
+  },
+  "status_counts": {
+    "GREEN": 10,
+    "AMBER": 2,
+    "RED": 0,
+    "ASK_VENDOR": 6,
+    "N/A": 0
+  },
+  "fetch_counts": {
+    "total": 20,
+    "ok": 20,
+    "blocked": 0,
+    "js_shell": 0,
+    "http_error": 0,
+    "other_error": 0,
+    "pdf": 4
+  },
+  "findings": [
+    {
+      "check_id": "C01",
+      "number": 1,
+      "group": "Core TPRM & Governance",
+      "name": "ISO certifications & external attestations",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public pages confirm ISO/IEC 27001, SOC 2 (type unspecified).",
+      "evidence_snippet": "Slack has received internationally recognised security certifications for ISO 27001 (information security management system), ISO 27017 (security controls for the provision and use of cloud services) and ISO 27018 (for…",
+      "source_urls": [
+        "https://slack.com/intl/en-gb/trust/compliance/gdpr",
+        "https://slack.com/intl/en-gb/trust/compliance",
+        "https://slack.com/intl/en-gb/trust/privacy-request",
+        "https://www.salesforce.com/en-us/wp-content/uploads/sites/4/documents/legal/misc/trust-and-compliance-change-log.pdf?bc=HL"
+      ],
+      "detected_items": [
+        "ISO/IEC 27001",
+        "SOC 2 (type unspecified)"
+      ]
+    },
+    {
+      "check_id": "C02",
+      "number": 2,
+      "group": "Core TPRM & Governance",
+      "name": "Data residency & cross-border transfers",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public pages document hosting/data residency and lawful cross-border transfer mechanisms.",
+      "evidence_snippet": "Data residency for Slack lets organisations choose the country or region where they want to store their encrypted data at rest.",
+      "source_urls": [
+        "https://slack.com/intl/en-gb/trust/security",
+        "https://slack.com/intl/en-gb/trust/compliance/gdpr",
+        "https://slack.com/intl/en-gb/trust/privacy/privacy-faq"
+      ],
+      "detected_items": [
+        "Hosting/Residency",
+        "Lawful Transfer Safeguards"
+      ]
+    },
+    {
+      "check_id": "C03",
+      "number": 3,
+      "group": "Core TPRM & Governance",
+      "name": "DPA / GDPR / UK GDPR terms",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public legal pages confirm DPA, GDPR, SCCs terms.",
+      "evidence_snippet": "Data processing addendum",
+      "source_urls": [
+        "https://slack.com/intl/en-gb/terms-of-service/data-processing",
+        "https://slack.com/intl/en-gb/trust/compliance",
+        "https://slack.com/intl/en-gb/trust/compliance/gdpr"
+      ],
+      "detected_items": [
+        "DPA",
+        "GDPR",
+        "SCCs"
+      ]
+    },
+    {
+      "check_id": "C04",
+      "number": 4,
+      "group": "Core TPRM & Governance",
+      "name": "Incident / breach notification SLA",
+      "ai_only": false,
+      "status": "ASK_VENDOR",
+      "summary": "No explicit public security incident or personal data breach notification SLA was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C05",
+      "number": 5,
+      "group": "Security & Resilience",
+      "name": "SSO / MFA & RBAC",
+      "ai_only": false,
+      "status": "AMBER",
+      "summary": "Public pages confirm SSO (SAML/OIDC), but full SSO + MFA + RBAC coverage was not confirmed.",
+      "evidence_snippet": "Ensure that only the right people and approved devices can access your company’s information in Slack with features such as single sign-on, domain claiming and support for enterprise mobility management.",
+      "source_urls": [
+        "https://slack.com/intl/en-gb/trust/security"
+      ],
+      "detected_items": [
+        "SSO (SAML/OIDC)"
+      ]
+    },
+    {
+      "check_id": "C06",
+      "number": 6,
+      "group": "Security & Resilience",
+      "name": "Encryption in transit / at rest",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public security pages confirm encryption both in transit and at rest.",
+      "evidence_snippet": "In Slack, customer data is encrypted at rest and in transit by default.",
+      "source_urls": [
+        "https://slack.com/intl/en-gb/trust/security",
+        "https://slack.com/intl/en-gb/trust/privacy/privacy-faq"
+      ],
+      "detected_items": [
+        "In Transit (TLS)",
+        "At Rest (AES-256/Encrypted)"
+      ]
+    },
+    {
+      "check_id": "C07",
+      "number": 7,
+      "group": "Security & Resilience",
+      "name": "Business continuity (BCP/DR) & uptime SLA",
+      "ai_only": false,
+      "status": "AMBER",
+      "summary": "Partial resilience evidence found (live public status page); full BCP/DR testing and RTO/RPO targets not confirmed.",
+      "evidence_snippet": "Live public status page fetched (Slack System Status): Slack System Status Status Dashboard History Contact Slack is up and running Having trouble? Troubleshoot connection issues or reach us at the Help Center SUBSCRIBE TO…",
+      "source_urls": [
+        "https://slack-status.com/"
+      ],
+      "detected_items": [
+        "live public status page"
+      ]
+    },
+    {
+      "check_id": "C08",
+      "number": 8,
+      "group": "Security & Resilience",
+      "name": "Vulnerability disclosure, security.txt & bug bounty",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Verified /.well-known/security.txt and public vulnerability disclosure / bug bounty programme.",
+      "evidence_snippet": "# Please report bugs that do not represent a security risk at https://slack.com/help | Contact: https://hackerone.com/slack/ | Acknowledgements: https://hackerone.com/slack/thanks | Policy: https://hackerone.com/slack/",
+      "source_urls": [
+        "https://slack.com/.well-known/security.txt"
+      ],
+      "detected_items": [
+        "RFC 9116 security.txt",
+        "VDP / Bug Bounty"
+      ]
+    },
+    {
+      "check_id": "C09",
+      "number": 9,
+      "group": "Security & Resilience",
+      "name": "Public breach / CVE track record",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Live NVD CVE API lookup verified zero product-matched CVEs (confirm any non-CVE SaaS incidents with vendor).",
+      "evidence_snippet": "Live NVD CVE API v2.0 lookup for 'slack' (domain: slack.com): 149 raw keyword hits returned; 0 product-matched CVE(s) identified.",
+      "source_urls": [
+        "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=slack&resultsPerPage=15"
+      ],
+      "detected_items": [
+        "0 matched NVD CVEs"
+      ]
+    },
+    {
+      "check_id": "C10",
+      "number": 10,
+      "group": "Privacy & Supply Chain",
+      "name": "Data retention & deletion",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public policies specify customer data retention periods and deletion/erasure timelines.",
+      "evidence_snippet": "AI in Slack uses off-the-shelf LLMs where the models are not updated by and don’t in other ways retain Customer Data after a request to them.",
+      "source_urls": [
+        "https://slack.com/intl/en-gb/trust/data-management/privacy-principles",
+        "https://slack.com/intl/en-gb/trust/privacy/privacy-policy",
+        "https://slack.com/intl/en-gb/trust/compliance/ccpa-faq"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C11",
+      "number": 11,
+      "group": "Privacy & Supply Chain",
+      "name": "Subprocessor transparency & change notice",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public subprocessor register and advance change-notification / objection process are documented.",
+      "evidence_snippet": "For notifications of new sub-processors click here to subscribe",
+      "source_urls": [
+        "https://www.salesforce.com/company/legal/trust-and-compliance-documentation/?bc=HL",
+        "https://slack.com/intl/en-gb/trust/compliance",
+        "https://slack.com/intl/en-gb/trust/privacy/privacy-faq"
+      ],
+      "detected_items": [
+        "Public Register",
+        "Change Notice"
+      ]
+    },
+    {
+      "check_id": "C12",
+      "number": 12,
+      "group": "AI & Agentic Controls",
+      "name": "Model-training defaults / opt-out",
+      "ai_only": true,
+      "status": "GREEN",
+      "summary": "Public pages explicitly state business/API/customer data is not used to train AI models by default.",
+      "evidence_snippet": "For any model that will be used broadly across all our customers, we do not build or train these models in such a way that they could reproduce some part of Customer Data.",
+      "source_urls": [
+        "https://slack.com/intl/en-gb/trust/data-management/privacy-principles"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C13",
+      "number": 13,
+      "group": "AI & Agentic Controls",
+      "name": "Zero-data-retention (ZDR) availability",
+      "ai_only": true,
+      "status": "ASK_VENDOR",
+      "summary": "No public documentation confirming or ruling out zero-data-retention (ZDR) for AI inputs/outputs was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C14",
+      "number": 14,
+      "group": "AI & Agentic Controls",
+      "name": "Tool/connector read-vs-write permissions",
+      "ai_only": true,
+      "status": "ASK_VENDOR",
+      "summary": "No public documentation detailing read-vs-write permission scoping for tools, connectors, or API tokens was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C15",
+      "number": 15,
+      "group": "AI & Agentic Controls",
+      "name": "Untrusted-data & prompt-injection boundaries",
+      "ai_only": true,
+      "status": "ASK_VENDOR",
+      "summary": "No public technical documentation on prompt-injection mitigations or untrusted-data isolation boundaries was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C16",
+      "number": 16,
+      "group": "AI & Agentic Controls",
+      "name": "Human-in-the-loop approval gates",
+      "ai_only": true,
+      "status": "ASK_VENDOR",
+      "summary": "No public evidence of configurable human-in-the-loop approval gates before write or tool actions was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C17",
+      "number": 17,
+      "group": "AI & Agentic Controls",
+      "name": "Autonomous action audit logs",
+      "ai_only": true,
+      "status": "GREEN",
+      "summary": "Public security docs confirm exportable or SIEM-integrated audit logging for user/API actions.",
+      "evidence_snippet": "We protect your data with tools such as Slack Enterprise Key Management (Slack EKM), audit logs and native data loss prevention (DLP) as well as support for third-party DLP providers.",
+      "source_urls": [
+        "https://slack.com/intl/en-gb/trust/security"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C18",
+      "number": 18,
+      "group": "AI & Agentic Controls",
+      "name": "Third-party LLM / subprocessor chaining",
+      "ai_only": true,
+      "status": "ASK_VENDOR",
+      "summary": "No public disclosure clarifying third-party LLM providers or AI subprocessor chaining was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    }
+  ],
+  "follow_up_questions": [
+    {
+      "check_id": "C04",
+      "check_name": "Incident / breach notification SLA",
+      "status": "ASK_VENDOR",
+      "priority_score": 70,
+      "question": "What is Slack's binding contractual SLA (in hours) for notifying customers of a confirmed security incident or personal data breach affecting customer data?"
+    },
+    {
+      "check_id": "C13",
+      "check_name": "Zero-data-retention (ZDR) availability",
+      "status": "ASK_VENDOR",
+      "priority_score": 70,
+      "question": "Is Zero-Data-Retention (ZDR) available for Slack on our target tier for Internal team messaging and AI thread summarisation, which endpoints or features are excluded (e.g. abuse-monitoring logs), and what contractual addendum is required?"
+    },
+    {
+      "check_id": "C18",
+      "check_name": "Third-party LLM / subprocessor chaining",
+      "status": "ASK_VENDOR",
+      "priority_score": 69,
+      "question": "Which third-party LLM or AI model providers receive customer data when using Slack for Internal team messaging and AI thread summarisation, can model routing be pinned, and do downstream providers enforce ZDR and non-training terms?"
+    },
+    {
+      "check_id": "C15",
+      "check_name": "Untrusted-data & prompt-injection boundaries",
+      "status": "ASK_VENDOR",
+      "priority_score": 67,
+      "question": "What architectural controls does Slack enforce to prevent indirect prompt injection and isolate untrusted external content from privileged actions in Internal team messaging and AI thread summarisation?"
+    },
+    {
+      "check_id": "C14",
+      "check_name": "Tool/connector read-vs-write permissions",
+      "status": "ASK_VENDOR",
+      "priority_score": 66,
+      "question": "Can Slack's connectors, integrations, and API tokens be restricted to least-privilege read-only scopes, and how are write permissions isolated for Internal team messaging and AI thread summarisation?"
+    }
+  ],
+  "documents": [
+    {
+      "requested_url": "https://slack.com/terms-of-service/data-processing",
+      "final_url": "https://slack.com/intl/en-gb/terms-of-service/data-processing",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Data processing addendum | Legal | Slack",
+      "char_count": 6075,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Slack’s terms and policies, including privacy, terms of service, API terms, security and more. Skip to main content Product COLLABORATE ChannelsChat and work together Slack ConnectWork with external partners Meetings & videoVideo chat with your team CanvasCreate, edit and share docs ListsManage projects in Slack WORK WITH AI SlackbotMeet your new AI teammate Slack CodeNewBuild with people and agents Native AISave tim..."
+    },
+    {
+      "requested_url": "https://slack.com/trust/security",
+      "final_url": "https://slack.com/intl/en-gb/trust/security",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Slack Security: Enterprise-grade Encryption | Slack",
+      "char_count": 11572,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Protect your organisation’s data privacy with Slack’s enterprise security features. Get enterprise-level data protection, secure solutions and compliance. Skip to main content Product COLLABORATE ChannelsChat and work together Slack ConnectWork with external partners Meetings & videoVideo chat with your team CanvasCreate, edit and share docs ListsManage projects in Slack WORK WITH AI SlackbotMeet your new AI teammate..."
+    },
+    {
+      "requested_url": "https://slack.com/trust/data-management/privacy-principles",
+      "final_url": "https://slack.com/intl/en-gb/trust/data-management/privacy-principles",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Privacy principles: search, learning and artificial intelligence | Legal | Slack",
+      "char_count": 12643,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Slack’s terms and policies, including privacy, terms of service, API terms, security and more. Skip to main content Product COLLABORATE ChannelsChat and work together Slack ConnectWork with external partners Meetings & videoVideo chat with your team CanvasCreate, edit and share docs ListsManage projects in Slack WORK WITH AI SlackbotMeet your new AI teammate Slack CodeNewBuild with people and agents Native AISave tim..."
+    },
+    {
+      "requested_url": "https://slack.com",
+      "final_url": "https://slack.com/intl/en-gb/",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Slack | AI work platform and productivity tools",
+      "char_count": 12598,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Boost productivity and save time with Slack‌ – ‌the AI work platform for managing projects, automating workflows and connecting teams securely. Start working smarter today. Skip to main content Product COLLABORATE ChannelsChat and work together Slack ConnectWork with external partners Meetings & videoVideo chat with your team CanvasCreate, edit and share docs ListsManage projects in Slack WORK WITH AI SlackbotMeet yo..."
+    },
+    {
+      "requested_url": "https://slack.com/trust/compliance",
+      "final_url": "https://slack.com/intl/en-gb/trust/compliance",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Certifications & ISO",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Resources for compliance | Slack",
+      "char_count": 11462,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Slack is dedicated to compliance with global privacy and security laws and regulations, and we'll help you to find the information that you need. Skip to main content Product COLLABORATE ChannelsChat and work together Slack ConnectWork with external partners Meetings & videoVideo chat with your team CanvasCreate, edit and share docs ListsManage projects in Slack WORK WITH AI SlackbotMeet your new AI teammate Slack Co..."
+    },
+    {
+      "requested_url": "https://slack.com/.well-known/security.txt",
+      "final_url": "https://slack.com/.well-known/security.txt",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Vulnerability & Advisories",
+      "content_type": "text/plain;charset=utf-8",
+      "title": "security.txt",
+      "char_count": 212,
+      "note": "Plain-text public disclosure fetched.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "# Please report bugs that do not represent a security risk at https://slack.com/help Contact: https://hackerone.com/slack/ Acknowledgements: https://hackerone.com/slack/thanks Policy: https://hackerone.com/slack/"
+    },
+    {
+      "requested_url": "https://slack-status.com/",
+      "final_url": "https://slack-status.com/",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Resilience & Status",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Slack System Status",
+      "char_count": 1524,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Slack System Status Status Dashboard History Contact Slack is up and running Having trouble? Troubleshoot connection issues or reach us at the Help Center SUBSCRIBE TO UPDATES You will receive email notifications whenever Slack creates or updates an incident. Email address: SUBSCRIBE VIA EMAIL This site is protected by reCAPTCHA and the Google Privacy Policy and Terms of Service apply. Current Status by Feature No Is..."
+    },
+    {
+      "requested_url": "https://slack.com/intl/en-gb/trust/compliance/gdpr",
+      "final_url": "https://slack.com/intl/en-gb/trust/compliance/gdpr",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Certifications & ISO",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Slack’s GDPR commitment | Legal | Slack",
+      "char_count": 10761,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Slack’s terms and policies, including privacy, terms of service, API terms, security and more. Skip to main content Product COLLABORATE ChannelsChat and work together Slack ConnectWork with external partners Meetings & videoVideo chat with your team CanvasCreate, edit and share docs ListsManage projects in Slack WORK WITH AI SlackbotMeet your new AI teammate Slack CodeNewBuild with people and agents Native AISave tim..."
+    },
+    {
+      "requested_url": "https://slack.com/intl/en-gb/trust/privacy/privacy-policy",
+      "final_url": "https://slack.com/intl/en-gb/trust/privacy/privacy-policy",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Privacy policy | Legal | Slack",
+      "char_count": 44750,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "We care about your privacy. Our privacy policy will help you understand what information is collected, how it’s used and what choices you have. Skip to main content Product COLLABORATE ChannelsChat and work together Slack ConnectWork with external partners Meetings & videoVideo chat with your team CanvasCreate, edit and share docs ListsManage projects in Slack WORK WITH AI SlackbotMeet your new AI teammate Slack Code..."
+    },
+    {
+      "requested_url": "https://slack.com/trust/privacy-request",
+      "final_url": "https://slack.com/intl/en-gb/trust/privacy-request",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Contact us | Slack",
+      "char_count": 5956,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Ask questions, request security documentation and ask for assistance with exercising your privacy rights. Skip to main content Product COLLABORATE ChannelsChat and work together Slack ConnectWork with external partners Meetings & videoVideo chat with your team CanvasCreate, edit and share docs ListsManage projects in Slack WORK WITH AI SlackbotMeet your new AI teammate Slack CodeNewBuild with people and agents Native..."
+    },
+    {
+      "requested_url": "https://slack.com/intl/en-gb/get-started?terms=data-processing&entry_point=page_legal_subpage",
+      "final_url": "https://slack.com/intl/en-gb/get-started?terms=data-processing&entry_point=page_legal_subpage",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Log in | Slack",
+      "char_count": 901,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Log in to Slack, or try for free with your teammates. All it takes is an email address to get started. This browser is no longer supported We know it’s a hassle to change browsers, but we want your experience of Slack to be fast, secure and the best it can possibly be. To continue, please switch to a supported browser or, for the finest Slack experience, download the desktop app If you happen to know the URL for your..."
+    },
+    {
+      "requested_url": "https://slack.com/intl/en-gb/trust/privacy/privacy-faq",
+      "final_url": "https://slack.com/intl/en-gb/trust/privacy/privacy-faq",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Privacy FAQs | Legal | Slack",
+      "char_count": 12042,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Slack’s terms and policies, including privacy, terms of service, API terms, security and more. Skip to main content Product COLLABORATE ChannelsChat and work together Slack ConnectWork with external partners Meetings & videoVideo chat with your team CanvasCreate, edit and share docs ListsManage projects in Slack WORK WITH AI SlackbotMeet your new AI teammate Slack CodeNewBuild with people and agents Native AISave tim..."
+    },
+    {
+      "requested_url": "https://www.salesforce.com/company/legal/trust-and-compliance-documentation/",
+      "final_url": "https://www.salesforce.com/company/legal/trust-and-compliance-documentation/?bc=HL",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Certifications & ISO",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Salesforce Trust and Compliance Documentation | Salesforce",
+      "char_count": 12071,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Explore all Salesforce trust and compliance documentation and information, including security, architecture, subprocessors, and third-party terms. Skip to content Trust and Compliance Documentation Understand how Salesforce protects customer data and complies with global standards. Find detailed information on how we prioritize security, privacy, and regulatory adherence. What's included in the Trust and Compliance D..."
+    },
+    {
+      "requested_url": "https://slack.com/intl/en-gb/trust/compliance/ccpa-faq",
+      "final_url": "https://slack.com/intl/en-gb/trust/compliance/ccpa-faq",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Certifications & ISO",
+      "content_type": "text/html; charset=utf-8",
+      "title": "California Consumer Privacy Act (CCPA) FAQ | Legal | Slack",
+      "char_count": 12915,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Slack’s terms and policies, including privacy, terms of service, API terms, security and more. Skip to main content Product COLLABORATE ChannelsChat and work together Slack ConnectWork with external partners Meetings & videoVideo chat with your team CanvasCreate, edit and share docs ListsManage projects in Slack WORK WITH AI SlackbotMeet your new AI teammate Slack CodeNewBuild with people and agents Native AISave tim..."
+    },
+    {
+      "requested_url": "https://www.salesforce.com/content/dam/web/en_us/www/documents/legal/misc/slack-security-privacy-and-architecture.pdf",
+      "final_url": "https://www.salesforce.com/en-us/wp-content/uploads/sites/4/documents/legal/misc/slack-security-privacy-and-architecture.pdf?bc=HL",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "application/pdf",
+      "title": "slack-security-privacy-and-architecture.pdf",
+      "char_count": 89,
+      "note": "Public PDF fetched (94,516 bytes).",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": true,
+      "pdf_metadata": {
+        "valid_pdf_header": true,
+        "pdf_version": "1.6",
+        "size_bytes": 94516,
+        "estimated_pages": 7
+      },
+      "preview": "Public PDF document: slack-security-privacy-and-architecture.pdf (94,516 bytes, PDF 1.6)."
+    },
+    {
+      "requested_url": "https://slack.com/intl/en-gb/trust",
+      "final_url": "https://slack.com/intl/en-gb/trust",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "The Slack Trust Centre | Slack",
+      "char_count": 7678,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "We’re committed to your data privacy and security. Find all the information that you need in our Trust Centre. Skip to main content Product COLLABORATE ChannelsChat and work together Slack ConnectWork with external partners Meetings & videoVideo chat with your team CanvasCreate, edit and share docs ListsManage projects in Slack WORK WITH AI SlackbotMeet your new AI teammate Slack CodeNewBuild with people and agents N..."
+    },
+    {
+      "requested_url": "https://www.salesforce.com/en-us/wp-content/uploads/sites/4/documents/legal/misc/trust-and-compliance-change-log.pdf",
+      "final_url": "https://www.salesforce.com/en-us/wp-content/uploads/sites/4/documents/legal/misc/trust-and-compliance-change-log.pdf?bc=HL",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Certifications & ISO",
+      "content_type": "application/pdf",
+      "title": "trust-and-compliance-change-log.pdf",
+      "char_count": 84,
+      "note": "Public PDF fetched (1,254,191 bytes).",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": true,
+      "pdf_metadata": {
+        "valid_pdf_header": true,
+        "pdf_version": "1.7",
+        "size_bytes": 1254191,
+        "estimated_pages": 165
+      },
+      "preview": "Public PDF document: trust-and-compliance-change-log.pdf (1,254,191 bytes, PDF 1.7)."
+    },
+    {
+      "requested_url": "https://www.salesforce.com/content/dam/web/en_us/www/documents/legal/Privacy/data-privacy-framework-certification.pdf",
+      "final_url": "https://www.salesforce.com/en-us/wp-content/uploads/sites/4/documents/legal/Privacy/data-privacy-framework-certification.pdf?bc=HL",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Certifications & ISO",
+      "content_type": "application/pdf",
+      "title": "data-privacy-framework-certification.pdf",
+      "char_count": 86,
+      "note": "Public PDF fetched (80,546 bytes).",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": true,
+      "pdf_metadata": {
+        "valid_pdf_header": true,
+        "pdf_version": "1.4",
+        "size_bytes": 80546,
+        "producer": "Skia/PDF m158 Google Docs Renderer",
+        "estimated_pages": 2
+      },
+      "preview": "Public PDF document: data-privacy-framework-certification.pdf (80,546 bytes, PDF 1.4)."
+    },
+    {
+      "requested_url": "https://www.salesforce.com/content/dam/web/en_us/www/documents/legal/misc/salesforce-security-privacy-and-architecture.pdf",
+      "final_url": "https://www.salesforce.com/en-us/wp-content/uploads/sites/4/documents/legal/misc/salesforce-security-privacy-and-architecture.pdf?bc=HL",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "application/pdf",
+      "title": "WC_salesforce-security-privacy-and-architecture - Google Docs",
+      "char_count": 169,
+      "note": "Public PDF fetched (183,703 bytes).",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": true,
+      "pdf_metadata": {
+        "valid_pdf_header": true,
+        "pdf_version": "1.4",
+        "size_bytes": 183703,
+        "title": "WC_salesforce-security-privacy-and-architecture - Google Docs",
+        "producer": "Skia/PDF m159",
+        "estimated_pages": 15
+      },
+      "preview": "Public PDF document: salesforce-security-privacy-and-architecture.pdf (183,703 bytes, PDF 1.4). PDF Title: WC_salesforce-security-privacy-and-architecture - Google Docs."
+    },
+    {
+      "requested_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=slack&resultsPerPage=15",
+      "final_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=slack&resultsPerPage=15",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Vulnerability & Advisories",
+      "content_type": "application/json",
+      "title": "NVD CVE API v2.0 (slack)",
+      "char_count": 129,
+      "note": "Live NVD lookup complete: 0 product-matched CVE(s) out of 149 keyword hits.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {
+        "matched_cves": [],
+        "total_raw_hits": 149
+      },
+      "preview": "Live NVD CVE API v2.0 lookup for 'slack' (domain: slack.com): 149 raw keyword hits returned; 0 product-matched CVE(s) identified."
+    }
+  ]
+}

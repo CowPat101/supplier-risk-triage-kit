@@ -1,0 +1,189 @@
+"""Core data models for the AI & SaaS Supplier Risk Triage Kit."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field, asdict
+from typing import Any
+
+
+VALID_STATUSES = ("GREEN", "AMBER", "RED", "ASK_VENDOR", "N/A")
+
+DOCUMENT_CATEGORIES = (
+    "Certifications & ISO",
+    "Trust & Security",
+    "Privacy & DPA",
+    "Subprocessors",
+    "Resilience & Status",
+    "Vulnerability & Advisories",
+    "AI Governance",
+)
+
+
+@dataclass
+class TriageRequest:
+    vendor_name: str
+    vendor_url: str
+    use_case: str = "General business evaluation"
+    sensitive_data: bool = False
+    autonomous_writes: bool = False
+    ai_applicable: bool = True
+    extra_urls: list[str] = field(default_factory=list)
+    nvd_query: str | None = None
+    nvd_product_tokens: list[str] = field(default_factory=list)
+
+
+@dataclass
+class FetchedDocument:
+    requested_url: str
+    final_url: str
+    http_status: int | None
+    outcome: str  # ok | blocked | js_shell | http_error | timeout | error
+    category: str
+    content_type: str = ""
+    title: str = ""
+    extracted_text: str = ""
+    char_count: int = 0
+    note: str = ""
+    fetched_at_london: str = ""
+    is_pdf: bool = False
+    pdf_metadata: dict[str, Any] = field(default_factory=dict)
+    raw_bytes: bytes | None = field(default=None, repr=False)
+    discovered_links: list[tuple[str, str]] = field(default_factory=list, repr=False)
+
+    @property
+    def usable_for_evidence(self) -> bool:
+        return (
+            self.outcome == "ok"
+            and self.http_status == 200
+            and (bool(self.extracted_text.strip()) or self.is_pdf)
+        )
+
+    def to_public_dict(self, include_preview: bool = True) -> dict[str, Any]:
+        preview = ""
+        if include_preview and self.extracted_text:
+            clean = " ".join(self.extracted_text.split())
+            preview = clean[:420] + ("..." if len(clean) > 420 else "")
+        return {
+            "requested_url": self.requested_url,
+            "final_url": self.final_url,
+            "http_status": self.http_status,
+            "outcome": self.outcome,
+            "category": self.category,
+            "content_type": self.content_type,
+            "title": self.title,
+            "char_count": self.char_count,
+            "note": self.note,
+            "fetched_at_london": self.fetched_at_london,
+            "is_pdf": self.is_pdf,
+            "pdf_metadata": self.pdf_metadata,
+            "preview": preview,
+        }
+
+
+@dataclass
+class TierDecision:
+    tier_id: str
+    level: int
+    label: str
+    summary: str
+    review_action: str
+    rationale: str
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass
+class CheckFinding:
+    check_id: str
+    number: int
+    group: str
+    name: str
+    ai_only: bool
+    status: str  # GREEN | AMBER | RED | ASK_VENDOR | N/A
+    summary: str
+    evidence_snippet: str = ""
+    source_urls: list[str] = field(default_factory=list)
+    detected_items: list[str] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass
+class FollowUpQuestion:
+    check_id: str
+    check_name: str
+    status: str
+    priority_score: int
+    question: str
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass
+class TriageResult:
+    vendor_name: str
+    vendor_slug: str
+    vendor_url: str
+    use_case: str
+    sensitive_data: bool
+    autonomous_writes: bool
+    ai_applicable: bool
+    generated_at_london: str
+    rubric_version: str
+    tier: TierDecision
+    findings: list[CheckFinding]
+    follow_up_questions: list[FollowUpQuestion]
+    documents: list[FetchedDocument]
+
+    def status_counts(self) -> dict[str, int]:
+        counts = {s: 0 for s in VALID_STATUSES}
+        for f in self.findings:
+            counts[f.status] = counts.get(f.status, 0) + 1
+        return counts
+
+    def fetch_counts(self) -> dict[str, int]:
+        counts = {
+            "total": len(self.documents),
+            "ok": 0,
+            "blocked": 0,
+            "js_shell": 0,
+            "http_error": 0,
+            "other_error": 0,
+            "pdf": 0,
+        }
+        for d in self.documents:
+            if d.outcome == "ok":
+                counts["ok"] += 1
+                if d.is_pdf:
+                    counts["pdf"] += 1
+            elif d.outcome == "blocked":
+                counts["blocked"] += 1
+            elif d.outcome == "js_shell":
+                counts["js_shell"] += 1
+            elif d.outcome == "http_error":
+                counts["http_error"] += 1
+            else:
+                counts["other_error"] += 1
+        return counts
+
+    def to_dict(self, include_preview: bool = True) -> dict[str, Any]:
+        return {
+            "vendor_name": self.vendor_name,
+            "vendor_slug": self.vendor_slug,
+            "vendor_url": self.vendor_url,
+            "use_case": self.use_case,
+            "sensitive_data": self.sensitive_data,
+            "autonomous_writes": self.autonomous_writes,
+            "ai_applicable": self.ai_applicable,
+            "generated_at_london": self.generated_at_london,
+            "rubric_version": self.rubric_version,
+            "tier": self.tier.to_dict(),
+            "status_counts": self.status_counts(),
+            "fetch_counts": self.fetch_counts(),
+            "findings": [f.to_dict() for f in self.findings],
+            "follow_up_questions": [q.to_dict() for q in self.follow_up_questions],
+            "documents": [d.to_public_dict(include_preview=include_preview) for d in self.documents],
+        }

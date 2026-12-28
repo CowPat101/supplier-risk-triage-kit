@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supplier Risk Triage Brief — Notion</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --border: #e2e8f0;
+    --accent: #1d4ed8;
+    --green-bg: #dcfce7; --green-ink: #166534;
+    --amber-bg: #fef3c7; --amber-ink: #92400e;
+    --red-bg: #fee2e2; --red-ink: #991b1b;
+    --ask-bg: #e0e7ff; --ask-ink: #3730a3;
+    --na-bg: #f1f5f9; --na-ink: #475569;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px 16px; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    line-height: 1.45; font-size: 14px;
+  }
+  .page {
+    max-width: 1120px; margin: 0 auto; background: var(--card);
+    border: 1px solid var(--border); border-radius: 12px; padding: 28px 32px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  }
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start;
+    gap: 16px; border-bottom: 2px solid var(--border); padding-bottom: 16px; margin-bottom: 18px;
+  }
+  h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: -0.01em; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .meta a { color: var(--accent); text-decoration: none; }
+  .meta a:hover { text-decoration: underline; }
+  .tier-pill {
+    padding: 8px 14px; border-radius: 8px; font-weight: 700; font-size: 14px; white-space: nowrap;
+  }
+  .tier-1 { background: var(--red-bg); color: var(--red-ink); border: 1px solid #fecaca; }
+  .tier-2 { background: var(--amber-bg); color: var(--amber-ink); border: 1px solid #fde68a; }
+  .tier-3 { background: var(--green-bg); color: var(--green-ink); border: 1px solid #bbf7d0; }
+  .callout {
+    background: #f8fafc; border-left: 4px solid var(--accent); padding: 12px 14px;
+    border-radius: 6px; margin-bottom: 18px; font-size: 13px;
+  }
+  .summary-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px; margin-bottom: 20px;
+  }
+  .stat-card {
+    border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; text-align: center;
+  }
+  .stat-val { font-size: 22px; font-weight: 700; line-height: 1.2; }
+  .stat-lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+  h2 { font-size: 16px; margin: 22px 0 10px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  .group-heading { font-size: 14px; margin: 16px 0 8px; color: #1e293b; }
+  .table-wrap { overflow-x: auto; margin-bottom: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #f1f5f9; font-weight: 600; font-size: 12px; color: #334155; }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; white-space: nowrap;
+  }
+  .badge-green { background: var(--green-bg); color: var(--green-ink); }
+  .badge-amber { background: var(--amber-bg); color: var(--amber-ink); }
+  .badge-red { background: var(--red-bg); color: var(--red-ink); }
+  .badge-ask { background: var(--ask-bg); color: var(--ask-ink); }
+  .badge-na { background: var(--na-bg); color: var(--na-ink); }
+  .snippet {
+    margin-top: 5px; font-size: 12px; color: var(--muted); font-style: italic;
+    background: #f8fafc; padding: 5px 8px; border-radius: 4px; border-left: 2px solid #cbd5e1;
+  }
+  .src-link {
+    display: inline-block; color: var(--accent); text-decoration: none;
+    font-size: 12px; margin-right: 8px; word-break: break-all;
+  }
+  .src-link:hover { text-decoration: underline; }
+  .muted { color: var(--muted); }
+  .questions { padding-left: 20px; margin: 8px 0 18px; }
+  .questions li { margin-bottom: 8px; }
+  footer {
+    margin-top: 22px; padding-top: 12px; border-top: 1px solid var(--border);
+    color: var(--muted); font-size: 12px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+  @media print {
+    body { background: #fff; padding: 0; font-size: 11px; }
+    .page { box-shadow: none; border: none; padding: 0; max-width: 100%; }
+    a { color: #1d4ed8; }
+    .group-heading { page-break-after: avoid; }
+    tr { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div>
+      <h1>Supplier Risk Triage Brief — Notion</h1>
+      <div class="meta">
+        Primary URL: <a href="https://www.notion.com" target="_blank" rel="noopener noreferrer">https://www.notion.com</a>
+        &nbsp;·&nbsp; Use case: <strong>Internal knowledge base and AI-assisted document summarisation</strong>
+        &nbsp;·&nbsp; Assessed: 2026-12-28 18:49 GMT
+      </div>
+      <div class="meta" style="margin-top:4px;">
+        Sensitive data: <strong>Yes</strong> ·
+        Autonomous writes: <strong>No</strong> ·
+        AI/Agentic scope: <strong>Applicable</strong>
+      </div>
+    </div>
+    <div class="tier-pill tier-2">Tier 2 (Targeted Review)</div>
+  </header>
+
+  <div class="callout">
+    <strong>Tiering rationale:</strong> Assigned Tier 2 (Targeted Review) because the supplier touches internal or sensitive data without autonomous write actions.<br>
+    <strong>Recommended action:</strong> Conduct a focused targeted review and resolve the 3–5 prioritised gap questions with the vendor prior to onboarding.
+  </div>
+
+  <div class="summary-grid">
+    <div class="stat-card"><div class="stat-val" style="color:var(--green-ink)">14</div><div class="stat-lbl">Green</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--amber-ink)">2</div><div class="stat-lbl">Amber</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--red-ink)">0</div><div class="stat-lbl">Red</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--ask-ink)">2</div><div class="stat-lbl">Ask Vendor</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--na-ink)">0</div><div class="stat-lbl">N/A</div></div>
+    <div class="stat-card"><div class="stat-val">15/17</div><div class="stat-lbl">Pages OK (0 blk · 1 JS)</div></div>
+  </div>
+
+  <h2>Assessment Breakdown (18 Checks)</h2>
+  <h3 class="group-heading">Core TPRM &amp; Governance</h3><div class="table-wrap"><table><thead><tr><th style="width:6%">ID</th><th style="width:20%">Check</th><th style="width:11%">Status</th><th style="width:41%">Evidence Summary &amp; Snippet</th><th style="width:22%">Exact Public Source(s)</th></tr></thead><tbody><tr><td class="col-id"><code>C01</code></td><td class="col-name"><strong>ISO certifications &amp; external attestations</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public pages confirm SOC 2 Type II, ISO/IEC 27001, ISO/IEC 27701, Penetration Testing.</div><div class="snippet">“Independently certified: Notion AI is in scope for our SOC 2 Type 2 report and ISO 27001 certification and we require equivalent standards from our third-party providers.”</div></td><td class="col-src"><a class="src-link" href="https://www.notion.com/help/notion-ai-security-practices" target="_blank" rel="noopener noreferrer">notion.com/help/notion-ai-security-practices</a><a class="src-link" href="https://trust.notion.com/" target="_blank" rel="noopener noreferrer">trust.notion.com</a><a class="src-link" href="https://trust.notion.com/security-advisories" target="_blank" rel="noopener noreferrer">trust.notion.com/security-advisories</a></td></tr><tr><td class="col-id"><code>C02</code></td><td class="col-name"><strong>Data residency &amp; cross-border transfers</strong></td><td class="col-status"><span class="badge badge-amber">AMBER</span></td><td class="col-ev"><div>Public pages confirm hosting/data residency, but lawful transfer safeguards were not fully detailed.</div><div class="snippet">“Data residency for Notion”</div></td><td class="col-src"><a class="src-link" href="https://www.notion.com/security" target="_blank" rel="noopener noreferrer">notion.com/security</a><a class="src-link" href="https://trust.notion.com/" target="_blank" rel="noopener noreferrer">trust.notion.com</a><a class="src-link" href="https://www.notion.com/help/category/security-and-privacy" target="_blank" rel="noopener noreferrer">notion.com/help/category/security-and-privacy</a></td></tr><tr><td class="col-id"><code>C03</code></td><td class="col-name"><strong>DPA / GDPR / UK GDPR terms</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public legal pages confirm DPA, GDPR terms.</div><div class="snippet">“For more detailed information about the technical and organizational measures Notion maintains to protect customer data, review our Security Exhibit and the Technical and Organisational Security Measures in our Data Processing…”</div></td><td class="col-src"><a class="src-link" href="https://www.notion.com/security" target="_blank" rel="noopener noreferrer">notion.com/security</a><a class="src-link" href="https://www.notion.com/help/notion-ai-security-practices" target="_blank" rel="noopener noreferrer">notion.com/help/notion-ai-security-practices</a><a class="src-link" href="https://trust.notion.com/" target="_blank" rel="noopener noreferrer">trust.notion.com</a></td></tr><tr><td class="col-id"><code>C04</code></td><td class="col-name"><strong>Incident / breach notification SLA</strong></td><td class="col-status"><span class="badge badge-ask">Ask Vendor</span></td><td class="col-ev"><div>No explicit public security incident or personal data breach notification SLA was found in the fetched pages.</div></td><td class="col-src"><span class="muted">—</span></td></tr></tbody></table></div><h3 class="group-heading">Security &amp; Resilience</h3><div class="table-wrap"><table><thead><tr><th style="width:6%">ID</th><th style="width:20%">Check</th><th style="width:11%">Status</th><th style="width:41%">Evidence Summary &amp; Snippet</th><th style="width:22%">Exact Public Source(s)</th></tr></thead><tbody><tr><td class="col-id"><code>C05</code></td><td class="col-name"><strong>SSO / MFA &amp; RBAC</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public security pages confirm SSO (SAML/OIDC), MFA/2FA, RBAC/SCIM.</div><div class="snippet">“Sign in with SSO, add MFA, and enforce role‑based and least‑privilege permissions.”</div></td><td class="col-src"><a class="src-link" href="https://www.notion.com/security" target="_blank" rel="noopener noreferrer">notion.com/security</a><a class="src-link" href="https://trust.notion.com/notion-security-trust" target="_blank" rel="noopener noreferrer">trust.notion.com/notion-security-trust</a><a class="src-link" href="https://trust.notion.com/product-security-features" target="_blank" rel="noopener noreferrer">trust.notion.com/product-security-features</a></td></tr><tr><td class="col-id"><code>C06</code></td><td class="col-name"><strong>Encryption in transit / at rest</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public security pages confirm encryption both in transit and at rest.</div><div class="snippet">“Encryption in transit and at rest.”</div></td><td class="col-src"><a class="src-link" href="https://trust.notion.com/notion-security-trust" target="_blank" rel="noopener noreferrer">trust.notion.com/notion-security-trust</a><a class="src-link" href="https://www.notion.com/security" target="_blank" rel="noopener noreferrer">notion.com/security</a><a class="src-link" href="https://www.notion.com/help/notion-ai-security-practices" target="_blank" rel="noopener noreferrer">notion.com/help/notion-ai-security-practices</a></td></tr><tr><td class="col-id"><code>C07</code></td><td class="col-name"><strong>Business continuity (BCP/DR) &amp; uptime SLA</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public pages confirm BCP/DR, Uptime SLA, Public Status Page.</div><div class="snippet">“Notion’s infrastructure is built on highly available cloud services with multi-region failover capabilities to minimize downtime and provide seamless service continuity in case of localized failures.”</div></td><td class="col-src"><a class="src-link" href="https://www.notion.com/security" target="_blank" rel="noopener noreferrer">notion.com/security</a><a class="src-link" href="https://trust.notion.com/notion-security-trust" target="_blank" rel="noopener noreferrer">trust.notion.com/notion-security-trust</a><a class="src-link" href="https://trust.notion.com/" target="_blank" rel="noopener noreferrer">trust.notion.com</a></td></tr><tr><td class="col-id"><code>C08</code></td><td class="col-name"><strong>Vulnerability disclosure, security.txt &amp; bug bounty</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public disclosure channel verified (VDP / Bug Bounty).</div><div class="snippet">“Notion also maintains a bug bounty program.”</div></td><td class="col-src"><a class="src-link" href="https://www.notion.com/security" target="_blank" rel="noopener noreferrer">notion.com/security</a><a class="src-link" href="https://trust.notion.com/" target="_blank" rel="noopener noreferrer">trust.notion.com</a><a class="src-link" href="https://trust.notion.com/security-advisories" target="_blank" rel="noopener noreferrer">trust.notion.com/security-advisories</a></td></tr><tr><td class="col-id"><code>C09</code></td><td class="col-name"><strong>Public breach / CVE track record</strong></td><td class="col-status"><span class="badge badge-amber">AMBER</span></td><td class="col-ev"><div>Live NVD lookup matched 1 product CVE(s) (CVE-2024-23743); verify remediation and affected versions.</div><div class="snippet">“CVE-2024-23743 [LOW (CVSS 3.3), 2024-01-28]: Notion through 3.1.0 on macOS might allow code execution because of RunAsNode and enableNodeClilnspectArguments. NOTE: the vendor states &quot;the attacker must launch the Notion Desktop…”</div></td><td class="col-src"><a class="src-link" href="https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=notion&amp;resultsPerPage=15" target="_blank" rel="noopener noreferrer">services.nvd.nist.gov/rest/json/cves/2.0</a><a class="src-link" href="https://www.notion-status.com/" target="_blank" rel="noopener noreferrer">notion-status.com</a><a class="src-link" href="https://www.notion.com/security/advisories" target="_blank" rel="noopener noreferrer">notion.com/security/advisories</a></td></tr></tbody></table></div><h3 class="group-heading">Privacy &amp; Supply Chain</h3><div class="table-wrap"><table><thead><tr><th style="width:6%">ID</th><th style="width:20%">Check</th><th style="width:11%">Status</th><th style="width:41%">Evidence Summary &amp; Snippet</th><th style="width:22%">Exact Public Source(s)</th></tr></thead><tbody><tr><td class="col-id"><code>C10</code></td><td class="col-name"><strong>Data retention &amp; deletion</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public policies document customer data retention and deletion timelines.</div><div class="snippet">“Free, Plus, and Business: AI provider retains your data for 30 days or fewer, then deletes it.”</div></td><td class="col-src"><a class="src-link" href="https://www.notion.com/help/notion-ai-security-practices" target="_blank" rel="noopener noreferrer">notion.com/help/notion-ai-security-practices</a><a class="src-link" href="https://www.notion.com/help/notion-ai-security-practices?_ck=3217d825eed0c6bf7a330a82f0fc3f3ba1f333cf0f8b2bc6a6ec42a28fc51af3" target="_blank" rel="noopener noreferrer">notion.com/help/notion-ai-security-practices</a><a class="src-link" href="https://trust.notion.com/product-security-features" target="_blank" rel="noopener noreferrer">trust.notion.com/product-security-features</a></td></tr><tr><td class="col-id"><code>C11</code></td><td class="col-name"><strong>Subprocessor transparency &amp; change notice</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public subprocessor register and advance change-notification / objection process are documented.</div><div class="snippet">“How do I subscribe to new Subprocessor notifications?”</div></td><td class="col-src"><a class="src-link" href="https://trust.notion.com/subprocessors" target="_blank" rel="noopener noreferrer">trust.notion.com/subprocessors</a><a class="src-link" href="https://www.notion.com/security" target="_blank" rel="noopener noreferrer">notion.com/security</a><a class="src-link" href="https://www.notion.com/help/notion-ai-security-practices" target="_blank" rel="noopener noreferrer">notion.com/help/notion-ai-security-practices</a></td></tr></tbody></table></div><h3 class="group-heading">AI &amp; Agentic Controls</h3><div class="table-wrap"><table><thead><tr><th style="width:6%">ID</th><th style="width:20%">Check</th><th style="width:11%">Status</th><th style="width:41%">Evidence Summary &amp; Snippet</th><th style="width:22%">Exact Public Source(s)</th></tr></thead><tbody><tr><td class="col-id"><code>C12</code></td><td class="col-name"><strong>Model-training defaults / opt-out</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public pages explicitly state business/API/customer data is not used to train AI models by default.</div><div class="snippet">“Customer data is never used to train AI models by Notion or its subprocessors.”</div></td><td class="col-src"><a class="src-link" href="https://www.notion.com/security" target="_blank" rel="noopener noreferrer">notion.com/security</a><a class="src-link" href="https://www.notion.com/help/notion-ai-security-practices" target="_blank" rel="noopener noreferrer">notion.com/help/notion-ai-security-practices</a><a class="src-link" href="https://www.notion.com/help/notion-ai-security-practices?_ck=3217d825eed0c6bf7a330a82f0fc3f3ba1f333cf0f8b2bc6a6ec42a28fc51af3" target="_blank" rel="noopener noreferrer">notion.com/help/notion-ai-security-practices</a></td></tr><tr><td class="col-id"><code>C13</code></td><td class="col-name"><strong>Zero-data-retention (ZDR) availability</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public documentation confirms Zero-Data-Retention (ZDR) or non-persistence of AI prompts/inputs.</div><div class="snippet">“Enterprise customers - Varies by model: Most models we use offer zero data retention (ZDR), meaning they process your data only to generate a response and keep nothing afterward.”</div></td><td class="col-src"><a class="src-link" href="https://www.notion.com/help/notion-ai-security-practices" target="_blank" rel="noopener noreferrer">notion.com/help/notion-ai-security-practices</a><a class="src-link" href="https://trust.notion.com/notion-security-trust" target="_blank" rel="noopener noreferrer">trust.notion.com/notion-security-trust</a><a class="src-link" href="https://www.notion.com/help/notion-ai-security-practices?_ck=3217d825eed0c6bf7a330a82f0fc3f3ba1f333cf0f8b2bc6a6ec42a28fc51af3" target="_blank" rel="noopener noreferrer">notion.com/help/notion-ai-security-practices</a></td></tr><tr><td class="col-id"><code>C14</code></td><td class="col-name"><strong>Tool/connector read-vs-write permissions</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public docs confirm granular or read-vs-write permission scoping for tools, tokens, or connectors.</div><div class="snippet">“Least privilege access based on role, business need, and need-to-know coupled with time-bound access, reviewed frequently.”</div></td><td class="col-src"><a class="src-link" href="https://www.notion.com/security" target="_blank" rel="noopener noreferrer">notion.com/security</a></td></tr><tr><td class="col-id"><code>C15</code></td><td class="col-name"><strong>Untrusted-data &amp; prompt-injection boundaries</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public docs describe prompt-injection defences, instruction hierarchy, or sandboxed execution boundaries.</div><div class="snippet">“Features include prompt-injection guardrails, least-privilege permission enforcement, human-in-the-loop confirmation, hidden-command detection, and OWASP LLM Top 10-aligned adversarial testing.”</div></td><td class="col-src"><a class="src-link" href="https://www.notion.com/security" target="_blank" rel="noopener noreferrer">notion.com/security</a><a class="src-link" href="https://trust.notion.com/" target="_blank" rel="noopener noreferrer">trust.notion.com</a></td></tr><tr><td class="col-id"><code>C16</code></td><td class="col-name"><strong>Human-in-the-loop approval gates</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public docs confirm human-in-the-loop approval or user confirmation gates before executing actions.</div><div class="snippet">“Features include prompt-injection guardrails, least-privilege permission enforcement, human-in-the-loop confirmation, hidden-command detection, and OWASP LLM Top 10-aligned adversarial testing.”</div></td><td class="col-src"><a class="src-link" href="https://www.notion.com/security" target="_blank" rel="noopener noreferrer">notion.com/security</a></td></tr><tr><td class="col-id"><code>C17</code></td><td class="col-name"><strong>Autonomous action audit logs</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public security docs confirm exportable or SIEM-integrated audit logging for user/API actions.</div><div class="snippet">“Custom Agent activity can be exported to supported SIEM platforms through audit logs.”</div></td><td class="col-src"><a class="src-link" href="https://trust.notion.com/notion-security-trust" target="_blank" rel="noopener noreferrer">trust.notion.com/notion-security-trust</a><a class="src-link" href="https://trust.notion.com/product-security-features" target="_blank" rel="noopener noreferrer">trust.notion.com/product-security-features</a></td></tr><tr><td class="col-id"><code>C18</code></td><td class="col-name"><strong>Third-party LLM / subprocessor chaining</strong></td><td class="col-status"><span class="badge badge-ask">Ask Vendor</span></td><td class="col-ev"><div>No public disclosure clarifying third-party LLM providers or AI subprocessor chaining was found in the fetched pages.</div></td><td class="col-src"><span class="muted">—</span></td></tr></tbody></table></div>
+
+  <h2>Targeted Follow-Up Questions (Prioritised)</h2>
+  <ol class="questions">
+    <li><span class="badge badge-ask">Ask Vendor</span> <strong>C04 (Incident / breach notification SLA):</strong> What is Notion&#x27;s binding contractual SLA (in hours) for notifying customers of a confirmed security incident or personal data breach affecting customer data?</li><li><span class="badge badge-ask">Ask Vendor</span> <strong>C18 (Third-party LLM / subprocessor chaining):</strong> Which third-party LLM or AI model providers receive customer data when using Notion for Internal knowledge base and AI-assisted document summarisation, can model routing be pinned, and do downstream providers enforce ZDR and non-training terms?</li><li><span class="badge badge-amber">AMBER</span> <strong>C02 (Data residency &amp; cross-border transfers):</strong> Where will our organisation&#x27;s data be hosted and processed by Notion for Internal knowledge base and AI-assisted document summarisation, is UK/EU data residency available, and which lawful cross-border transfer mechanism applies?</li><li><span class="badge badge-amber">AMBER</span> <strong>C09 (Public breach / CVE track record):</strong> Has Notion experienced any material security incidents, data breaches, or critical CVEs affecting customer data in the past 24 months, and what root-cause remediation was completed?</li>
+  </ol>
+
+  <h2>Pulled Public Documentation &amp; Fetch Log</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Category</th>
+          <th>Outcome</th>
+          <th>HTTP</th>
+          <th>Chars / Size</th>
+          <th>Exact Public URL</th>
+          <th>Note</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Trust &amp; Security</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>3,556</td><td><a class="src-link" href="https://www.notion.com" target="_blank" rel="noopener noreferrer">notion.com</a></td><td>Fetched cleanly.</td></tr><tr><td>Certifications &amp; ISO</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>8,286</td><td><a class="src-link" href="https://www.notion.com/security" target="_blank" rel="noopener noreferrer">notion.com/security</a></td><td>Fetched cleanly.</td></tr><tr><td>AI Governance</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>9,629</td><td><a class="src-link" href="https://www.notion.com/help/notion-ai-security-practices" target="_blank" rel="noopener noreferrer">notion.com/help/notion-ai-security-practices</a></td><td>Fetched cleanly.</td></tr><tr><td>Vulnerability &amp; Advisories</td><td><span class="badge badge-na">http_error</span></td><td>404</td><td>0</td><td><a class="src-link" href="https://www.notion.com/.well-known/security.txt" target="_blank" rel="noopener noreferrer">notion.com/.well-known/security.txt</a></td><td>HTTP 404 (Not Found).</td></tr><tr><td>Trust &amp; Security</td><td><span class="badge badge-amber">js_shell</span></td><td>200</td><td>0</td><td><a class="src-link" href="https://notion.notion.site/Security-Exhibit-306efdeead0580b1b316ff746169a11f" target="_blank" rel="noopener noreferrer">notion.notion.site/Security-Exhibit-306efdeead0580b…</a></td><td>JS-rendered SPA shell (113 extracted chars, 39 scripts); requires headless browser.</td></tr><tr><td>Trust &amp; Security</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>5,723</td><td><a class="src-link" href="https://trust.notion.com/" target="_blank" rel="noopener noreferrer">trust.notion.com</a></td><td>Fetched cleanly.</td></tr><tr><td>Resilience &amp; Status</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>954</td><td><a class="src-link" href="https://www.notion-status.com/" target="_blank" rel="noopener noreferrer">notion-status.com</a></td><td>Fetched cleanly.</td></tr><tr><td>Vulnerability &amp; Advisories</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>1,765</td><td><a class="src-link" href="https://www.notion.com/security/advisories" target="_blank" rel="noopener noreferrer">notion.com/security/advisories</a></td><td>Fetched cleanly.</td></tr><tr><td>Vulnerability &amp; Advisories</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>2,917</td><td><a class="src-link" href="https://trust.notion.com/security-advisories" target="_blank" rel="noopener noreferrer">trust.notion.com/security-advisories</a></td><td>Fetched cleanly.</td></tr><tr><td>Privacy &amp; DPA</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>3,398</td><td><a class="src-link" href="https://trust.notion.com/terms-and-privacy" target="_blank" rel="noopener noreferrer">trust.notion.com/terms-and-privacy</a></td><td>Fetched cleanly.</td></tr><tr><td>Vulnerability &amp; Advisories</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>5,326</td><td><a class="src-link" href="https://trust.notion.com/bug-bounty" target="_blank" rel="noopener noreferrer">trust.notion.com/bug-bounty</a></td><td>Fetched cleanly.</td></tr><tr><td>Trust &amp; Security</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>11,097</td><td><a class="src-link" href="https://trust.notion.com/notion-security-trust" target="_blank" rel="noopener noreferrer">trust.notion.com/notion-security-trust</a></td><td>Fetched cleanly.</td></tr><tr><td>Privacy &amp; DPA</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>2,442</td><td><a class="src-link" href="https://www.notion.com/help/category/security-and-privacy" target="_blank" rel="noopener noreferrer">notion.com/help/category/security-and-privacy</a></td><td>Fetched cleanly.</td></tr><tr><td>AI Governance</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>9,629</td><td><a class="src-link" href="https://www.notion.com/help/notion-ai-security-practices?_ck=3217d825eed0c6bf7a330a82f0fc3f3ba1f333cf0f8b2bc6a6ec42a28fc51af3" target="_blank" rel="noopener noreferrer">notion.com/help/notion-ai-security-practices</a></td><td>Fetched cleanly.</td></tr><tr><td>Trust &amp; Security</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>6,424</td><td><a class="src-link" href="https://trust.notion.com/product-security-features" target="_blank" rel="noopener noreferrer">trust.notion.com/product-security-features</a></td><td>Fetched cleanly.</td></tr><tr><td>Subprocessors</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>6,578</td><td><a class="src-link" href="https://trust.notion.com/subprocessors" target="_blank" rel="noopener noreferrer">trust.notion.com/subprocessors</a></td><td>Fetched cleanly.</td></tr><tr><td>Vulnerability &amp; Advisories</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>396</td><td><a class="src-link" href="https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=notion&amp;resultsPerPage=15" target="_blank" rel="noopener noreferrer">services.nvd.nist.gov/rest/json/cves/2.0</a></td><td>Live NVD lookup complete: 1 product-matched CVE(s) out of 15 keyword hits.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <footer>
+    <span>100% public vendor evidence only · Zero confidential or fabricated data</span>
+    <span>Rubric v1.1.0 · 2026-12-28 18:49 GMT</span>
+  </footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,573 @@
+{
+  "vendor_name": "Linear",
+  "vendor_slug": "linear",
+  "vendor_url": "https://linear.app",
+  "use_case": "Internal software issue tracking and AI-assisted ticket triage",
+  "sensitive_data": true,
+  "autonomous_writes": false,
+  "ai_applicable": true,
+  "generated_at_london": "2026-12-28 18:49 GMT",
+  "rubric_version": "1.1.0",
+  "tier": {
+    "tier_id": "tier_2",
+    "level": 2,
+    "label": "Tier 2 (Targeted Review)",
+    "summary": "Standard SaaS or AI assistant touching internal or sensitive data without autonomous write permissions.",
+    "review_action": "Conduct a focused targeted review and resolve the 3–5 prioritised gap questions with the vendor prior to onboarding.",
+    "rationale": "Assigned Tier 2 (Targeted Review) because the supplier touches internal or sensitive data without autonomous write actions."
+  },
+  "status_counts": {
+    "GREEN": 9,
+    "AMBER": 2,
+    "RED": 0,
+    "ASK_VENDOR": 7,
+    "N/A": 0
+  },
+  "fetch_counts": {
+    "total": 15,
+    "ok": 13,
+    "blocked": 0,
+    "js_shell": 2,
+    "http_error": 0,
+    "other_error": 0,
+    "pdf": 0
+  },
+  "findings": [
+    {
+      "check_id": "C01",
+      "number": 1,
+      "group": "Core TPRM & Governance",
+      "name": "ISO certifications & external attestations",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public pages confirm SOC 2 Type II, ISO/IEC 27001.",
+      "evidence_snippet": "Linear undergoes regular Service Organization Controls audits (SOC 2 Type II).",
+      "source_urls": [
+        "https://linear.app/security",
+        "https://linear.app/dpa"
+      ],
+      "detected_items": [
+        "SOC 2 Type II",
+        "ISO/IEC 27001"
+      ]
+    },
+    {
+      "check_id": "C02",
+      "number": 2,
+      "group": "Core TPRM & Governance",
+      "name": "Data residency & cross-border transfers",
+      "ai_only": false,
+      "status": "AMBER",
+      "summary": "Public pages confirm cross-border transfer mechanisms, but regional data residency options were not fully detailed.",
+      "evidence_snippet": "“EU SCCs” means the standard contractual clauses approved by the European Commission in Commission Decision 2021/914 dated 4 June 2021, for transfers of personal data to countries not otherwise recognized as offering an adequate…",
+      "source_urls": [
+        "https://linear.app/dpa"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C03",
+      "number": 3,
+      "group": "Core TPRM & Governance",
+      "name": "DPA / GDPR / UK GDPR terms",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public legal pages confirm DPA, UK GDPR, SCCs terms.",
+      "evidence_snippet": "You hereby consent to the transfer of your data to the U.S. pursuant to: (i) a data processing agreement incorporating standard data protection clauses promulgated by the European Commission, a copy of which can be obtained at…",
+      "source_urls": [
+        "https://linear.app/privacy",
+        "https://linear.app/dpa",
+        "https://linear.app/legal/google-data-usage"
+      ],
+      "detected_items": [
+        "DPA",
+        "UK GDPR",
+        "SCCs"
+      ]
+    },
+    {
+      "check_id": "C04",
+      "number": 4,
+      "group": "Core TPRM & Governance",
+      "name": "Incident / breach notification SLA",
+      "ai_only": false,
+      "status": "AMBER",
+      "summary": "Public terms commit to breach notification 'without undue delay' / promptly, but no numeric hour SLA was specified.",
+      "evidence_snippet": "In the event of a Personal Data Breach, Linear shall, without undue delay, inform Customer of the Personal Data Breach and take such steps as Linear in its sole discretion deems necessary and reasonable to remediate such…",
+      "source_urls": [
+        "https://linear.app/dpa"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C05",
+      "number": 5,
+      "group": "Security & Resilience",
+      "name": "SSO / MFA & RBAC",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public security pages confirm SSO (SAML/OIDC), MFA/2FA.",
+      "evidence_snippet": "Single sign-on (SSO)",
+      "source_urls": [
+        "https://linear.app/security",
+        "https://linear.app/dpa"
+      ],
+      "detected_items": [
+        "SSO (SAML/OIDC)",
+        "MFA/2FA"
+      ]
+    },
+    {
+      "check_id": "C06",
+      "number": 6,
+      "group": "Security & Resilience",
+      "name": "Encryption in transit / at rest",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public security pages confirm encryption both in transit and at rest.",
+      "evidence_snippet": "OAuth tokens are encrypted at rest and in transit and are stored only as long as the connection remains active.",
+      "source_urls": [
+        "https://linear.app/legal/google-data-usage",
+        "https://linear.app/security",
+        "https://linear.app/dpa"
+      ],
+      "detected_items": [
+        "In Transit (TLS)",
+        "At Rest (AES-256/Encrypted)"
+      ]
+    },
+    {
+      "check_id": "C07",
+      "number": 7,
+      "group": "Security & Resilience",
+      "name": "Business continuity (BCP/DR) & uptime SLA",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public pages confirm BCP/DR, Public Status Page.",
+      "evidence_snippet": "These include an Access Control Policy, Business Continuity and Disaster Recovery Policy, and a Secure Development Policy.",
+      "source_urls": [
+        "https://linear.app/dpa",
+        "https://linearstatus.com/"
+      ],
+      "detected_items": [
+        "BCP/DR",
+        "Public Status Page"
+      ]
+    },
+    {
+      "check_id": "C08",
+      "number": 8,
+      "group": "Security & Resilience",
+      "name": "Vulnerability disclosure, security.txt & bug bounty",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public disclosure channel verified (RFC 9116 security.txt).",
+      "evidence_snippet": "Contact: mailto:security@linear.app | Expires: 2027-12-31T23:59:00.000Z | Policy: https://linear.app/security/vulnerability | Encryption: https://linear.app/.well-known/pgp-key.txt",
+      "source_urls": [
+        "https://linear.app/.well-known/security.txt"
+      ],
+      "detected_items": [
+        "RFC 9116 security.txt"
+      ]
+    },
+    {
+      "check_id": "C09",
+      "number": 9,
+      "group": "Security & Resilience",
+      "name": "Public breach / CVE track record",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Live NVD CVE API lookup verified zero product-matched CVEs (confirm any non-CVE SaaS incidents with vendor).",
+      "evidence_snippet": "Live NVD CVE API v2.0 lookup for 'linear.app' (domain: linear.app): 0 raw keyword hits returned; 0 product-matched CVE(s) identified.",
+      "source_urls": [
+        "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=linear.app&resultsPerPage=15"
+      ],
+      "detected_items": [
+        "0 matched NVD CVEs"
+      ]
+    },
+    {
+      "check_id": "C10",
+      "number": 10,
+      "group": "Privacy & Supply Chain",
+      "name": "Data retention & deletion",
+      "ai_only": false,
+      "status": "ASK_VENDOR",
+      "summary": "No concrete customer data retention schedule or deletion timeline was found in the fetched public pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C11",
+      "number": 11,
+      "group": "Privacy & Supply Chain",
+      "name": "Subprocessor transparency & change notice",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public subprocessor register and advance change-notification / objection process are documented.",
+      "evidence_snippet": "Linear provides a mechanism to subscribe to notifications of new Authorized Sub-Processors at https://linear.app/settings/account/notifications.",
+      "source_urls": [
+        "https://linear.app/dpa",
+        "https://linear.app/legal/aup"
+      ],
+      "detected_items": [
+        "Public Register",
+        "Change Notice"
+      ]
+    },
+    {
+      "check_id": "C12",
+      "number": 12,
+      "group": "AI & Agentic Controls",
+      "name": "Model-training defaults / opt-out",
+      "ai_only": true,
+      "status": "ASK_VENDOR",
+      "summary": "No explicit public statement on AI model-training defaults or opt-out was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C13",
+      "number": 13,
+      "group": "AI & Agentic Controls",
+      "name": "Zero-data-retention (ZDR) availability",
+      "ai_only": true,
+      "status": "ASK_VENDOR",
+      "summary": "No public documentation confirming or ruling out zero-data-retention (ZDR) for AI inputs/outputs was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C14",
+      "number": 14,
+      "group": "AI & Agentic Controls",
+      "name": "Tool/connector read-vs-write permissions",
+      "ai_only": true,
+      "status": "ASK_VENDOR",
+      "summary": "No public documentation detailing read-vs-write permission scoping for tools, connectors, or API tokens was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C15",
+      "number": 15,
+      "group": "AI & Agentic Controls",
+      "name": "Untrusted-data & prompt-injection boundaries",
+      "ai_only": true,
+      "status": "ASK_VENDOR",
+      "summary": "No public technical documentation on prompt-injection mitigations or untrusted-data isolation boundaries was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C16",
+      "number": 16,
+      "group": "AI & Agentic Controls",
+      "name": "Human-in-the-loop approval gates",
+      "ai_only": true,
+      "status": "ASK_VENDOR",
+      "summary": "No public evidence of configurable human-in-the-loop approval gates before write or tool actions was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C17",
+      "number": 17,
+      "group": "AI & Agentic Controls",
+      "name": "Autonomous action audit logs",
+      "ai_only": true,
+      "status": "GREEN",
+      "summary": "Public security docs confirm exportable or SIEM-integrated audit logging for user/API actions.",
+      "evidence_snippet": "Audit logs automatically keep track of important workspace events over the last 3 months.",
+      "source_urls": [
+        "https://linear.app/security"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C18",
+      "number": 18,
+      "group": "AI & Agentic Controls",
+      "name": "Third-party LLM / subprocessor chaining",
+      "ai_only": true,
+      "status": "ASK_VENDOR",
+      "summary": "No public disclosure clarifying third-party LLM providers or AI subprocessor chaining was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    }
+  ],
+  "follow_up_questions": [
+    {
+      "check_id": "C12",
+      "check_name": "Model-training defaults / opt-out",
+      "status": "ASK_VENDOR",
+      "priority_score": 71,
+      "question": "Does Linear exclude all organisation prompts, files, and outputs from AI model training by default on our intended plan for Internal software issue tracking and AI-assisted ticket triage, and is this commitment binding in contract?"
+    },
+    {
+      "check_id": "C10",
+      "check_name": "Data retention & deletion",
+      "status": "ASK_VENDOR",
+      "priority_score": 70,
+      "question": "What are Linear's exact retention periods and deletion SLAs for active customer data, logs, and backups upon user request or contract termination?"
+    },
+    {
+      "check_id": "C13",
+      "check_name": "Zero-data-retention (ZDR) availability",
+      "status": "ASK_VENDOR",
+      "priority_score": 70,
+      "question": "Is Zero-Data-Retention (ZDR) available for Linear on our target tier for Internal software issue tracking and AI-assisted ticket triage, which endpoints or features are excluded (e.g. abuse-monitoring logs), and what contractual addendum is required?"
+    },
+    {
+      "check_id": "C18",
+      "check_name": "Third-party LLM / subprocessor chaining",
+      "status": "ASK_VENDOR",
+      "priority_score": 69,
+      "question": "Which third-party LLM or AI model providers receive customer data when using Linear for Internal software issue tracking and AI-assisted ticket triage, can model routing be pinned, and do downstream providers enforce ZDR and non-training terms?"
+    },
+    {
+      "check_id": "C15",
+      "check_name": "Untrusted-data & prompt-injection boundaries",
+      "status": "ASK_VENDOR",
+      "priority_score": 67,
+      "question": "What architectural controls does Linear enforce to prevent indirect prompt injection and isolate untrusted external content from privileged actions in Internal software issue tracking and AI-assisted ticket triage?"
+    }
+  ],
+  "documents": [
+    {
+      "requested_url": "https://linear.app/subprocessors",
+      "final_url": "https://linear.app/subprocessors",
+      "http_status": 200,
+      "outcome": "js_shell",
+      "category": "Subprocessors",
+      "content_type": "text/html",
+      "title": "Linear",
+      "char_count": 0,
+      "note": "JS-rendered SPA shell (8 extracted chars, 12 scripts); requires headless browser.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": ""
+    },
+    {
+      "requested_url": "https://linear.app/security",
+      "final_url": "https://linear.app/security",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Security – Linear",
+      "char_count": 2622,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Skip to content → Product Resources Customers Pricing Now Contact Docs Open app Log in Sign up Safe, secure, and private Everything in Linear is designed to keep your work safe and secure. Visit trust center↗ SOC 2 SOC 2 compliance Linear undergoes regular Service Organization Controls audits (SOC 2 Type II). Request SOC 2↗ HIPAA HIPAA compliance Privacy and security measures to ensure that Protected Health Informati..."
+    },
+    {
+      "requested_url": "https://linear.app/privacy",
+      "final_url": "https://linear.app/privacy",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Privacy Policy",
+      "char_count": 23706,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "How Linear collects, uses, and shares personal data, with details on your privacy rights and choices. Skip to content → Product Resources Customers Pricing Now Contact Docs Open app Log in Sign up Privacy Policy Effective date: November 05, 2026 At Linear Orbit (“Linear”), we take your privacy seriously. Please read this Privacy Policy to learn how we treat your personal data. By using or accessing our Services in an..."
+    },
+    {
+      "requested_url": "https://linear.app",
+      "final_url": "https://linear.app",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Linear – Plan, build, and review software",
+      "char_count": 4873,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Linear is the product development system for teams and agents. Bring customers, plans, code, and reviews together in one purpose-built system. Skip to content → Introducing the new LinearThe new LinearThe place where your team builds.See announcementLearn more→ Product Resources Customers Pricing Now Contact Docs Open app Log in Sign up Where your teams plan, build, and review software Get startedContact sales Get st..."
+    },
+    {
+      "requested_url": "https://linear.app/dpa",
+      "final_url": "https://linear.app/dpa",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Data Processing Agreement – Linear",
+      "char_count": 40127,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "How Linear processes and protects personal data on your behalf, including international transfers. Skip to content → Product Resources Customers Pricing Now Contact Docs Open app Log in Sign up DPA Signed: November 17, 2026 This Data Processing DPA (“DPA”) supplements the Terms of Service (the “Agreement”) entered into by and between Customer (as defined in the Agreement) and Linear Orbit, Inc. a Delaware corporation..."
+    },
+    {
+      "requested_url": "https://trust.linear.app/",
+      "final_url": "https://trust.linear.app/",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html",
+      "title": "Linear Trust Center",
+      "char_count": 450,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Linear is the product development system for teams and agents, purpose-built for planning and building products, designed for the AI era. We hold ourselves to a commitment to quality. To us, security is an essential part of that quality - not a layer that we add later, but something we build in from the start. The content available here details how we address security within our product, our supporting technology, an..."
+    },
+    {
+      "requested_url": "https://linear.app/.well-known/security.txt",
+      "final_url": "https://linear.app/.well-known/security.txt",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Vulnerability & Advisories",
+      "content_type": "text/plain; charset=utf-8",
+      "title": "security.txt",
+      "char_count": 209,
+      "note": "Plain-text public disclosure fetched.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Contact: mailto:security@linear.app Expires: 2027-12-31T23:59:00.000Z Policy: https://linear.app/security/vulnerability Encryption: https://linear.app/.well-known/pgp-key.txt Hiring: https://linear.app/careers"
+    },
+    {
+      "requested_url": "https://linearstatus.com/",
+      "final_url": "https://linearstatus.com/",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Resilience & Status",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Linear Status",
+      "char_count": 770,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Latest service status for Linear Report a problemSubscribe to updates Report a problemSubscribe to updates We’re fully operational We’re not aware of any issues affecting our systems. System status Sep 2026-Dec 2026 US Region – Linear application 99.991% uptime US Region – Linear application US Region – Linear API 100% uptime US Region – Linear API US Region – Integrations 100% uptime US Region – Integrations EU Regi..."
+    },
+    {
+      "requested_url": "https://linear.app/legal/google-data-usage",
+      "final_url": "https://linear.app/legal/google-data-usage",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "AI Governance",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Google Data Usage Policy",
+      "char_count": 6422,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "How Linear handles information received from Google APIs. Skip to content → Product Resources Customers Pricing Now Contact Docs Open app Log in Sign up Google Data Usage Policy Effective date: November 05, 2026 This Google Data Usage Policy (“Policy”) describes how Linear Orbit, Inc. (“Linear,” “we,” “us”) handles information received from Google APIs, including through Google’s MCP server and other Google developer..."
+    },
+    {
+      "requested_url": "https://linear.app/join-slack",
+      "final_url": "https://linear.app/join-slack",
+      "http_status": 200,
+      "outcome": "js_shell",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "",
+      "char_count": 0,
+      "note": "JS-rendered SPA shell (0 extracted chars, 14 scripts); requires headless browser.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": ""
+    },
+    {
+      "requested_url": "https://linear.app/legal",
+      "final_url": "https://linear.app/legal",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Legal",
+      "char_count": 1409,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Read Linear’s privacy policy, terms of service, and other legal documents. Skip to content → Product Resources Customers Pricing Now Contact Docs Open app Log in Sign up Legal Privacy Policy How Linear collects, uses, and shares personal data, with details on your privacy rights and choices. Read→ Terms of Service The terms that apply when you use Linear, including account responsibilities, subscriptions, and payment..."
+    },
+    {
+      "requested_url": "https://linear.app/terms",
+      "final_url": "https://linear.app/terms",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Terms of Service",
+      "char_count": 37508,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "The terms that apply when you use Linear, including account responsibilities, subscriptions, and payments. Skip to content → Product Resources Customers Pricing Now Contact Docs Open app Log in Sign up Terms of Service Effective date: June 09, 2026 THESE TERMS OF SERVICE (the “Agreement”) GOVERN CUSTOMER’S RECEIPT, ACCESS, TO AND USE OF THE SERVICE (AS DEFINED BELOW) PROVIDED BY LINEAR ORBIT, INC. (“Linear”). IN ACCE..."
+    },
+    {
+      "requested_url": "https://linear.app/contact/sales?message=Our%20company%20is%20subject%20to%20HIPAA%20compliance%20and%20we%20are%20interested%20in%20entering%20into%20a%20Business%20Associate%20Agreement%20(BAA)%20with%20Linear.",
+      "final_url": "https://linear.app/contact/sales?message=Our%20company%20is%20subject%20to%20HIPAA%20compliance%20and%20we%20are%20interested%20in%20entering%20into%20a%20Business%20Associate%20Agreement%20(BAA)%20with%20Linear.",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Certifications & ISO",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Talk to sales – Linear",
+      "char_count": 804,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Get in touch with the Linear sales team to talk about plans, pricing, enterprise contracts, or to request a demo. Skip to content → Product Resources Customers Pricing Now Contact Docs Open app Log in Sign up Contact sales Get a demo Learn which plan is right for you Onboarding and migration support Technical issues or product questions? Contact support Tell us how we can help Core product Signals Documents Workbench..."
+    },
+    {
+      "requested_url": "https://linear.app/legal/aup",
+      "final_url": "https://linear.app/legal/aup",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Acceptable Use Policy",
+      "char_count": 9316,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Rules for using Linear and its AI features responsibly. Skip to content → Product Resources Customers Pricing Now Contact Docs Open app Log in Sign up Acceptable Use Policy Effective date: June 09, 2026 This Acceptable Use Policy (the “AUP“) governs your use of Linear’s products and services, including AI features (the “Services“). It is incorporated by reference into your agreement with Linear Orbit, Inc. (“Linear“)..."
+    },
+    {
+      "requested_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=linear.app&resultsPerPage=15",
+      "final_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=linear.app&resultsPerPage=15",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Vulnerability & Advisories",
+      "content_type": "application/json",
+      "title": "NVD CVE API v2.0 (linear.app)",
+      "char_count": 133,
+      "note": "Live NVD lookup complete: 0 product-matched CVE(s) out of 0 keyword hits.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {
+        "matched_cves": [],
+        "total_raw_hits": 0
+      },
+      "preview": "Live NVD CVE API v2.0 lookup for 'linear.app' (domain: linear.app): 0 raw keyword hits returned; 0 product-matched CVE(s) identified."
+    }
+  ]
+}

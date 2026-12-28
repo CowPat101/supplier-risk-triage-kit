@@ -1,0 +1,646 @@
+{
+  "vendor_name": "Zapier",
+  "vendor_slug": "zapier",
+  "vendor_url": "https://zapier.com",
+  "use_case": "Automated cross-application workflows and AI actions writing to business SaaS tools",
+  "sensitive_data": true,
+  "autonomous_writes": true,
+  "ai_applicable": true,
+  "generated_at_london": "2026-12-28 18:49 GMT",
+  "rubric_version": "1.1.0",
+  "tier": {
+    "tier_id": "tier_1",
+    "level": 1,
+    "label": "Tier 1 (Deep Review)",
+    "summary": "High-impact, critical, or autonomous agentic tools capable of autonomous write actions or critical AI/agentic scope.",
+    "review_action": "Flag for full security architecture, contractual DPA/AI addendum, and assume-breach review prior to production enablement.",
+    "rationale": "Assigned Tier 1 (Deep Review) because the intended use case involves autonomous write actions alongside sensitive or internal data."
+  },
+  "status_counts": {
+    "GREEN": 12,
+    "AMBER": 3,
+    "RED": 0,
+    "ASK_VENDOR": 3,
+    "N/A": 0
+  },
+  "fetch_counts": {
+    "total": 18,
+    "ok": 18,
+    "blocked": 0,
+    "js_shell": 0,
+    "http_error": 0,
+    "other_error": 0,
+    "pdf": 0
+  },
+  "findings": [
+    {
+      "check_id": "C01",
+      "number": 1,
+      "group": "Core TPRM & Governance",
+      "name": "ISO certifications & external attestations",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public pages confirm SOC 2 Type II, ISO/IEC 27001, Penetration Testing.",
+      "evidence_snippet": "SOC 2 Type II & SOC 3",
+      "source_urls": [
+        "https://zapier.com",
+        "https://zapier.com/legal/data-privacy",
+        "https://zapier.com/legal/data-processing-addendum"
+      ],
+      "detected_items": [
+        "SOC 2 Type II",
+        "ISO/IEC 27001",
+        "Penetration Testing"
+      ]
+    },
+    {
+      "check_id": "C02",
+      "number": 2,
+      "group": "Core TPRM & Governance",
+      "name": "Data residency & cross-border transfers",
+      "ai_only": false,
+      "status": "AMBER",
+      "summary": "Public pages confirm cross-border transfer mechanisms, but regional data residency options were not fully detailed.",
+      "evidence_snippet": "Data Privacy Framework (DPF) Program",
+      "source_urls": [
+        "https://zapier.com/legal/data-privacy",
+        "https://zapier.com/legal/data-processing-addendum",
+        "https://zapier.com/security-compliance"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C03",
+      "number": 3,
+      "group": "Core TPRM & Governance",
+      "name": "DPA / GDPR / UK GDPR terms",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public legal pages confirm DPA, UK GDPR, SCCs terms.",
+      "evidence_snippet": "Zapier regularly reviews and periodically updates its Privacy Policy, Data Processing Addendum, and Terms of Service with respect to compliance with such data privacy laws and regulations.",
+      "source_urls": [
+        "https://zapier.com/legal/data-privacy",
+        "https://zapier.com/legal/data-processing-addendum",
+        "https://trust.zapier.com/"
+      ],
+      "detected_items": [
+        "DPA",
+        "UK GDPR",
+        "SCCs"
+      ]
+    },
+    {
+      "check_id": "C04",
+      "number": 4,
+      "group": "Core TPRM & Governance",
+      "name": "Incident / breach notification SLA",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public terms specify a security/breach notification SLA of 48 hours (within 72h threshold).",
+      "evidence_snippet": "If Zapier becomes aware of a Security Incident, Zapier will (a) notify you without undue delay, and not later than 48 hours after Zapier discovers the Security Incident, and (b) make reasonable efforts to identify the cause of…",
+      "source_urls": [
+        "https://zapier.com/legal/data-processing-addendum"
+      ],
+      "detected_items": [
+        "48h SLA"
+      ]
+    },
+    {
+      "check_id": "C05",
+      "number": 5,
+      "group": "Security & Resilience",
+      "name": "SSO / MFA & RBAC",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public security pages confirm SSO (SAML/OIDC), MFA/2FA, RBAC/SCIM.",
+      "evidence_snippet": "SSO + user provisioning",
+      "source_urls": [
+        "https://zapier.com",
+        "https://zapier.com/security-compliance",
+        "https://zapier.com/legal/data-processing-addendum"
+      ],
+      "detected_items": [
+        "SSO (SAML/OIDC)",
+        "MFA/2FA",
+        "RBAC/SCIM"
+      ]
+    },
+    {
+      "check_id": "C06",
+      "number": 6,
+      "group": "Security & Resilience",
+      "name": "Encryption in transit / at rest",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public security pages confirm encryption both in transit and at rest.",
+      "evidence_snippet": "In-transit: We make HTTPS encryption (also referred to as SSL or TLS) available on all our login interfaces and on every customer site hosted on Zapier products.",
+      "source_urls": [
+        "https://zapier.com/legal/data-processing-addendum",
+        "https://zapier.com/security-compliance"
+      ],
+      "detected_items": [
+        "In Transit (TLS)",
+        "At Rest (AES-256/Encrypted)"
+      ]
+    },
+    {
+      "check_id": "C07",
+      "number": 7,
+      "group": "Security & Resilience",
+      "name": "Business continuity (BCP/DR) & uptime SLA",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public pages confirm BCP/DR, Public Status Page.",
+      "evidence_snippet": "Our products are designed to ensure redundancy and seamless failover.",
+      "source_urls": [
+        "https://zapier.com/legal/data-processing-addendum",
+        "https://trust.zapier.com/",
+        "https://status.zapier.com/"
+      ],
+      "detected_items": [
+        "BCP/DR",
+        "Public Status Page"
+      ]
+    },
+    {
+      "check_id": "C08",
+      "number": 8,
+      "group": "Security & Resilience",
+      "name": "Vulnerability disclosure, security.txt & bug bounty",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Verified /.well-known/security.txt and public vulnerability disclosure / bug bounty programme.",
+      "evidence_snippet": "# Do not send bug bounty reports here | Contact: mailto:security@zapier.com | # Send bug bounty reports here, or join us on HackerOne",
+      "source_urls": [
+        "https://zapier.com/.well-known/security.txt",
+        "https://zapier.com/legal/data-processing-addendum",
+        "https://trust.zapier.com/"
+      ],
+      "detected_items": [
+        "RFC 9116 security.txt",
+        "VDP / Bug Bounty"
+      ]
+    },
+    {
+      "check_id": "C09",
+      "number": 9,
+      "group": "Security & Resilience",
+      "name": "Public breach / CVE track record",
+      "ai_only": false,
+      "status": "AMBER",
+      "summary": "Live NVD lookup matched 1 product CVE(s) including CRITICAL (CVE-2022-28802); confirm patch status.",
+      "evidence_snippet": "CVE-2022-28802 [CRITICAL (CVSS 9.9), 2022-09-21]: Code by Zapier before 2022-08-17 allowed intra-account privilege escalation that included execution of Python or JavaScript code. In other words, Code by Zapier was providing a…",
+      "source_urls": [
+        "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=zapier&resultsPerPage=15"
+      ],
+      "detected_items": [
+        "CVE-2022-28802"
+      ]
+    },
+    {
+      "check_id": "C10",
+      "number": 10,
+      "group": "Privacy & Supply Chain",
+      "name": "Data retention & deletion",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public policies document customer data retention and deletion timelines.",
+      "evidence_snippet": "Deletes customer data on request",
+      "source_urls": [
+        "https://trust.zapier.com/"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C11",
+      "number": 11,
+      "group": "Privacy & Supply Chain",
+      "name": "Subprocessor transparency & change notice",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public subprocessor register and advance change-notification / objection process are documented.",
+      "evidence_snippet": "In the event that Zapier updates the Subprocessor List, Zapier will provide fourteen (14) days’ advance written notice (which may be via email, a posting, notification on an online portal for our services, or other reasonable…",
+      "source_urls": [
+        "https://zapier.com/legal/data-processing-addendum",
+        "https://trust.zapier.com/",
+        "https://zapier.com/legal/standard-contractual-clauses"
+      ],
+      "detected_items": [
+        "Public Register",
+        "Change Notice"
+      ]
+    },
+    {
+      "check_id": "C12",
+      "number": 12,
+      "group": "AI & Agentic Controls",
+      "name": "Model-training defaults / opt-out",
+      "ai_only": true,
+      "status": "GREEN",
+      "summary": "Public pages explicitly state business/API/customer data is not used to train AI models by default.",
+      "evidence_snippet": "Our artificial intelligence subprocessors do not use Customer Content to train, fine-tune, or improve their AI models.",
+      "source_urls": [
+        "https://zapier.com/legal/subprocessors"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C13",
+      "number": 13,
+      "group": "AI & Agentic Controls",
+      "name": "Zero-data-retention (ZDR) availability",
+      "ai_only": true,
+      "status": "GREEN",
+      "summary": "Public documentation confirms Zero-Data-Retention (ZDR) or non-persistence of AI prompts/inputs.",
+      "evidence_snippet": "Zapier has implemented OpenAI’s Zero Day Retention (ZDR) feature.",
+      "source_urls": [
+        "https://zapier.com/legal/subprocessors"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C14",
+      "number": 14,
+      "group": "AI & Agentic Controls",
+      "name": "Tool/connector read-vs-write permissions",
+      "ai_only": true,
+      "status": "ASK_VENDOR",
+      "summary": "No public documentation detailing read-vs-write permission scoping for tools, connectors, or API tokens was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C15",
+      "number": 15,
+      "group": "AI & Agentic Controls",
+      "name": "Untrusted-data & prompt-injection boundaries",
+      "ai_only": true,
+      "status": "GREEN",
+      "summary": "Public docs describe prompt-injection defences, instruction hierarchy, or sandboxed execution boundaries.",
+      "evidence_snippet": "AI guardrails: Scan AI steps, agents, and MCP connections for PII, prompt injection, and toxicity.",
+      "source_urls": [
+        "https://zapier.com/security-compliance"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C16",
+      "number": 16,
+      "group": "AI & Agentic Controls",
+      "name": "Human-in-the-loop approval gates",
+      "ai_only": true,
+      "status": "ASK_VENDOR",
+      "summary": "No public evidence of configurable human-in-the-loop approval gates before write or tool actions was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C17",
+      "number": 17,
+      "group": "AI & Agentic Controls",
+      "name": "Autonomous action audit logs",
+      "ai_only": true,
+      "status": "AMBER",
+      "summary": "Audit or activity logging is mentioned, but autonomous/agentic action coverage and SIEM export were not fully detailed.",
+      "evidence_snippet": "Zapier applies your policies, guardrails, and audit trail across workflows, agents, and AI steps.",
+      "source_urls": [
+        "https://zapier.com/security-compliance"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C18",
+      "number": 18,
+      "group": "AI & Agentic Controls",
+      "name": "Third-party LLM / subprocessor chaining",
+      "ai_only": true,
+      "status": "ASK_VENDOR",
+      "summary": "No public disclosure clarifying third-party LLM providers or AI subprocessor chaining was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    }
+  ],
+  "follow_up_questions": [
+    {
+      "check_id": "C14",
+      "check_name": "Tool/connector read-vs-write permissions",
+      "status": "ASK_VENDOR",
+      "priority_score": 72,
+      "question": "Can Zapier's connectors, integrations, and API tokens be restricted to least-privilege read-only scopes, and how are write permissions isolated for Automated cross-application workflows and AI actions writing to business SaaS tools?"
+    },
+    {
+      "check_id": "C16",
+      "check_name": "Human-in-the-loop approval gates",
+      "status": "ASK_VENDOR",
+      "priority_score": 72,
+      "question": "Can administrators enforce mandatory human-in-the-loop approval gates in Zapier before any state-changing, external, or destructive action executes for Automated cross-application workflows and AI actions writing to business SaaS tools?"
+    },
+    {
+      "check_id": "C18",
+      "check_name": "Third-party LLM / subprocessor chaining",
+      "status": "ASK_VENDOR",
+      "priority_score": 71,
+      "question": "Which third-party LLM or AI model providers receive customer data when using Zapier for Automated cross-application workflows and AI actions writing to business SaaS tools, can model routing be pinned, and do downstream providers enforce ZDR and non-training terms?"
+    },
+    {
+      "check_id": "C17",
+      "check_name": "Autonomous action audit logs",
+      "status": "AMBER",
+      "priority_score": 43,
+      "question": "Do Zapier's audit logs record every automated/agentic tool invocation (actor, target, payload summary, timestamp), how long are logs retained, and can they stream to our SIEM?"
+    },
+    {
+      "check_id": "C02",
+      "check_name": "Data residency & cross-border transfers",
+      "status": "AMBER",
+      "priority_score": 41,
+      "question": "Where will our organisation's data be hosted and processed by Zapier for Automated cross-application workflows and AI actions writing to business SaaS tools, is UK/EU data residency available, and which lawful cross-border transfer mechanism applies?"
+    }
+  ],
+  "documents": [
+    {
+      "requested_url": "https://zapier.com",
+      "final_url": "https://zapier.com",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Zapier: Automate AI Workflows, Agents, and Apps",
+      "char_count": 24320,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Build and scale AI workflows and agents across 10,000+ apps with Zapier—the most connected AI orchestration platform. Trusted by 3 million+ businesses. Skip to content Platform Zapier automation platform AI-powered automation across 10,000+ apps. On Zapier, or in your AI agent. On every plan Zaps Automated workflows Zapier MCP Zapier in any AI tool Integrations 10,000+ app connections Tables Built-in data storage Wha..."
+    },
+    {
+      "requested_url": "https://zapier.com/legal/data-privacy",
+      "final_url": "https://zapier.com/legal/data-privacy",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Data Privacy Overview | Zapier",
+      "char_count": 11116,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Skip to content Platform Zapier automation platform AI-powered automation across 10,000+ apps. On Zapier, or in your AI agent. On every plan Zaps Automated workflows Zapier MCP Zapier in any AI tool Integrations 10,000+ app connections Tables Built-in data storage What you can do Build with your agent Your agent reaches your whole stack, 10,000+ apps Run it on Zapier Zaps start on an app event or a schedule and run o..."
+    },
+    {
+      "requested_url": "https://zapier.com/legal/data-processing-addendum",
+      "final_url": "https://zapier.com/legal/data-processing-addendum",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Data Processing Addendum | Zapier",
+      "char_count": 36683,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Skip to content Platform Zapier automation platform AI-powered automation across 10,000+ apps. On Zapier, or in your AI agent. On every plan Zaps Automated workflows Zapier MCP Zapier in any AI tool Integrations 10,000+ app connections Tables Built-in data storage What you can do Build with your agent Your agent reaches your whole stack, 10,000+ apps Run it on Zapier Zaps start on an app event or a schedule and run o..."
+    },
+    {
+      "requested_url": "https://zapier.com/legal/subprocessors",
+      "final_url": "https://zapier.com/legal/subprocessors",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Subprocessors",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Subprocessors | Zapier",
+      "char_count": 7468,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Skip to content Platform Zapier automation platform AI-powered automation across 10,000+ apps. On Zapier, or in your AI agent. On every plan Zaps Automated workflows Zapier MCP Zapier in any AI tool Integrations 10,000+ app connections Tables Built-in data storage What you can do Build with your agent Your agent reaches your whole stack, 10,000+ apps Run it on Zapier Zaps start on an app event or a schedule and run o..."
+    },
+    {
+      "requested_url": "https://zapier.com/.well-known/security.txt",
+      "final_url": "https://zapier.com/.well-known/security.txt",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Vulnerability & Advisories",
+      "content_type": "text/plain; charset=utf-8",
+      "title": "security.txt",
+      "char_count": 402,
+      "note": "Plain-text public disclosure fetched.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "# Do not send bug bounty reports here Contact: mailto:security@zapier.com # Send bug bounty reports here, or join us on HackerOne Contact: https://zapier.com/engineering/bug-bounty-submission/ Expires: 2027-11-01T00:00:00.000Z Policy: https://zapier.com/engineering/bug-bounty-program/ Preferred-Languages: en Canonical: https://zapier.com/.well-known/security.txt Hiring: https://zapier.com/jobs"
+    },
+    {
+      "requested_url": "https://trust.zapier.com/",
+      "final_url": "https://trust.zapier.com/",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Zapier Trust Center | Powered by Conveyor",
+      "char_count": 12158,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "See how Zapier manages their security and compliance program with Conveyor. Access and download any security certification and get instant answers to your questions Zapier Search the Trust Center... Ctrl +K Subscribe Get Access Zapier | Trust Center Everything you need to complete your security review is here. Browse documents, certifications, and compliance details with confidence. Our Trust Center is regularly upda..."
+    },
+    {
+      "requested_url": "https://status.zapier.com/",
+      "final_url": "https://status.zapier.com/",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Resilience & Status",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Zapier Status",
+      "char_count": 947,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Latest service status for Zapier Contact SupportSubscribe to updates Contact SupportSubscribe to updates We’re fully operational We’re not aware of any issues affecting our systems. System status Sep 2026-Dec 2026 Upcoming scheduled maintenance Website 3 components Website 3 components Website 100% uptime Website Login 99.96% uptime Login Support 100% uptime Support Zaps 5 components Zaps 5 components Instant Trigger..."
+    },
+    {
+      "requested_url": "https://zapier.com/security-compliance",
+      "final_url": "https://zapier.com/security-compliance",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Certifications & ISO",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Zapier | Secure and Compliant AI Orchestration at Scale",
+      "char_count": 11198,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Scale AI securely with Zapier. Get enterprise-grade encryption, access controls, and full compliance with SOC 2, GDPR, and CCPA. Skip to content Platform Zapier automation platform AI-powered automation across 10,000+ apps. On Zapier, or in your AI agent. On every plan Zaps Automated workflows Zapier MCP Zapier in any AI tool Integrations 10,000+ app connections Tables Built-in data storage What you can do Build with..."
+    },
+    {
+      "requested_url": "https://zapier.com/legal/terms-of-service",
+      "final_url": "https://zapier.com/legal/terms-of-service",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Terms of Service | Zapier",
+      "char_count": 41707,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Skip to content Platform Zapier automation platform AI-powered automation across 10,000+ apps. On Zapier, or in your AI agent. On every plan Zaps Automated workflows Zapier MCP Zapier in any AI tool Integrations 10,000+ app connections Tables Built-in data storage What you can do Build with your agent Your agent reaches your whole stack, 10,000+ apps Run it on Zapier Zaps start on an app event or a schedule and run o..."
+    },
+    {
+      "requested_url": "https://zapier.com/engineering/bug-bounty-program/",
+      "final_url": "https://zapier.com/l/bug-bounty-program",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Vulnerability & Advisories",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Security Exploit Bounty Program | Zapier",
+      "char_count": 8492,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "As of 20 January 2022 we have closed our public bounty program in favour of a managed program through HackerOne. Learn more. Skip to content Platform Zapier automation platform AI-powered automation across 10,000+ apps. On Zapier, or in your AI agent. On every plan Zaps Automated workflows Zapier MCP Zapier in any AI tool Integrations 10,000+ app connections Tables Built-in data storage What you can do Build with you..."
+    },
+    {
+      "requested_url": "https://zapier.com/engineering/bug-bounty-submission/",
+      "final_url": "https://zapier.com/l/bug-bounty-program/submission",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Vulnerability & Advisories",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Submit a security bug via HackerOne | Zapier",
+      "char_count": 3278,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Skip to content Platform Zapier automation platform AI-powered automation across 10,000+ apps. On Zapier, or in your AI agent. On every plan Zaps Automated workflows Zapier MCP Zapier in any AI tool Integrations 10,000+ app connections Tables Built-in data storage What you can do Build with your agent Your agent reaches your whole stack, 10,000+ apps Run it on Zapier Zaps start on an app event or a schedule and run o..."
+    },
+    {
+      "requested_url": "https://zapier.com/apps/slack/integrations",
+      "final_url": "https://zapier.com/apps/slack/integrations",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Slack Integrations | Connect Your Apps with Zapier",
+      "char_count": 30120,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Instantly connect Slack with the apps you use everyday. Slack integrates with 10,000+ other apps on Zapier - it's the easiest way to automate your work. Skip to content Platform Zapier automation platform AI-powered automation across 10,000+ apps. On Zapier, or in your AI agent. On every plan Zaps Automated workflows Zapier MCP Zapier in any AI tool Integrations 10,000+ app connections Tables Built-in data storage Wh..."
+    },
+    {
+      "requested_url": "https://zapier.com/privacy?cookie-settings=1",
+      "final_url": "https://zapier.com/privacy?cookie-settings=1",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Privacy Policy | Zapier",
+      "char_count": 32564,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "This Privacy Statement describes how Zapier, Inc. and our affiliated entities collect, use, process, and share your personally identifiable information. Skip to content Platform Zapier automation platform AI-powered automation across 10,000+ apps. On Zapier, or in your AI agent. On every plan Zaps Automated workflows Zapier MCP Zapier in any AI tool Integrations 10,000+ app connections Tables Built-in data storage Wh..."
+    },
+    {
+      "requested_url": "https://zapier.com/privacy",
+      "final_url": "https://zapier.com/privacy",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Privacy Policy | Zapier",
+      "char_count": 32564,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "This Privacy Statement describes how Zapier, Inc. and our affiliated entities collect, use, process, and share your personally identifiable information. Skip to content Platform Zapier automation platform AI-powered automation across 10,000+ apps. On Zapier, or in your AI agent. On every plan Zaps Automated workflows Zapier MCP Zapier in any AI tool Integrations 10,000+ app connections Tables Built-in data storage Wh..."
+    },
+    {
+      "requested_url": "https://zapier.com/legal",
+      "final_url": "https://zapier.com/legal",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Legal | Zapier",
+      "char_count": 3879,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Zapier's legal terms, policies, and data privacy practices. Skip to content Platform Zapier automation platform AI-powered automation across 10,000+ apps. On Zapier, or in your AI agent. On every plan Zaps Automated workflows Zapier MCP Zapier in any AI tool Integrations 10,000+ app connections Tables Built-in data storage What you can do Build with your agent Your agent reaches your whole stack, 10,000+ apps Run it ..."
+    },
+    {
+      "requested_url": "https://help.zapier.com/hc/en-us/articles/8496181993613",
+      "final_url": "https://help.zapier.com/hc/en-us/articles/8496181993613-Security-and-compliance-at-Zapier",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Certifications & ISO",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Security and compliance at Zapier – Zapier",
+      "char_count": 3408,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Zapier takes compliance seriously and understands its significance to both customers and partners. For this reason, Zapier have obtained... Skip to main content On a paid plan or Pro trial? Book a free live session with a Zapier expert for help building your first Next Gen Zap → My Requests My Requests Contact Support Contact Support Sign in Zapier Your Zapier account Security and compliance Security and compliance a..."
+    },
+    {
+      "requested_url": "https://www.zapier.com/legal/standard-contractual-clauses",
+      "final_url": "https://zapier.com/legal/standard-contractual-clauses",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Standard Contractual Clauses | Zapier",
+      "char_count": 72123,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Skip to content Platform Zapier automation platform AI-powered automation across 10,000+ apps. On Zapier, or in your AI agent. On every plan Zaps Automated workflows Zapier MCP Zapier in any AI tool Integrations 10,000+ app connections Tables Built-in data storage What you can do Build with your agent Your agent reaches your whole stack, 10,000+ apps Run it on Zapier Zaps start on an app event or a schedule and run o..."
+    },
+    {
+      "requested_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=zapier&resultsPerPage=15",
+      "final_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=zapier&resultsPerPage=15",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Vulnerability & Advisories",
+      "content_type": "application/json",
+      "title": "NVD CVE API v2.0 (zapier)",
+      "char_count": 400,
+      "note": "Live NVD lookup complete: 1 product-matched CVE(s) out of 7 keyword hits.",
+      "fetched_at_london": "2026-12-28 18:49 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {
+        "matched_cves": [
+          {
+            "id": "CVE-2022-28802",
+            "published": "2022-09-21",
+            "severity": "CRITICAL",
+            "score": 9.9,
+            "description": "Code by Zapier before 2022-08-17 allowed intra-account privilege escalation that included execution of Python or JavaScript code. In other words, Code by Zapier was providing a customer-controlled general-purpose virtual"
+          }
+        ],
+        "total_raw_hits": 7
+      },
+      "preview": "Live NVD CVE API v2.0 lookup for 'zapier' (domain: zapier.com): 7 raw keyword hits returned; 1 product-matched CVE(s) identified. CVE-2022-28802 [CRITICAL (CVSS 9.9), 2022-09-21]: Code by Zapier before 2022-08-17 allowed intra-account privilege escalation that included execution of Python or JavaScript code. In other words, Code by Zapier was providing a customer-controlled general-purpose virtual"
+    }
+  ]
+}

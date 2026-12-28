@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supplier Risk Triage Brief — OpenAI</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --border: #e2e8f0;
+    --accent: #1d4ed8;
+    --green-bg: #dcfce7; --green-ink: #166534;
+    --amber-bg: #fef3c7; --amber-ink: #92400e;
+    --red-bg: #fee2e2; --red-ink: #991b1b;
+    --ask-bg: #e0e7ff; --ask-ink: #3730a3;
+    --na-bg: #f1f5f9; --na-ink: #475569;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px 16px; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    line-height: 1.45; font-size: 14px;
+  }
+  .page {
+    max-width: 1120px; margin: 0 auto; background: var(--card);
+    border: 1px solid var(--border); border-radius: 12px; padding: 28px 32px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  }
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start;
+    gap: 16px; border-bottom: 2px solid var(--border); padding-bottom: 16px; margin-bottom: 18px;
+  }
+  h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: -0.01em; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .meta a { color: var(--accent); text-decoration: none; }
+  .meta a:hover { text-decoration: underline; }
+  .tier-pill {
+    padding: 8px 14px; border-radius: 8px; font-weight: 700; font-size: 14px; white-space: nowrap;
+  }
+  .tier-1 { background: var(--red-bg); color: var(--red-ink); border: 1px solid #fecaca; }
+  .tier-2 { background: var(--amber-bg); color: var(--amber-ink); border: 1px solid #fde68a; }
+  .tier-3 { background: var(--green-bg); color: var(--green-ink); border: 1px solid #bbf7d0; }
+  .callout {
+    background: #f8fafc; border-left: 4px solid var(--accent); padding: 12px 14px;
+    border-radius: 6px; margin-bottom: 18px; font-size: 13px;
+  }
+  .summary-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px; margin-bottom: 20px;
+  }
+  .stat-card {
+    border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; text-align: center;
+  }
+  .stat-val { font-size: 22px; font-weight: 700; line-height: 1.2; }
+  .stat-lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+  h2 { font-size: 16px; margin: 22px 0 10px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  .group-heading { font-size: 14px; margin: 16px 0 8px; color: #1e293b; }
+  .table-wrap { overflow-x: auto; margin-bottom: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #f1f5f9; font-weight: 600; font-size: 12px; color: #334155; }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; white-space: nowrap;
+  }
+  .badge-green { background: var(--green-bg); color: var(--green-ink); }
+  .badge-amber { background: var(--amber-bg); color: var(--amber-ink); }
+  .badge-red { background: var(--red-bg); color: var(--red-ink); }
+  .badge-ask { background: var(--ask-bg); color: var(--ask-ink); }
+  .badge-na { background: var(--na-bg); color: var(--na-ink); }
+  .snippet {
+    margin-top: 5px; font-size: 12px; color: var(--muted); font-style: italic;
+    background: #f8fafc; padding: 5px 8px; border-radius: 4px; border-left: 2px solid #cbd5e1;
+  }
+  .src-link {
+    display: inline-block; color: var(--accent); text-decoration: none;
+    font-size: 12px; margin-right: 8px; word-break: break-all;
+  }
+  .src-link:hover { text-decoration: underline; }
+  .muted { color: var(--muted); }
+  .questions { padding-left: 20px; margin: 8px 0 18px; }
+  .questions li { margin-bottom: 8px; }
+  footer {
+    margin-top: 22px; padding-top: 12px; border-top: 1px solid var(--border);
+    color: var(--muted); font-size: 12px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+  @media print {
+    body { background: #fff; padding: 0; font-size: 11px; }
+    .page { box-shadow: none; border: none; padding: 0; max-width: 100%; }
+    a { color: #1d4ed8; }
+    .group-heading { page-break-after: avoid; }
+    tr { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div>
+      <h1>Supplier Risk Triage Brief — OpenAI</h1>
+      <div class="meta">
+        Primary URL: <a href="https://openai.com" target="_blank" rel="noopener noreferrer">https://openai.com</a>
+        &nbsp;·&nbsp; Use case: <strong>Autonomous coding and workflow agents connected to internal repositories and APIs</strong>
+        &nbsp;·&nbsp; Assessed: 2026-12-28 18:49 GMT
+      </div>
+      <div class="meta" style="margin-top:4px;">
+        Sensitive data: <strong>Yes</strong> ·
+        Autonomous writes: <strong>Yes</strong> ·
+        AI/Agentic scope: <strong>Applicable</strong>
+      </div>
+    </div>
+    <div class="tier-pill tier-1">Tier 1 (Deep Review)</div>
+  </header>
+
+  <div class="callout">
+    <strong>Tiering rationale:</strong> Assigned Tier 1 (Deep Review) because the intended use case involves autonomous write actions alongside sensitive or internal data.<br>
+    <strong>Recommended action:</strong> Flag for full security architecture, contractual DPA/AI addendum, and assume-breach review prior to production enablement.
+  </div>
+
+  <div class="summary-grid">
+    <div class="stat-card"><div class="stat-val" style="color:var(--green-ink)">13</div><div class="stat-lbl">Green</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--amber-ink)">2</div><div class="stat-lbl">Amber</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--red-ink)">0</div><div class="stat-lbl">Red</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--ask-ink)">3</div><div class="stat-lbl">Ask Vendor</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--na-ink)">0</div><div class="stat-lbl">N/A</div></div>
+    <div class="stat-card"><div class="stat-val">17/19</div><div class="stat-lbl">Pages OK (0 blk · 1 JS)</div></div>
+  </div>
+
+  <h2>Assessment Breakdown (18 Checks)</h2>
+  <h3 class="group-heading">Core TPRM &amp; Governance</h3><div class="table-wrap"><table><thead><tr><th style="width:6%">ID</th><th style="width:20%">Check</th><th style="width:11%">Status</th><th style="width:41%">Evidence Summary &amp; Snippet</th><th style="width:22%">Exact Public Source(s)</th></tr></thead><tbody><tr><td class="col-id"><code>C01</code></td><td class="col-name"><strong>ISO certifications &amp; external attestations</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public pages confirm SOC 2 Type II, ISO/IEC 27001, ISO/IEC 27701, ISO/IEC 42001, Penetration Testing.</div><div class="snippet">“They’ve each successfully completed a SOC 2 Type 2 audit.”</div></td><td class="col-src"><a class="src-link" href="https://openai.com/enterprise-privacy/" target="_blank" rel="noopener noreferrer">openai.com/enterprise-privacy</a><a class="src-link" href="https://trust.openai.com/" target="_blank" rel="noopener noreferrer">trust.openai.com</a><a class="src-link" href="https://openai.com/security-and-privacy/" target="_blank" rel="noopener noreferrer">openai.com/security-and-privacy</a></td></tr><tr><td class="col-id"><code>C02</code></td><td class="col-name"><strong>Data residency &amp; cross-border transfers</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public pages document hosting/data residency and lawful cross-border transfer mechanisms.</div><div class="snippet">“OpenAI business products also support a range of compliance and administrative features⁠⁠ such as audit logs⁠(opens in a new window), data residency for ChatGPT⁠(opens in a new window) and API⁠(opens in a new window), account…”</div></td><td class="col-src"><a class="src-link" href="https://openai.com/security-and-privacy/" target="_blank" rel="noopener noreferrer">openai.com/security-and-privacy</a><a class="src-link" href="https://openai.com/policies/data-processing-addendum/" target="_blank" rel="noopener noreferrer">openai.com/policies/data-processing-addendum</a></td></tr><tr><td class="col-id"><code>C03</code></td><td class="col-name"><strong>DPA / GDPR / UK GDPR terms</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public legal pages confirm DPA, UK GDPR, SCCs terms.</div><div class="snippet">“Yes, we are able to execute a Data Processing Addendum (DPA) with customers for their use of ChatGPT Business, ChatGPT Enterprise, and the API in support of their compliance with GDPR and other privacy laws.”</div></td><td class="col-src"><a class="src-link" href="https://openai.com/enterprise-privacy/" target="_blank" rel="noopener noreferrer">openai.com/enterprise-privacy</a><a class="src-link" href="https://openai.com/policies/data-processing-addendum/" target="_blank" rel="noopener noreferrer">openai.com/policies/data-processing-addendum</a><a class="src-link" href="https://trust.openai.com/" target="_blank" rel="noopener noreferrer">trust.openai.com</a></td></tr><tr><td class="col-id"><code>C04</code></td><td class="col-name"><strong>Incident / breach notification SLA</strong></td><td class="col-status"><span class="badge badge-amber">AMBER</span></td><td class="col-ev"><div>Public terms commit to breach notification &#x27;without undue delay&#x27; / promptly, but no numeric hour SLA was specified.</div><div class="snippet">“OpenAI will notify Customer without undue delay after becoming aware of any Personal Data Breach.”</div></td><td class="col-src"><a class="src-link" href="https://openai.com/policies/data-processing-addendum/" target="_blank" rel="noopener noreferrer">openai.com/policies/data-processing-addendum</a></td></tr></tbody></table></div><h3 class="group-heading">Security &amp; Resilience</h3><div class="table-wrap"><table><thead><tr><th style="width:6%">ID</th><th style="width:20%">Check</th><th style="width:11%">Status</th><th style="width:41%">Evidence Summary &amp; Snippet</th><th style="width:22%">Exact Public Source(s)</th></tr></thead><tbody><tr><td class="col-id"><code>C05</code></td><td class="col-name"><strong>SSO / MFA &amp; RBAC</strong></td><td class="col-status"><span class="badge badge-amber">AMBER</span></td><td class="col-ev"><div>Public pages confirm SSO (SAML/OIDC), but full SSO + MFA + RBAC coverage was not confirmed.</div><div class="snippet">“Enterprise-level authentication through SAML SSO”</div></td><td class="col-src"><a class="src-link" href="https://openai.com/enterprise-privacy/" target="_blank" rel="noopener noreferrer">openai.com/enterprise-privacy</a></td></tr><tr><td class="col-id"><code>C06</code></td><td class="col-name"><strong>Encryption in transit / at rest</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public security pages confirm encryption both in transit and at rest.</div><div class="snippet">“Your content is encrypted at rest and in transit between you and OpenAI, and between OpenAI and its service providers.”</div></td><td class="col-src"><a class="src-link" href="https://openai.com/security-and-privacy/" target="_blank" rel="noopener noreferrer">openai.com/security-and-privacy</a><a class="src-link" href="https://openai.com/enterprise-privacy/" target="_blank" rel="noopener noreferrer">openai.com/enterprise-privacy</a></td></tr><tr><td class="col-id"><code>C07</code></td><td class="col-name"><strong>Business continuity (BCP/DR) &amp; uptime SLA</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public pages confirm BCP/DR, Public Status Page.</div><div class="snippet">“Business Continuity/Disaster Recovery (BC/DR) Policy”</div></td><td class="col-src"><a class="src-link" href="https://trust.openai.com/" target="_blank" rel="noopener noreferrer">trust.openai.com</a><a class="src-link" href="https://trust.openai.com/?bs2cb=9e7499106794e973&amp;itemName=application_security&amp;itemUid=a5bb6b4d-c23b-4d4f-9da1-bedf5dc74ff5&amp;source=click" target="_blank" rel="noopener noreferrer">trust.openai.com</a><a class="src-link" href="https://trust.openai.com/?bs2cb=9e7499106794e973&amp;itemName=endpoint_security&amp;itemUid=a5bb6b4d-c23b-4d4f-9da1-bedf5dc74ff5&amp;source=click" target="_blank" rel="noopener noreferrer">trust.openai.com</a></td></tr><tr><td class="col-id"><code>C08</code></td><td class="col-name"><strong>Vulnerability disclosure, security.txt &amp; bug bounty</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Verified /.well-known/security.txt and public vulnerability disclosure / bug bounty programme.</div><div class="snippet">“-----BEGIN PGP SIGNED MESSAGE----- | Hash: SHA512 | #”</div></td><td class="col-src"><a class="src-link" href="https://openai.com/.well-known/security.txt" target="_blank" rel="noopener noreferrer">openai.com/.well-known/security.txt</a><a class="src-link" href="https://openai.com/enterprise-privacy/" target="_blank" rel="noopener noreferrer">openai.com/enterprise-privacy</a><a class="src-link" href="https://trust.openai.com/" target="_blank" rel="noopener noreferrer">trust.openai.com</a></td></tr><tr><td class="col-id"><code>C09</code></td><td class="col-name"><strong>Public breach / CVE track record</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Live NVD CVE API lookup verified zero product-matched CVEs (confirm any non-CVE SaaS incidents with vendor).</div><div class="snippet">“Live NVD CVE API v2.0 lookup for &#x27;openai&#x27; (domain: openai.com): 196 raw keyword hits returned; 0 product-matched CVE(s) identified.”</div></td><td class="col-src"><a class="src-link" href="https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=openai&amp;resultsPerPage=15" target="_blank" rel="noopener noreferrer">services.nvd.nist.gov/rest/json/cves/2.0</a></td></tr></tbody></table></div><h3 class="group-heading">Privacy &amp; Supply Chain</h3><div class="table-wrap"><table><thead><tr><th style="width:6%">ID</th><th style="width:20%">Check</th><th style="width:11%">Status</th><th style="width:41%">Evidence Summary &amp; Snippet</th><th style="width:22%">Exact Public Source(s)</th></tr></thead><tbody><tr><td class="col-id"><code>C10</code></td><td class="col-name"><strong>Data retention &amp; deletion</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public policies specify customer data retention periods and deletion/erasure timelines.</div><div class="snippet">“Any deleted conversations are removed from our systems within 30 days, unless we are legally required to retain them.”</div></td><td class="col-src"><a class="src-link" href="https://openai.com/enterprise-privacy/" target="_blank" rel="noopener noreferrer">openai.com/enterprise-privacy</a><a class="src-link" href="https://openai.com/policies/data-processing-addendum/" target="_blank" rel="noopener noreferrer">openai.com/policies/data-processing-addendum</a><a class="src-link" href="https://openai.com/policies/row-privacy-policy/" target="_blank" rel="noopener noreferrer">openai.com/policies/row-privacy-policy</a></td></tr><tr><td class="col-id"><code>C11</code></td><td class="col-name"><strong>Subprocessor transparency &amp; change notice</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public subprocessor register and advance change-notification / objection process are documented.</div><div class="snippet">“OpenAI will notify Customer of any changes to the Sub-Processor List via blog post, notification within the Services or other reasonable means, or via email if Customer subscribes to email notifications on the Sub-Processor List…”</div></td><td class="col-src"><a class="src-link" href="https://openai.com/policies/data-processing-addendum/" target="_blank" rel="noopener noreferrer">openai.com/policies/data-processing-addendum</a></td></tr></tbody></table></div><h3 class="group-heading">AI &amp; Agentic Controls</h3><div class="table-wrap"><table><thead><tr><th style="width:6%">ID</th><th style="width:20%">Check</th><th style="width:11%">Status</th><th style="width:41%">Evidence Summary &amp; Snippet</th><th style="width:22%">Exact Public Source(s)</th></tr></thead><tbody><tr><td class="col-id"><code>C12</code></td><td class="col-name"><strong>Model-training defaults / opt-out</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public pages explicitly state business/API/customer data is not used to train AI models by default.</div><div class="snippet">“We do not train our models on your data by default”</div></td><td class="col-src"><a class="src-link" href="https://openai.com/enterprise-privacy/" target="_blank" rel="noopener noreferrer">openai.com/enterprise-privacy</a></td></tr><tr><td class="col-id"><code>C13</code></td><td class="col-name"><strong>Zero-data-retention (ZDR) availability</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public documentation confirms Zero-Data-Retention (ZDR) or non-persistence of AI prompts/inputs.</div><div class="snippet">“You can also request zero data retention (ZDR) for eligible endpoints if you have a qualifying use-case.”</div></td><td class="col-src"><a class="src-link" href="https://openai.com/enterprise-privacy/" target="_blank" rel="noopener noreferrer">openai.com/enterprise-privacy</a></td></tr><tr><td class="col-id"><code>C14</code></td><td class="col-name"><strong>Tool/connector read-vs-write permissions</strong></td><td class="col-status"><span class="badge badge-ask">Ask Vendor</span></td><td class="col-ev"><div>No public documentation detailing read-vs-write permission scoping for tools, connectors, or API tokens was found in the fetched pages.</div></td><td class="col-src"><span class="muted">—</span></td></tr><tr><td class="col-id"><code>C15</code></td><td class="col-name"><strong>Untrusted-data &amp; prompt-injection boundaries</strong></td><td class="col-status"><span class="badge badge-ask">Ask Vendor</span></td><td class="col-ev"><div>No public technical documentation on prompt-injection mitigations or untrusted-data isolation boundaries was found in the fetched pages.</div></td><td class="col-src"><span class="muted">—</span></td></tr><tr><td class="col-id"><code>C16</code></td><td class="col-name"><strong>Human-in-the-loop approval gates</strong></td><td class="col-status"><span class="badge badge-ask">Ask Vendor</span></td><td class="col-ev"><div>No public evidence of configurable human-in-the-loop approval gates before write or tool actions was found in the fetched pages.</div></td><td class="col-src"><span class="muted">—</span></td></tr><tr><td class="col-id"><code>C17</code></td><td class="col-name"><strong>Autonomous action audit logs</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public security docs confirm exportable or SIEM-integrated audit logging for user/API actions.</div><div class="snippet">“Your organization has control over workspaces, and workspace admins can access an audit log of conversations and GPTs through the Enterprise Compliance API⁠⁠(opens in a new window). ​​Authorized OpenAI employees will only ever…”</div></td><td class="col-src"><a class="src-link" href="https://openai.com/enterprise-privacy/" target="_blank" rel="noopener noreferrer">openai.com/enterprise-privacy</a><a class="src-link" href="https://openai.com/security-and-privacy/" target="_blank" rel="noopener noreferrer">openai.com/security-and-privacy</a></td></tr><tr><td class="col-id"><code>C18</code></td><td class="col-name"><strong>Third-party LLM / subprocessor chaining</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public docs explicitly disclose downstream AI/LLM model providers or confirm first-party model hosting.</div><div class="snippet">“Enterprise-grade ChatGPT connected to company data, powered by OpenAI’s models, products, and expertise.”</div></td><td class="col-src"><a class="src-link" href="https://openai.com/product-compliance-status/" target="_blank" rel="noopener noreferrer">openai.com/product-compliance-status</a></td></tr></tbody></table></div>
+
+  <h2>Targeted Follow-Up Questions (Prioritised)</h2>
+  <ol class="questions">
+    <li><span class="badge badge-ask">Ask Vendor</span> <strong>C15 (Untrusted-data &amp; prompt-injection boundaries):</strong> What architectural controls does OpenAI enforce to prevent indirect prompt injection and isolate untrusted external content from privileged actions in Autonomous coding and workflow agents connected to internal repositories and APIs?</li><li><span class="badge badge-ask">Ask Vendor</span> <strong>C14 (Tool/connector read-vs-write permissions):</strong> Can OpenAI&#x27;s connectors, integrations, and API tokens be restricted to least-privilege read-only scopes, and how are write permissions isolated for Autonomous coding and workflow agents connected to internal repositories and APIs?</li><li><span class="badge badge-ask">Ask Vendor</span> <strong>C16 (Human-in-the-loop approval gates):</strong> Can administrators enforce mandatory human-in-the-loop approval gates in OpenAI before any state-changing, external, or destructive action executes for Autonomous coding and workflow agents connected to internal repositories and APIs?</li><li><span class="badge badge-amber">AMBER</span> <strong>C04 (Incident / breach notification SLA):</strong> What is OpenAI&#x27;s binding contractual SLA (in hours) for notifying customers of a confirmed security incident or personal data breach affecting customer data?</li><li><span class="badge badge-amber">AMBER</span> <strong>C05 (SSO / MFA &amp; RBAC):</strong> Are SAML/OIDC SSO, enforced MFA, SCIM provisioning, and granular RBAC included on our target OpenAI plan without requiring an enterprise-only upgrade?</li>
+  </ol>
+
+  <h2>Pulled Public Documentation &amp; Fetch Log</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Category</th>
+          <th>Outcome</th>
+          <th>HTTP</th>
+          <th>Chars / Size</th>
+          <th>Exact Public URL</th>
+          <th>Note</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Trust &amp; Security</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>3,838</td><td><a class="src-link" href="https://openai.com" target="_blank" rel="noopener noreferrer">openai.com</a></td><td>Fetched cleanly.</td></tr><tr><td>AI Governance</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>15,532</td><td><a class="src-link" href="https://openai.com/enterprise-privacy/" target="_blank" rel="noopener noreferrer">openai.com/enterprise-privacy</a></td><td>Fetched cleanly.</td></tr><tr><td>Privacy &amp; DPA</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>21,359</td><td><a class="src-link" href="https://openai.com/policies/data-processing-addendum/" target="_blank" rel="noopener noreferrer">openai.com/policies/data-processing-addendum</a></td><td>Fetched cleanly.</td></tr><tr><td>Privacy &amp; DPA</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>29,807</td><td><a class="src-link" href="https://openai.com/policies/row-privacy-policy/" target="_blank" rel="noopener noreferrer">openai.com/policies/row-privacy-policy</a></td><td>Fetched cleanly.</td></tr><tr><td>Subprocessors</td><td><span class="badge badge-amber">js_shell</span></td><td>200</td><td>0</td><td><a class="src-link" href="https://platform.openai.com/subprocessors" target="_blank" rel="noopener noreferrer">platform.openai.com/subprocessors</a></td><td>JS-rendered SPA shell (0 extracted chars, 3 scripts); requires headless browser.</td></tr><tr><td>Vulnerability &amp; Advisories</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>1,272</td><td><a class="src-link" href="https://openai.com/.well-known/security.txt" target="_blank" rel="noopener noreferrer">openai.com/.well-known/security.txt</a></td><td>Plain-text public disclosure fetched.</td></tr><tr><td>Trust &amp; Security</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>6,480</td><td><a class="src-link" href="https://trust.openai.com/" target="_blank" rel="noopener noreferrer">trust.openai.com</a></td><td>Fetched cleanly.</td></tr><tr><td>Privacy &amp; DPA</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>6,659</td><td><a class="src-link" href="https://openai.com/security-and-privacy/" target="_blank" rel="noopener noreferrer">openai.com/security-and-privacy</a></td><td>Fetched cleanly.</td></tr><tr><td>Resilience &amp; Status</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>1,868</td><td><a class="src-link" href="https://status.openai.com/" target="_blank" rel="noopener noreferrer">status.openai.com</a></td><td>Fetched cleanly.</td></tr><tr><td>Trust &amp; Security</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>6,480</td><td><a class="src-link" href="https://trust.openai.com/?bs2cb=9e7499106794e973&amp;itemName=application_security&amp;itemUid=a5bb6b4d-c23b-4d4f-9da1-bedf5dc74ff5&amp;source=click" target="_blank" rel="noopener noreferrer">trust.openai.com</a></td><td>Fetched cleanly.</td></tr><tr><td>Trust &amp; Security</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>6,480</td><td><a class="src-link" href="https://trust.openai.com/?bs2cb=9e7499106794e973&amp;itemName=endpoint_security&amp;itemUid=a5bb6b4d-c23b-4d4f-9da1-bedf5dc74ff5&amp;source=click" target="_blank" rel="noopener noreferrer">trust.openai.com</a></td><td>Fetched cleanly.</td></tr><tr><td>Trust &amp; Security</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>6,480</td><td><a class="src-link" href="https://trust.openai.com/?bs2cb=9e7499106794e973&amp;itemName=certifications&amp;itemUid=a5bb6b4d-c23b-4d4f-9da1-bedf5dc74ff5&amp;source=click" target="_blank" rel="noopener noreferrer">trust.openai.com</a></td><td>Fetched cleanly.</td></tr><tr><td>Trust &amp; Security</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>6,480</td><td><a class="src-link" href="https://trust.openai.com/?bs2cb=9e7499106794e973&amp;itemName=data_security&amp;itemUid=a5bb6b4d-c23b-4d4f-9da1-bedf5dc74ff5&amp;source=click" target="_blank" rel="noopener noreferrer">trust.openai.com</a></td><td>Fetched cleanly.</td></tr><tr><td>Privacy &amp; DPA</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>6,480</td><td><a class="src-link" href="https://trust.openai.com/?bs2cb=9e7499106794e973&amp;itemName=legal&amp;itemUid=a5bb6b4d-c23b-4d4f-9da1-bedf5dc74ff5&amp;source=click" target="_blank" rel="noopener noreferrer">trust.openai.com</a></td><td>Fetched cleanly.</td></tr><tr><td>Trust &amp; Security</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>6,480</td><td><a class="src-link" href="https://trust.openai.com/?bs2cb=9e7499106794e973&amp;itemName=network_security&amp;itemUid=a5bb6b4d-c23b-4d4f-9da1-bedf5dc74ff5&amp;source=click" target="_blank" rel="noopener noreferrer">trust.openai.com</a></td><td>Fetched cleanly.</td></tr><tr><td>Privacy &amp; DPA</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>6,480</td><td><a class="src-link" href="https://trust.openai.com/?bs2cb=9e7499106794e973&amp;itemName=data_privacy&amp;itemUid=a5bb6b4d-c23b-4d4f-9da1-bedf5dc74ff5&amp;source=click" target="_blank" rel="noopener noreferrer">trust.openai.com</a></td><td>Fetched cleanly.</td></tr><tr><td>Privacy &amp; DPA</td><td><span class="badge badge-na">error</span></td><td>200</td><td>0</td><td><a class="src-link" href="https://cdn.openai.com/osa/openai-sdpa.pdf" target="_blank" rel="noopener noreferrer">cdn.openai.com/osa/openai-sdpa.pdf</a></td><td>Expected PDF but response did not have a valid %PDF header.</td></tr><tr><td>Certifications &amp; ISO</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>4,240</td><td><a class="src-link" href="https://openai.com/product-compliance-status/" target="_blank" rel="noopener noreferrer">openai.com/product-compliance-status</a></td><td>Fetched cleanly.</td></tr><tr><td>Vulnerability &amp; Advisories</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>131</td><td><a class="src-link" href="https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=openai&amp;resultsPerPage=15" target="_blank" rel="noopener noreferrer">services.nvd.nist.gov/rest/json/cves/2.0</a></td><td>Live NVD lookup complete: 0 product-matched CVE(s) out of 196 keyword hits.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <footer>
+    <span>100% public vendor evidence only · Zero confidential or fabricated data</span>
+    <span>Rubric v1.1.0 · 2026-12-28 18:49 GMT</span>
+  </footer>
+</div>
+</body>
+</html>

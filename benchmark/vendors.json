@@ -1,0 +1,178 @@
+{
+  "description": "10-vendor public SaaS & AI benchmark exercising Tiers 1, 2, and 3. Seed URLs are public pages fetched live during triage (never pre-baked answers).",
+  "vendors": [
+    {
+      "name": "OpenAI",
+      "url": "https://openai.com",
+      "use_case": "Autonomous coding and workflow agents connected to internal repositories and APIs",
+      "sensitive_data": true,
+      "autonomous_writes": true,
+      "ai_applicable": true,
+      "nvd_query": "openai",
+      "nvd_product_tokens": ["openai", "chatgpt"],
+      "seed_urls": [
+        "https://openai.com/security-and-privacy/",
+        "https://openai.com/enterprise-privacy/",
+        "https://openai.com/policies/row-privacy-policy/",
+        "https://openai.com/policies/data-processing-addendum/",
+        "https://platform.openai.com/subprocessors",
+        "https://trust.openai.com/",
+        "https://status.openai.com/"
+      ]
+    },
+    {
+      "name": "Anthropic",
+      "url": "https://www.anthropic.com",
+      "use_case": "Autonomous AI engineering and document-processing agents with tool execution",
+      "sensitive_data": true,
+      "autonomous_writes": true,
+      "ai_applicable": true,
+      "nvd_query": "anthropic",
+      "nvd_product_tokens": ["anthropic", "claude"],
+      "seed_urls": [
+        "https://www.anthropic.com/legal/privacy",
+        "https://www.anthropic.com/legal/commercial-terms",
+        "https://privacy.claude.com/en/",
+        "https://trust.anthropic.com/",
+        "https://status.anthropic.com/"
+      ]
+    },
+    {
+      "name": "Vercel",
+      "url": "https://vercel.com",
+      "use_case": "Automated production web deployments and AI-assisted build pipelines",
+      "sensitive_data": true,
+      "autonomous_writes": true,
+      "ai_applicable": true,
+      "nvd_query": "vercel",
+      "nvd_product_tokens": ["vercel", "next.js"],
+      "seed_urls": [
+        "https://vercel.com/security",
+        "https://vercel.com/docs/security",
+        "https://vercel.com/legal/privacy-policy",
+        "https://vercel.com/legal/dpa",
+        "https://www.vercel-status.com/"
+      ]
+    },
+    {
+      "name": "Zapier",
+      "url": "https://zapier.com",
+      "use_case": "Automated cross-application workflows and AI actions writing to business SaaS tools",
+      "sensitive_data": true,
+      "autonomous_writes": true,
+      "ai_applicable": true,
+      "nvd_query": "zapier",
+      "nvd_product_tokens": ["zapier"],
+      "seed_urls": [
+        "https://zapier.com/legal/data-privacy",
+        "https://zapier.com/legal/data-processing-addendum",
+        "https://zapier.com/legal/subprocessors",
+        "https://trust.zapier.com/",
+        "https://status.zapier.com/"
+      ]
+    },
+    {
+      "name": "Cursor",
+      "url": "https://cursor.com",
+      "use_case": "AI-native code editor with autonomous multi-file edits and terminal commands",
+      "sensitive_data": true,
+      "autonomous_writes": true,
+      "ai_applicable": true,
+      "nvd_query": "cursor",
+      "nvd_product_tokens": ["cursor.com", "anysphere", "cursor"],
+      "seed_urls": [
+        "https://cursor.com/security",
+        "https://cursor.com/privacy",
+        "https://cursor.com/terms-of-service",
+        "https://trust.cursor.com/",
+        "https://status.cursor.com/"
+      ]
+    },
+    {
+      "name": "Notion",
+      "url": "https://www.notion.com",
+      "use_case": "Internal knowledge base and AI-assisted document summarisation",
+      "sensitive_data": true,
+      "autonomous_writes": false,
+      "ai_applicable": true,
+      "nvd_query": "notion",
+      "nvd_product_tokens": ["notion.so", "notion.com", "notion"],
+      "seed_urls": [
+        "https://www.notion.com/security",
+        "https://www.notion.com/help/notion-ai-security-practices",
+        "https://www.notion.com/help/security-and-privacy",
+        "https://trust.notion.com/",
+        "https://status.notion.so/"
+      ]
+    },
+    {
+      "name": "Linear",
+      "url": "https://linear.app",
+      "use_case": "Internal software issue tracking and AI-assisted ticket triage",
+      "sensitive_data": true,
+      "autonomous_writes": false,
+      "ai_applicable": true,
+      "nvd_query": "linear.app",
+      "nvd_product_tokens": ["linear.app", "linear"],
+      "seed_urls": [
+        "https://linear.app/security",
+        "https://linear.app/privacy",
+        "https://linear.app/dpa",
+        "https://linear.app/subprocessors",
+        "https://trust.linear.app/",
+        "https://linearstatus.com/"
+      ]
+    },
+    {
+      "name": "Slack",
+      "url": "https://slack.com",
+      "use_case": "Internal team messaging and AI thread summarisation",
+      "sensitive_data": true,
+      "autonomous_writes": false,
+      "ai_applicable": true,
+      "nvd_query": "slack",
+      "nvd_product_tokens": ["slack.com", "slack"],
+      "seed_urls": [
+        "https://slack.com/trust/security",
+        "https://slack.com/trust/compliance",
+        "https://slack.com/trust/data-management/privacy-principles",
+        "https://slack.com/terms-of-service/data-processing",
+        "https://slack-status.com/"
+      ]
+    },
+    {
+      "name": "Figma",
+      "url": "https://www.figma.com",
+      "use_case": "Public marketing wireframes and non-sensitive UI design prototyping",
+      "sensitive_data": false,
+      "autonomous_writes": false,
+      "ai_applicable": true,
+      "nvd_query": "figma",
+      "nvd_product_tokens": ["figma.com", "figma"],
+      "seed_urls": [
+        "https://www.figma.com/security/",
+        "https://www.figma.com/legal/privacy/",
+        "https://www.figma.com/legal/dpa/",
+        "https://status.figma.com/"
+      ]
+    },
+    {
+      "name": "Loom",
+      "url": "https://www.loom.com",
+      "use_case": "Asynchronous product walkthrough recordings containing non-sensitive content",
+      "sensitive_data": false,
+      "autonomous_writes": false,
+      "ai_applicable": true,
+      "nvd_query": "loom atlassian",
+      "nvd_product_tokens": ["loom.com", "loom"],
+      "seed_urls": [
+        "https://www.loom.com/security",
+        "https://www.atlassian.com/trust/security",
+        "https://www.atlassian.com/legal/privacy-policy",
+        "https://www.atlassian.com/legal/data-processing-addendum",
+        "https://www.atlassian.com/legal/sub-processors",
+        "https://loom.statuspage.io/"
+      ]
+    }
+  ]
+}

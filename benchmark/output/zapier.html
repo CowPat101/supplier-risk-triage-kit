@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supplier Risk Triage Brief — Zapier</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --border: #e2e8f0;
+    --accent: #1d4ed8;
+    --green-bg: #dcfce7; --green-ink: #166534;
+    --amber-bg: #fef3c7; --amber-ink: #92400e;
+    --red-bg: #fee2e2; --red-ink: #991b1b;
+    --ask-bg: #e0e7ff; --ask-ink: #3730a3;
+    --na-bg: #f1f5f9; --na-ink: #475569;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px 16px; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    line-height: 1.45; font-size: 14px;
+  }
+  .page {
+    max-width: 1120px; margin: 0 auto; background: var(--card);
+    border: 1px solid var(--border); border-radius: 12px; padding: 28px 32px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  }
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start;
+    gap: 16px; border-bottom: 2px solid var(--border); padding-bottom: 16px; margin-bottom: 18px;
+  }
+  h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: -0.01em; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .meta a { color: var(--accent); text-decoration: none; }
+  .meta a:hover { text-decoration: underline; }
+  .tier-pill {
+    padding: 8px 14px; border-radius: 8px; font-weight: 700; font-size: 14px; white-space: nowrap;
+  }
+  .tier-1 { background: var(--red-bg); color: var(--red-ink); border: 1px solid #fecaca; }
+  .tier-2 { background: var(--amber-bg); color: var(--amber-ink); border: 1px solid #fde68a; }
+  .tier-3 { background: var(--green-bg); color: var(--green-ink); border: 1px solid #bbf7d0; }
+  .callout {
+    background: #f8fafc; border-left: 4px solid var(--accent); padding: 12px 14px;
+    border-radius: 6px; margin-bottom: 18px; font-size: 13px;
+  }
+  .summary-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px; margin-bottom: 20px;
+  }
+  .stat-card {
+    border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; text-align: center;
+  }
+  .stat-val { font-size: 22px; font-weight: 700; line-height: 1.2; }
+  .stat-lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+  h2 { font-size: 16px; margin: 22px 0 10px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  .group-heading { font-size: 14px; margin: 16px 0 8px; color: #1e293b; }
+  .table-wrap { overflow-x: auto; margin-bottom: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #f1f5f9; font-weight: 600; font-size: 12px; color: #334155; }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; white-space: nowrap;
+  }
+  .badge-green { background: var(--green-bg); color: var(--green-ink); }
+  .badge-amber { background: var(--amber-bg); color: var(--amber-ink); }
+  .badge-red { background: var(--red-bg); color: var(--red-ink); }
+  .badge-ask { background: var(--ask-bg); color: var(--ask-ink); }
+  .badge-na { background: var(--na-bg); color: var(--na-ink); }
+  .snippet {
+    margin-top: 5px; font-size: 12px; color: var(--muted); font-style: italic;
+    background: #f8fafc; padding: 5px 8px; border-radius: 4px; border-left: 2px solid #cbd5e1;
+  }
+  .src-link {
+    display: inline-block; color: var(--accent); text-decoration: none;
+    font-size: 12px; margin-right: 8px; word-break: break-all;
+  }
+  .src-link:hover { text-decoration: underline; }
+  .muted { color: var(--muted); }
+  .questions { padding-left: 20px; margin: 8px 0 18px; }
+  .questions li { margin-bottom: 8px; }
+  footer {
+    margin-top: 22px; padding-top: 12px; border-top: 1px solid var(--border);
+    color: var(--muted); font-size: 12px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+  @media print {
+    body { background: #fff; padding: 0; font-size: 11px; }
+    .page { box-shadow: none; border: none; padding: 0; max-width: 100%; }
+    a { color: #1d4ed8; }
+    .group-heading { page-break-after: avoid; }
+    tr { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div>
+      <h1>Supplier Risk Triage Brief — Zapier</h1>
+      <div class="meta">
+        Primary URL: <a href="https://zapier.com" target="_blank" rel="noopener noreferrer">https://zapier.com</a>
+        &nbsp;·&nbsp; Use case: <strong>Automated cross-application workflows and AI actions writing to business SaaS tools</strong>
+        &nbsp;·&nbsp; Assessed: 2026-12-28 18:49 GMT
+      </div>
+      <div class="meta" style="margin-top:4px;">
+        Sensitive data: <strong>Yes</strong> ·
+        Autonomous writes: <strong>Yes</strong> ·
+        AI/Agentic scope: <strong>Applicable</strong>
+      </div>
+    </div>
+    <div class="tier-pill tier-1">Tier 1 (Deep Review)</div>
+  </header>
+
+  <div class="callout">
+    <strong>Tiering rationale:</strong> Assigned Tier 1 (Deep Review) because the intended use case involves autonomous write actions alongside sensitive or internal data.<br>
+    <strong>Recommended action:</strong> Flag for full security architecture, contractual DPA/AI addendum, and assume-breach review prior to production enablement.
+  </div>
+
+  <div class="summary-grid">
+    <div class="stat-card"><div class="stat-val" style="color:var(--green-ink)">12</div><div class="stat-lbl">Green</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--amber-ink)">3</div><div class="stat-lbl">Amber</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--red-ink)">0</div><div class="stat-lbl">Red</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--ask-ink)">3</div><div class="stat-lbl">Ask Vendor</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--na-ink)">0</div><div class="stat-lbl">N/A</div></div>
+    <div class="stat-card"><div class="stat-val">18/18</div><div class="stat-lbl">Pages OK (0 blk · 0 JS)</div></div>
+  </div>
+
+  <h2>Assessment Breakdown (18 Checks)</h2>
+  <h3 class="group-heading">Core TPRM &amp; Governance</h3><div class="table-wrap"><table><thead><tr><th style="width:6%">ID</th><th style="width:20%">Check</th><th style="width:11%">Status</th><th style="width:41%">Evidence Summary &amp; Snippet</th><th style="width:22%">Exact Public Source(s)</th></tr></thead><tbody><tr><td class="col-id"><code>C01</code></td><td class="col-name"><strong>ISO certifications &amp; external attestations</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public pages confirm SOC 2 Type II, ISO/IEC 27001, Penetration Testing.</div><div class="snippet">“SOC 2 Type II &amp; SOC 3”</div></td><td class="col-src"><a class="src-link" href="https://zapier.com" target="_blank" rel="noopener noreferrer">zapier.com</a><a class="src-link" href="https://zapier.com/legal/data-privacy" target="_blank" rel="noopener noreferrer">zapier.com/legal/data-privacy</a><a class="src-link" href="https://zapier.com/legal/data-processing-addendum" target="_blank" rel="noopener noreferrer">zapier.com/legal/data-processing-addendum</a></td></tr><tr><td class="col-id"><code>C02</code></td><td class="col-name"><strong>Data residency &amp; cross-border transfers</strong></td><td class="col-status"><span class="badge badge-amber">AMBER</span></td><td class="col-ev"><div>Public pages confirm cross-border transfer mechanisms, but regional data residency options were not fully detailed.</div><div class="snippet">“Data Privacy Framework (DPF) Program”</div></td><td class="col-src"><a class="src-link" href="https://zapier.com/legal/data-privacy" target="_blank" rel="noopener noreferrer">zapier.com/legal/data-privacy</a><a class="src-link" href="https://zapier.com/legal/data-processing-addendum" target="_blank" rel="noopener noreferrer">zapier.com/legal/data-processing-addendum</a><a class="src-link" href="https://zapier.com/security-compliance" target="_blank" rel="noopener noreferrer">zapier.com/security-compliance</a></td></tr><tr><td class="col-id"><code>C03</code></td><td class="col-name"><strong>DPA / GDPR / UK GDPR terms</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public legal pages confirm DPA, UK GDPR, SCCs terms.</div><div class="snippet">“Zapier regularly reviews and periodically updates its Privacy Policy, Data Processing Addendum, and Terms of Service with respect to compliance with such data privacy laws and regulations.”</div></td><td class="col-src"><a class="src-link" href="https://zapier.com/legal/data-privacy" target="_blank" rel="noopener noreferrer">zapier.com/legal/data-privacy</a><a class="src-link" href="https://zapier.com/legal/data-processing-addendum" target="_blank" rel="noopener noreferrer">zapier.com/legal/data-processing-addendum</a><a class="src-link" href="https://trust.zapier.com/" target="_blank" rel="noopener noreferrer">trust.zapier.com</a></td></tr><tr><td class="col-id"><code>C04</code></td><td class="col-name"><strong>Incident / breach notification SLA</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public terms specify a security/breach notification SLA of 48 hours (within 72h threshold).</div><div class="snippet">“If Zapier becomes aware of a Security Incident, Zapier will (a) notify you without undue delay, and not later than 48 hours after Zapier discovers the Security Incident, and (b) make reasonable efforts to identify the cause of…”</div></td><td class="col-src"><a class="src-link" href="https://zapier.com/legal/data-processing-addendum" target="_blank" rel="noopener noreferrer">zapier.com/legal/data-processing-addendum</a></td></tr></tbody></table></div><h3 class="group-heading">Security &amp; Resilience</h3><div class="table-wrap"><table><thead><tr><th style="width:6%">ID</th><th style="width:20%">Check</th><th style="width:11%">Status</th><th style="width:41%">Evidence Summary &amp; Snippet</th><th style="width:22%">Exact Public Source(s)</th></tr></thead><tbody><tr><td class="col-id"><code>C05</code></td><td class="col-name"><strong>SSO / MFA &amp; RBAC</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public security pages confirm SSO (SAML/OIDC), MFA/2FA, RBAC/SCIM.</div><div class="snippet">“SSO + user provisioning”</div></td><td class="col-src"><a class="src-link" href="https://zapier.com" target="_blank" rel="noopener noreferrer">zapier.com</a><a class="src-link" href="https://zapier.com/security-compliance" target="_blank" rel="noopener noreferrer">zapier.com/security-compliance</a><a class="src-link" href="https://zapier.com/legal/data-processing-addendum" target="_blank" rel="noopener noreferrer">zapier.com/legal/data-processing-addendum</a></td></tr><tr><td class="col-id"><code>C06</code></td><td class="col-name"><strong>Encryption in transit / at rest</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public security pages confirm encryption both in transit and at rest.</div><div class="snippet">“In-transit: We make HTTPS encryption (also referred to as SSL or TLS) available on all our login interfaces and on every customer site hosted on Zapier products.”</div></td><td class="col-src"><a class="src-link" href="https://zapier.com/legal/data-processing-addendum" target="_blank" rel="noopener noreferrer">zapier.com/legal/data-processing-addendum</a><a class="src-link" href="https://zapier.com/security-compliance" target="_blank" rel="noopener noreferrer">zapier.com/security-compliance</a></td></tr><tr><td class="col-id"><code>C07</code></td><td class="col-name"><strong>Business continuity (BCP/DR) &amp; uptime SLA</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public pages confirm BCP/DR, Public Status Page.</div><div class="snippet">“Our products are designed to ensure redundancy and seamless failover.”</div></td><td class="col-src"><a class="src-link" href="https://zapier.com/legal/data-processing-addendum" target="_blank" rel="noopener noreferrer">zapier.com/legal/data-processing-addendum</a><a class="src-link" href="https://trust.zapier.com/" target="_blank" rel="noopener noreferrer">trust.zapier.com</a><a class="src-link" href="https://status.zapier.com/" target="_blank" rel="noopener noreferrer">status.zapier.com</a></td></tr><tr><td class="col-id"><code>C08</code></td><td class="col-name"><strong>Vulnerability disclosure, security.txt &amp; bug bounty</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Verified /.well-known/security.txt and public vulnerability disclosure / bug bounty programme.</div><div class="snippet">“# Do not send bug bounty reports here | Contact: mailto:security@zapier.com | # Send bug bounty reports here, or join us on HackerOne”</div></td><td class="col-src"><a class="src-link" href="https://zapier.com/.well-known/security.txt" target="_blank" rel="noopener noreferrer">zapier.com/.well-known/security.txt</a><a class="src-link" href="https://zapier.com/legal/data-processing-addendum" target="_blank" rel="noopener noreferrer">zapier.com/legal/data-processing-addendum</a><a class="src-link" href="https://trust.zapier.com/" target="_blank" rel="noopener noreferrer">trust.zapier.com</a></td></tr><tr><td class="col-id"><code>C09</code></td><td class="col-name"><strong>Public breach / CVE track record</strong></td><td class="col-status"><span class="badge badge-amber">AMBER</span></td><td class="col-ev"><div>Live NVD lookup matched 1 product CVE(s) including CRITICAL (CVE-2022-28802); confirm patch status.</div><div class="snippet">“CVE-2022-28802 [CRITICAL (CVSS 9.9), 2022-09-21]: Code by Zapier before 2022-08-17 allowed intra-account privilege escalation that included execution of Python or JavaScript code. In other words, Code by Zapier was providing a…”</div></td><td class="col-src"><a class="src-link" href="https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=zapier&amp;resultsPerPage=15" target="_blank" rel="noopener noreferrer">services.nvd.nist.gov/rest/json/cves/2.0</a></td></tr></tbody></table></div><h3 class="group-heading">Privacy &amp; Supply Chain</h3><div class="table-wrap"><table><thead><tr><th style="width:6%">ID</th><th style="width:20%">Check</th><th style="width:11%">Status</th><th style="width:41%">Evidence Summary &amp; Snippet</th><th style="width:22%">Exact Public Source(s)</th></tr></thead><tbody><tr><td class="col-id"><code>C10</code></td><td class="col-name"><strong>Data retention &amp; deletion</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public policies document customer data retention and deletion timelines.</div><div class="snippet">“Deletes customer data on request”</div></td><td class="col-src"><a class="src-link" href="https://trust.zapier.com/" target="_blank" rel="noopener noreferrer">trust.zapier.com</a></td></tr><tr><td class="col-id"><code>C11</code></td><td class="col-name"><strong>Subprocessor transparency &amp; change notice</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public subprocessor register and advance change-notification / objection process are documented.</div><div class="snippet">“In the event that Zapier updates the Subprocessor List, Zapier will provide fourteen (14) days’ advance written notice (which may be via email, a posting, notification on an online portal for our services, or other reasonable…”</div></td><td class="col-src"><a class="src-link" href="https://zapier.com/legal/data-processing-addendum" target="_blank" rel="noopener noreferrer">zapier.com/legal/data-processing-addendum</a><a class="src-link" href="https://trust.zapier.com/" target="_blank" rel="noopener noreferrer">trust.zapier.com</a><a class="src-link" href="https://zapier.com/legal/standard-contractual-clauses" target="_blank" rel="noopener noreferrer">zapier.com/legal/standard-contractual-clauses</a></td></tr></tbody></table></div><h3 class="group-heading">AI &amp; Agentic Controls</h3><div class="table-wrap"><table><thead><tr><th style="width:6%">ID</th><th style="width:20%">Check</th><th style="width:11%">Status</th><th style="width:41%">Evidence Summary &amp; Snippet</th><th style="width:22%">Exact Public Source(s)</th></tr></thead><tbody><tr><td class="col-id"><code>C12</code></td><td class="col-name"><strong>Model-training defaults / opt-out</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public pages explicitly state business/API/customer data is not used to train AI models by default.</div><div class="snippet">“Our artificial intelligence subprocessors do not use Customer Content to train, fine-tune, or improve their AI models.”</div></td><td class="col-src"><a class="src-link" href="https://zapier.com/legal/subprocessors" target="_blank" rel="noopener noreferrer">zapier.com/legal/subprocessors</a></td></tr><tr><td class="col-id"><code>C13</code></td><td class="col-name"><strong>Zero-data-retention (ZDR) availability</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public documentation confirms Zero-Data-Retention (ZDR) or non-persistence of AI prompts/inputs.</div><div class="snippet">“Zapier has implemented OpenAI’s Zero Day Retention (ZDR) feature.”</div></td><td class="col-src"><a class="src-link" href="https://zapier.com/legal/subprocessors" target="_blank" rel="noopener noreferrer">zapier.com/legal/subprocessors</a></td></tr><tr><td class="col-id"><code>C14</code></td><td class="col-name"><strong>Tool/connector read-vs-write permissions</strong></td><td class="col-status"><span class="badge badge-ask">Ask Vendor</span></td><td class="col-ev"><div>No public documentation detailing read-vs-write permission scoping for tools, connectors, or API tokens was found in the fetched pages.</div></td><td class="col-src"><span class="muted">—</span></td></tr><tr><td class="col-id"><code>C15</code></td><td class="col-name"><strong>Untrusted-data &amp; prompt-injection boundaries</strong></td><td class="col-status"><span class="badge badge-green">GREEN</span></td><td class="col-ev"><div>Public docs describe prompt-injection defences, instruction hierarchy, or sandboxed execution boundaries.</div><div class="snippet">“AI guardrails: Scan AI steps, agents, and MCP connections for PII, prompt injection, and toxicity.”</div></td><td class="col-src"><a class="src-link" href="https://zapier.com/security-compliance" target="_blank" rel="noopener noreferrer">zapier.com/security-compliance</a></td></tr><tr><td class="col-id"><code>C16</code></td><td class="col-name"><strong>Human-in-the-loop approval gates</strong></td><td class="col-status"><span class="badge badge-ask">Ask Vendor</span></td><td class="col-ev"><div>No public evidence of configurable human-in-the-loop approval gates before write or tool actions was found in the fetched pages.</div></td><td class="col-src"><span class="muted">—</span></td></tr><tr><td class="col-id"><code>C17</code></td><td class="col-name"><strong>Autonomous action audit logs</strong></td><td class="col-status"><span class="badge badge-amber">AMBER</span></td><td class="col-ev"><div>Audit or activity logging is mentioned, but autonomous/agentic action coverage and SIEM export were not fully detailed.</div><div class="snippet">“Zapier applies your policies, guardrails, and audit trail across workflows, agents, and AI steps.”</div></td><td class="col-src"><a class="src-link" href="https://zapier.com/security-compliance" target="_blank" rel="noopener noreferrer">zapier.com/security-compliance</a></td></tr><tr><td class="col-id"><code>C18</code></td><td class="col-name"><strong>Third-party LLM / subprocessor chaining</strong></td><td class="col-status"><span class="badge badge-ask">Ask Vendor</span></td><td class="col-ev"><div>No public disclosure clarifying third-party LLM providers or AI subprocessor chaining was found in the fetched pages.</div></td><td class="col-src"><span class="muted">—</span></td></tr></tbody></table></div>
+
+  <h2>Targeted Follow-Up Questions (Prioritised)</h2>
+  <ol class="questions">
+    <li><span class="badge badge-ask">Ask Vendor</span> <strong>C14 (Tool/connector read-vs-write permissions):</strong> Can Zapier&#x27;s connectors, integrations, and API tokens be restricted to least-privilege read-only scopes, and how are write permissions isolated for Automated cross-application workflows and AI actions writing to business SaaS tools?</li><li><span class="badge badge-ask">Ask Vendor</span> <strong>C16 (Human-in-the-loop approval gates):</strong> Can administrators enforce mandatory human-in-the-loop approval gates in Zapier before any state-changing, external, or destructive action executes for Automated cross-application workflows and AI actions writing to business SaaS tools?</li><li><span class="badge badge-ask">Ask Vendor</span> <strong>C18 (Third-party LLM / subprocessor chaining):</strong> Which third-party LLM or AI model providers receive customer data when using Zapier for Automated cross-application workflows and AI actions writing to business SaaS tools, can model routing be pinned, and do downstream providers enforce ZDR and non-training terms?</li><li><span class="badge badge-amber">AMBER</span> <strong>C17 (Autonomous action audit logs):</strong> Do Zapier&#x27;s audit logs record every automated/agentic tool invocation (actor, target, payload summary, timestamp), how long are logs retained, and can they stream to our SIEM?</li><li><span class="badge badge-amber">AMBER</span> <strong>C02 (Data residency &amp; cross-border transfers):</strong> Where will our organisation&#x27;s data be hosted and processed by Zapier for Automated cross-application workflows and AI actions writing to business SaaS tools, is UK/EU data residency available, and which lawful cross-border transfer mechanism applies?</li>
+  </ol>
+
+  <h2>Pulled Public Documentation &amp; Fetch Log</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Category</th>
+          <th>Outcome</th>
+          <th>HTTP</th>
+          <th>Chars / Size</th>
+          <th>Exact Public URL</th>
+          <th>Note</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Trust &amp; Security</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>24,320</td><td><a class="src-link" href="https://zapier.com" target="_blank" rel="noopener noreferrer">zapier.com</a></td><td>Fetched cleanly.</td></tr><tr><td>Privacy &amp; DPA</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>11,116</td><td><a class="src-link" href="https://zapier.com/legal/data-privacy" target="_blank" rel="noopener noreferrer">zapier.com/legal/data-privacy</a></td><td>Fetched cleanly.</td></tr><tr><td>Privacy &amp; DPA</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>36,683</td><td><a class="src-link" href="https://zapier.com/legal/data-processing-addendum" target="_blank" rel="noopener noreferrer">zapier.com/legal/data-processing-addendum</a></td><td>Fetched cleanly.</td></tr><tr><td>Subprocessors</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>7,468</td><td><a class="src-link" href="https://zapier.com/legal/subprocessors" target="_blank" rel="noopener noreferrer">zapier.com/legal/subprocessors</a></td><td>Fetched cleanly.</td></tr><tr><td>Vulnerability &amp; Advisories</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>402</td><td><a class="src-link" href="https://zapier.com/.well-known/security.txt" target="_blank" rel="noopener noreferrer">zapier.com/.well-known/security.txt</a></td><td>Plain-text public disclosure fetched.</td></tr><tr><td>Trust &amp; Security</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>12,158</td><td><a class="src-link" href="https://trust.zapier.com/" target="_blank" rel="noopener noreferrer">trust.zapier.com</a></td><td>Fetched cleanly.</td></tr><tr><td>Resilience &amp; Status</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>947</td><td><a class="src-link" href="https://status.zapier.com/" target="_blank" rel="noopener noreferrer">status.zapier.com</a></td><td>Fetched cleanly.</td></tr><tr><td>Certifications &amp; ISO</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>11,198</td><td><a class="src-link" href="https://zapier.com/security-compliance" target="_blank" rel="noopener noreferrer">zapier.com/security-compliance</a></td><td>Fetched cleanly.</td></tr><tr><td>Privacy &amp; DPA</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>41,707</td><td><a class="src-link" href="https://zapier.com/legal/terms-of-service" target="_blank" rel="noopener noreferrer">zapier.com/legal/terms-of-service</a></td><td>Fetched cleanly.</td></tr><tr><td>Vulnerability &amp; Advisories</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>8,492</td><td><a class="src-link" href="https://zapier.com/l/bug-bounty-program" target="_blank" rel="noopener noreferrer">zapier.com/l/bug-bounty-program</a></td><td>Fetched cleanly.</td></tr><tr><td>Vulnerability &amp; Advisories</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>3,278</td><td><a class="src-link" href="https://zapier.com/l/bug-bounty-program/submission" target="_blank" rel="noopener noreferrer">zapier.com/l/bug-bounty-program/submission</a></td><td>Fetched cleanly.</td></tr><tr><td>Trust &amp; Security</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>30,120</td><td><a class="src-link" href="https://zapier.com/apps/slack/integrations" target="_blank" rel="noopener noreferrer">zapier.com/apps/slack/integrations</a></td><td>Fetched cleanly.</td></tr><tr><td>Privacy &amp; DPA</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>32,564</td><td><a class="src-link" href="https://zapier.com/privacy?cookie-settings=1" target="_blank" rel="noopener noreferrer">zapier.com/privacy</a></td><td>Fetched cleanly.</td></tr><tr><td>Privacy &amp; DPA</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>32,564</td><td><a class="src-link" href="https://zapier.com/privacy" target="_blank" rel="noopener noreferrer">zapier.com/privacy</a></td><td>Fetched cleanly.</td></tr><tr><td>Privacy &amp; DPA</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>3,879</td><td><a class="src-link" href="https://zapier.com/legal" target="_blank" rel="noopener noreferrer">zapier.com/legal</a></td><td>Fetched cleanly.</td></tr><tr><td>Certifications &amp; ISO</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>3,408</td><td><a class="src-link" href="https://help.zapier.com/hc/en-us/articles/8496181993613-Security-and-compliance-at-Zapier" target="_blank" rel="noopener noreferrer">help.zapier.com/hc/en-us/articles/8496181993613-…</a></td><td>Fetched cleanly.</td></tr><tr><td>Privacy &amp; DPA</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>72,123</td><td><a class="src-link" href="https://zapier.com/legal/standard-contractual-clauses" target="_blank" rel="noopener noreferrer">zapier.com/legal/standard-contractual-clauses</a></td><td>Fetched cleanly.</td></tr><tr><td>Vulnerability &amp; Advisories</td><td><span class="badge badge-green">ok</span></td><td>200</td><td>400</td><td><a class="src-link" href="https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=zapier&amp;resultsPerPage=15" target="_blank" rel="noopener noreferrer">services.nvd.nist.gov/rest/json/cves/2.0</a></td><td>Live NVD lookup complete: 1 product-matched CVE(s) out of 7 keyword hits.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <footer>
+    <span>100% public vendor evidence only · Zero confidential or fabricated data</span>
+    <span>Rubric v1.1.0 · 2026-12-28 18:49 GMT</span>
+  </footer>
+</div>
+</body>
+</html>

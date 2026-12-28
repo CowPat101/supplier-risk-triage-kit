@@ -1,0 +1,659 @@
+{
+  "vendor_name": "Loom",
+  "vendor_slug": "loom",
+  "vendor_url": "https://www.loom.com",
+  "use_case": "Asynchronous product walkthrough recordings containing non-sensitive content",
+  "sensitive_data": false,
+  "autonomous_writes": false,
+  "ai_applicable": true,
+  "generated_at_london": "2026-12-28 18:50 GMT",
+  "rubric_version": "1.1.0",
+  "tier": {
+    "tier_id": "tier_3",
+    "level": 3,
+    "label": "Tier 3 (Fast-Track)",
+    "summary": "Low-risk SaaS with no sensitive data and no autonomous write actions.",
+    "review_action": "Fast-track onboarding subject to standard SSO/access hygiene and resolving any material RED or high-priority Ask Vendor items.",
+    "rationale": "Assigned Tier 3 (Fast-Track) because the use case involves neither sensitive data nor autonomous write actions."
+  },
+  "status_counts": {
+    "GREEN": 11,
+    "AMBER": 2,
+    "RED": 0,
+    "ASK_VENDOR": 5,
+    "N/A": 0
+  },
+  "fetch_counts": {
+    "total": 19,
+    "ok": 18,
+    "blocked": 0,
+    "js_shell": 0,
+    "http_error": 0,
+    "other_error": 1,
+    "pdf": 0
+  },
+  "findings": [
+    {
+      "check_id": "C01",
+      "number": 1,
+      "group": "Core TPRM & Governance",
+      "name": "ISO certifications & external attestations",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public pages confirm ISO/IEC 27001, Penetration Testing, SOC 2 (type unspecified).",
+      "evidence_snippet": "ISO 27001 or SOC 2;",
+      "source_urls": [
+        "https://www.atlassian.com/legal/security-measures",
+        "https://www.atlassian.com/legal/security-measures?disableOptimizely=true",
+        "https://www.atlassian.com/trust/security/security-practices"
+      ],
+      "detected_items": [
+        "ISO/IEC 27001",
+        "Penetration Testing",
+        "SOC 2 (type unspecified)"
+      ]
+    },
+    {
+      "check_id": "C02",
+      "number": 2,
+      "group": "Core TPRM & Governance",
+      "name": "Data residency & cross-border transfers",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public pages document hosting/data residency and lawful cross-border transfer mechanisms.",
+      "evidence_snippet": "Data residency: Atlassian allows you to manage where your data is hosted with data residency features.",
+      "source_urls": [
+        "https://www.atlassian.com/legal/data-processing-addendum",
+        "https://www.atlassian.com/legal/sub-processors",
+        "https://www.atlassian.com/legal/privacy-policy"
+      ],
+      "detected_items": [
+        "Hosting/Residency",
+        "Lawful Transfer Safeguards"
+      ]
+    },
+    {
+      "check_id": "C03",
+      "number": 3,
+      "group": "Core TPRM & Governance",
+      "name": "DPA / GDPR / UK GDPR terms",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public legal pages confirm DPA, UK GDPR, SCCs terms.",
+      "evidence_snippet": "Data processing addendum",
+      "source_urls": [
+        "https://www.atlassian.com/trust/data-protection",
+        "https://www.atlassian.com/legal/privacy-policy",
+        "https://www.atlassian.com/legal/data-processing-addendum"
+      ],
+      "detected_items": [
+        "DPA",
+        "UK GDPR",
+        "SCCs"
+      ]
+    },
+    {
+      "check_id": "C04",
+      "number": 4,
+      "group": "Core TPRM & Governance",
+      "name": "Incident / breach notification SLA",
+      "ai_only": false,
+      "status": "AMBER",
+      "summary": "Public terms commit to breach notification 'without undue delay' / promptly, but no numeric hour SLA was specified.",
+      "evidence_snippet": "Atlassian must notify Customer without undue delay and, where feasible, no later than seventy-two (72) hours after becoming aware of a Security Incident.",
+      "source_urls": [
+        "https://www.atlassian.com/legal/data-processing-addendum",
+        "https://www.atlassian.com/legal/security-measures",
+        "https://www.atlassian.com/legal/security-measures?disableOptimizely=true"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C05",
+      "number": 5,
+      "group": "Security & Resilience",
+      "name": "SSO / MFA & RBAC",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public security pages confirm SSO (SAML/OIDC), MFA/2FA, RBAC/SCIM.",
+      "evidence_snippet": "We offer SSO, SCIM as well as custom data retention policies and privacy settings.",
+      "source_urls": [
+        "https://www.loom.com",
+        "https://www.atlassian.com/trust/data-protection",
+        "https://www.atlassian.com/legal/security-measures"
+      ],
+      "detected_items": [
+        "SSO (SAML/OIDC)",
+        "MFA/2FA",
+        "RBAC/SCIM"
+      ]
+    },
+    {
+      "check_id": "C06",
+      "number": 6,
+      "group": "Security & Resilience",
+      "name": "Encryption in transit / at rest",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public security pages confirm encryption both in transit and at rest.",
+      "evidence_snippet": "Any customer data in Atlassian cloud products is encrypted in transit over public networks using TLS 1.2+ with Perfect Forward Secrecy (PFS) to protect it from unauthorized disclosure or modification.",
+      "source_urls": [
+        "https://www.atlassian.com/trust/security/security-practices",
+        "https://www.atlassian.com/legal/security-measures",
+        "https://www.atlassian.com/legal/security-measures?disableOptimizely=true"
+      ],
+      "detected_items": [
+        "In Transit (TLS)",
+        "At Rest (AES-256/Encrypted)"
+      ]
+    },
+    {
+      "check_id": "C07",
+      "number": 7,
+      "group": "Security & Resilience",
+      "name": "Business continuity (BCP/DR) & uptime SLA",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public pages confirm BCP/DR, Public Status Page.",
+      "evidence_snippet": "Atlassian maintains a standby replica in different availability zones for redundancy and failover capability.",
+      "source_urls": [
+        "https://www.atlassian.com/trust/data-protection",
+        "https://www.atlassian.com/legal/security-measures",
+        "https://www.atlassian.com/legal/security-measures?disableOptimizely=true"
+      ],
+      "detected_items": [
+        "BCP/DR",
+        "Public Status Page"
+      ]
+    },
+    {
+      "check_id": "C08",
+      "number": 8,
+      "group": "Security & Resilience",
+      "name": "Vulnerability disclosure, security.txt & bug bounty",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Verified /.well-known/security.txt and public vulnerability disclosure / bug bounty programme.",
+      "evidence_snippet": "-----BEGIN PGP SIGNED MESSAGE----- | Hash: SHA512 | Contact: https://www.atlassian.com/trust/security/report-a-vulnerability",
+      "source_urls": [
+        "https://loom.com/.well-known/security.txt",
+        "https://www.atlassian.com/legal/security-measures",
+        "https://www.atlassian.com/legal/security-measures?disableOptimizely=true"
+      ],
+      "detected_items": [
+        "RFC 9116 security.txt",
+        "VDP / Bug Bounty"
+      ]
+    },
+    {
+      "check_id": "C09",
+      "number": 9,
+      "group": "Security & Resilience",
+      "name": "Public breach / CVE track record",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Live NVD CVE API lookup verified zero product-matched CVEs (confirm any non-CVE SaaS incidents with vendor).",
+      "evidence_snippet": "Live NVD CVE API v2.0 lookup for 'loom atlassian' (domain: loom.com): 0 raw keyword hits returned; 0 product-matched CVE(s) identified.",
+      "source_urls": [
+        "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=loom+atlassian&resultsPerPage=15",
+        "https://www.atlassian.com/trust/data-protection",
+        "https://www.atlassian.com/trust/security/advisories"
+      ],
+      "detected_items": [
+        "0 matched NVD CVEs"
+      ]
+    },
+    {
+      "check_id": "C10",
+      "number": 10,
+      "group": "Privacy & Supply Chain",
+      "name": "Data retention & deletion",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public policies specify customer data retention periods and deletion/erasure timelines.",
+      "evidence_snippet": "19.4. generating and retaining logs that record access by Atlassian personnel to Customer Data or Customer Materials with respect to systems used in providing the Products, and protection of such logs against unauthorized…",
+      "source_urls": [
+        "https://www.atlassian.com/legal/security-measures",
+        "https://www.atlassian.com/legal/security-measures?disableOptimizely=true",
+        "https://www.atlassian.com/trust/security/security-practices"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C11",
+      "number": 11,
+      "group": "Privacy & Supply Chain",
+      "name": "Subprocessor transparency & change notice",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public subprocessor register and advance change-notification / objection process are documented.",
+      "evidence_snippet": "Atlassian maintains an up-to-date list of its Sub-processors here, which contains a mechanism for Customer to subscribe to notifications of new Sub-processors.",
+      "source_urls": [
+        "https://www.atlassian.com/legal/data-processing-addendum",
+        "https://www.atlassian.com/legal/sub-processors",
+        "https://www.atlassian.com/legal/privacy-policy"
+      ],
+      "detected_items": [
+        "Public Register",
+        "Change Notice"
+      ]
+    },
+    {
+      "check_id": "C12",
+      "number": 12,
+      "group": "AI & Agentic Controls",
+      "name": "Model-training defaults / opt-out",
+      "ai_only": true,
+      "status": "ASK_VENDOR",
+      "summary": "No explicit public statement on AI model-training defaults or opt-out was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C13",
+      "number": 13,
+      "group": "AI & Agentic Controls",
+      "name": "Zero-data-retention (ZDR) availability",
+      "ai_only": true,
+      "status": "ASK_VENDOR",
+      "summary": "No public documentation confirming or ruling out zero-data-retention (ZDR) for AI inputs/outputs was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C14",
+      "number": 14,
+      "group": "AI & Agentic Controls",
+      "name": "Tool/connector read-vs-write permissions",
+      "ai_only": true,
+      "status": "GREEN",
+      "summary": "Public docs confirm granular or read-vs-write permission scoping for tools, tokens, or connectors.",
+      "evidence_snippet": "3.2. secure forwarding and storage of relevant system logs to a centralized log platform of the cloud infrastructure with read-only access;",
+      "source_urls": [
+        "https://www.atlassian.com/legal/security-measures",
+        "https://www.atlassian.com/legal/security-measures?disableOptimizely=true"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C15",
+      "number": 15,
+      "group": "AI & Agentic Controls",
+      "name": "Untrusted-data & prompt-injection boundaries",
+      "ai_only": true,
+      "status": "ASK_VENDOR",
+      "summary": "No public technical documentation on prompt-injection mitigations or untrusted-data isolation boundaries was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C16",
+      "number": 16,
+      "group": "AI & Agentic Controls",
+      "name": "Human-in-the-loop approval gates",
+      "ai_only": true,
+      "status": "ASK_VENDOR",
+      "summary": "No public evidence of configurable human-in-the-loop approval gates before write or tool actions was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C17",
+      "number": 17,
+      "group": "AI & Agentic Controls",
+      "name": "Autonomous action audit logs",
+      "ai_only": true,
+      "status": "AMBER",
+      "summary": "Audit or activity logging is mentioned, but autonomous/agentic action coverage and SIEM export were not fully detailed.",
+      "evidence_snippet": "3.3. monitoring of security audit logs to detect unusual activity, with established processes for reviewing and addressing anomalies;",
+      "source_urls": [
+        "https://www.atlassian.com/legal/security-measures",
+        "https://www.atlassian.com/legal/security-measures?disableOptimizely=true"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C18",
+      "number": 18,
+      "group": "AI & Agentic Controls",
+      "name": "Third-party LLM / subprocessor chaining",
+      "ai_only": true,
+      "status": "ASK_VENDOR",
+      "summary": "No public disclosure clarifying third-party LLM providers or AI subprocessor chaining was found in the fetched pages.",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    }
+  ],
+  "follow_up_questions": [
+    {
+      "check_id": "C12",
+      "check_name": "Model-training defaults / opt-out",
+      "status": "ASK_VENDOR",
+      "priority_score": 68,
+      "question": "Does Loom exclude all organisation prompts, files, and outputs from AI model training by default on our intended plan for Asynchronous product walkthrough recordings containing non-sensitive content, and is this commitment binding in contract?"
+    },
+    {
+      "check_id": "C13",
+      "check_name": "Zero-data-retention (ZDR) availability",
+      "status": "ASK_VENDOR",
+      "priority_score": 66,
+      "question": "Is Zero-Data-Retention (ZDR) available for Loom on our target tier for Asynchronous product walkthrough recordings containing non-sensitive content, which endpoints or features are excluded (e.g. abuse-monitoring logs), and what contractual addendum is required?"
+    },
+    {
+      "check_id": "C18",
+      "check_name": "Third-party LLM / subprocessor chaining",
+      "status": "ASK_VENDOR",
+      "priority_score": 66,
+      "question": "Which third-party LLM or AI model providers receive customer data when using Loom for Asynchronous product walkthrough recordings containing non-sensitive content, can model routing be pinned, and do downstream providers enforce ZDR and non-training terms?"
+    },
+    {
+      "check_id": "C15",
+      "check_name": "Untrusted-data & prompt-injection boundaries",
+      "status": "ASK_VENDOR",
+      "priority_score": 65,
+      "question": "What architectural controls does Loom enforce to prevent indirect prompt injection and isolate untrusted external content from privileged actions in Asynchronous product walkthrough recordings containing non-sensitive content?"
+    },
+    {
+      "check_id": "C16",
+      "check_name": "Human-in-the-loop approval gates",
+      "status": "ASK_VENDOR",
+      "priority_score": 65,
+      "question": "Can administrators enforce mandatory human-in-the-loop approval gates in Loom before any state-changing, external, or destructive action executes for Asynchronous product walkthrough recordings containing non-sensitive content?"
+    }
+  ],
+  "documents": [
+    {
+      "requested_url": "https://www.loom.com",
+      "final_url": "https://www.loom.com",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Free screen recorder for Mac and PC | Loom",
+      "char_count": 4871,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Best free online screen recording tool with advanced video editing and video storage trusted by over 22 million people and easy sharing from Loom.com. Skip to content Toggle menu close One video is worth a thousand words Easily record and share AI-powered video messages with your teammates and customers to supercharge productivity 64% of companies on Forbes’ 2026 AI 50 list are Loom customers. Get Loom for freeOpen i..."
+    },
+    {
+      "requested_url": "https://www.atlassian.com/trust/security",
+      "final_url": "https://www.atlassian.com/trust/data-protection",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Comprehensive data protection",
+      "char_count": 12522,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Ensure your data is secure, private, compliant, and available by partnering with Atlassian to protect your organization. Skip to content Products Featured Developers Product managers IT professionals Business teams Leadership teams See all apps Featured apps Jira Flexible project management Confluence Knowledge, all in one place Jira Service Management Deliver service at high velocity Atlassian Collections Supercharg..."
+    },
+    {
+      "requested_url": "https://www.atlassian.com/legal/privacy-policy",
+      "final_url": "https://www.atlassian.com/legal/privacy-policy",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Privacy Policy | Atlassian",
+      "char_count": 68421,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Atlassian's privacy policy goes over the information we collect from customers and explains your choices surrounding how we use information about you Skip to content Products Featured Developers Product managers IT professionals Business teams Leadership teams See all apps Featured apps Jira Flexible project management Confluence Knowledge, all in one place Jira Service Management Deliver service at high velocity Atl..."
+    },
+    {
+      "requested_url": "https://www.atlassian.com/legal/data-processing-addendum",
+      "final_url": "https://www.atlassian.com/legal/data-processing-addendum",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Data Processing Addendum | Atlassian",
+      "char_count": 47031,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Skip to content Products Featured Developers Product managers IT professionals Business teams Leadership teams See all apps Featured apps Jira Flexible project management Confluence Knowledge, all in one place Jira Service Management Deliver service at high velocity Atlassian Collections Supercharge teamwork seamlessly Jira Confluence Loom Optimize strategy and outcomes confidently Focus Talent Align Deliver service ..."
+    },
+    {
+      "requested_url": "https://www.atlassian.com/legal/sub-processors",
+      "final_url": "https://www.atlassian.com/legal/sub-processors",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Subprocessors",
+      "content_type": "text/html; charset=utf-8",
+      "title": "List of Data Subprocessors | Atlassian",
+      "char_count": 30267,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Atlassian subprocessors who process customer data. Skip to content Products Featured Developers Product managers IT professionals Business teams Leadership teams See all apps Featured apps Jira Flexible project management Confluence Knowledge, all in one place Jira Service Management Deliver service at high velocity Atlassian Collections Supercharge teamwork seamlessly Jira Confluence Loom Optimize strategy and outco..."
+    },
+    {
+      "requested_url": "https://www.loom.com/security",
+      "final_url": "https://www.atlassian.com/legal/security-measures",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Security Measures | Atlassian",
+      "char_count": 39024,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Atlassian is committed to protecting customer data from unauthorized access, destruction, use, modification, or disclosure. Skip to content Products Featured Developers Product managers IT professionals Business teams Leadership teams See all apps Featured apps Jira Flexible project management Confluence Knowledge, all in one place Jira Service Management Deliver service at high velocity Atlassian Collections Superch..."
+    },
+    {
+      "requested_url": "https://loom.com/.well-known/security.txt",
+      "final_url": "https://loom.com/.well-known/security.txt",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Vulnerability & Advisories",
+      "content_type": "text/plain",
+      "title": "security.txt",
+      "char_count": 1447,
+      "note": "Plain-text public disclosure fetched.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "-----BEGIN PGP SIGNED MESSAGE----- Hash: SHA512 Contact: https://www.atlassian.com/trust/security/report-a-vulnerability Contact: mailto:security@atlassian.com Expires: 2027-02-04T00:00:00.000Z Encryption: https://security-static-bifrost.prod-east.frontend.public.atl-paas.net/assets/atlassian-security-public.asc Preferred-Languages: en Canonical: https://www.atlassian.com/.well-known/security.txt Policy: https://www...."
+    },
+    {
+      "requested_url": "https://status.loom.com",
+      "final_url": "https://loom.status.atlassian.com/",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Resilience & Status",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Loom Status",
+      "char_count": 5482,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Welcome to Loom's home for real-time and historical data on system performance. Report a problem Organization administrators can now receive personalized incident information in Atlassian Administration. Subscribe to System Health to receive notifications if a reliability incident affects your organization. Try Now Subscribe to UpdatesSubscribe x Get email notifications whenever Loom creates, updates or resolves an i..."
+    },
+    {
+      "requested_url": "https://loom.statuspage.io/",
+      "final_url": "https://loom.statuspage.io/",
+      "http_status": null,
+      "outcome": "timeout",
+      "category": "Resilience & Status",
+      "content_type": "",
+      "title": "",
+      "char_count": 0,
+      "note": "Request timed out after 12s.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": ""
+    },
+    {
+      "requested_url": "https://www.atlassian.com/trust/privacy/gdpr/request-personal-data",
+      "final_url": "https://www.atlassian.com/trust/privacy/gdpr/request-personal-data",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Request access to your data",
+      "char_count": 8808,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Request access to the personal data you provided to Atlassian. Learn how organization admins and account holders can exercise GDPR access rights. Skip to content Products Featured Developers Product managers IT professionals Business teams Leadership teams See all apps Featured apps Jira Flexible project management Confluence Knowledge, all in one place Jira Service Management Deliver service at high velocity Atlassi..."
+    },
+    {
+      "requested_url": "https://www.atlassian.com/trust/privacy/gdpr/request-delete-personal-data",
+      "final_url": "https://www.atlassian.com/trust/privacy/gdpr/request-delete-personal-data",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Request to delete your personal data",
+      "char_count": 8699,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Request to delete your personal data Skip to content Products Featured Developers Product managers IT professionals Business teams Leadership teams See all apps Featured apps Jira Flexible project management Confluence Knowledge, all in one place Jira Service Management Deliver service at high velocity Atlassian Collections Supercharge teamwork seamlessly Jira Confluence Loom Optimize strategy and outcomes confidentl..."
+    },
+    {
+      "requested_url": "https://www.atlassian.com/trust/security/advisories",
+      "final_url": "https://www.atlassian.com/trust/security/advisories",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Vulnerability & Advisories",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Security Advisories & Bulletins",
+      "char_count": 15494,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Security advisories for server are released every Wednesday. Skip to content Products Featured Developers Product managers IT professionals Business teams Leadership teams See all apps Featured apps Jira Flexible project management Confluence Knowledge, all in one place Jira Service Management Deliver service at high velocity Atlassian Collections Supercharge teamwork seamlessly Jira Confluence Loom Optimize strategy..."
+    },
+    {
+      "requested_url": "https://www.atlassian.com/legal/security-measures?disableOptimizely=true",
+      "final_url": "https://www.atlassian.com/legal/security-measures?disableOptimizely=true",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Security Measures | Atlassian",
+      "char_count": 39024,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Atlassian is committed to protecting customer data from unauthorized access, destruction, use, modification, or disclosure. Skip to content Products Featured Developers Product managers IT professionals Business teams Leadership teams See all apps Featured apps Jira Flexible project management Confluence Knowledge, all in one place Jira Service Management Deliver service at high velocity Atlassian Collections Superch..."
+    },
+    {
+      "requested_url": "https://www.atlassian.com/trust",
+      "final_url": "https://www.atlassian.com/trust",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Trust Center",
+      "char_count": 11091,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Learn how Atlassian’s enterprise-grade cloud offers resilience at scale, comprehensive data protection, and centralized visibility and control. Skip to content Products Featured Developers Product managers IT professionals Business teams Leadership teams See all apps Featured apps Jira Flexible project management Confluence Knowledge, all in one place Jira Service Management Deliver service at high velocity Atlassian..."
+    },
+    {
+      "requested_url": "https://www.atlassian.com/trust/resilience",
+      "final_url": "https://www.atlassian.com/trust/resilience",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html",
+      "title": "Resilience At Scale | Atlassian",
+      "char_count": 7506,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Prioritize business strategy and innovation by relying on Atlassian’s resilient, enterprise-grade infrastructure. Close View this page in your language? All languages Choose your language 中文 Deutsch English Español Français Italiano 한국어 Nederlands 日本語 Português Pусский Polski Get it free Products Featured Developers Product Managers IT professionals Business Teams Leadership Teams Featured Developers Product Managers..."
+    },
+    {
+      "requested_url": "https://www.atlassian.com/legal/advisory-services-policy",
+      "final_url": "https://www.atlassian.com/legal/advisory-services-policy",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Vulnerability & Advisories",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Advisory Services Policy | Atlassian",
+      "char_count": 25614,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Skip to content Products Featured Developers Product managers IT professionals Business teams Leadership teams See all apps Featured apps Jira Flexible project management Confluence Knowledge, all in one place Jira Service Management Deliver service at high velocity Atlassian Collections Supercharge teamwork seamlessly Jira Confluence Loom Optimize strategy and outcomes confidently Focus Talent Align Deliver service ..."
+    },
+    {
+      "requested_url": "https://www.atlassian.com/trust/security/security-practices",
+      "final_url": "https://www.atlassian.com/trust/security/security-practices",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Security Practices | Atlassian",
+      "char_count": 72229,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "We're transparent about the way we think about cyber security, and we want to help you make informed decisions on how to best protect your information. Skip to content Products Featured Developers Product managers IT professionals Business teams Leadership teams See all apps Featured apps Jira Flexible project management Confluence Knowledge, all in one place Jira Service Management Deliver service at high velocity A..."
+    },
+    {
+      "requested_url": "https://www.atlassian.com/trust/compliance/resources",
+      "final_url": "https://www.atlassian.com/trust/compliance/resources",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Certifications & ISO",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Global Category: Compliance Resource Center | Atlassian",
+      "char_count": 9994,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "preview": "Atlassian's leading industry list resource search page for leading security, third party audits and legal commitment to help support compliance. Skip to content Products Featured Developers Product managers IT professionals Business teams Leadership teams See all apps Featured apps Jira Flexible project management Confluence Knowledge, all in one place Jira Service Management Deliver service at high velocity Atlassia..."
+    },
+    {
+      "requested_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=loom+atlassian&resultsPerPage=15",
+      "final_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=loom+atlassian&resultsPerPage=15",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Vulnerability & Advisories",
+      "content_type": "application/json",
+      "title": "NVD CVE API v2.0 (loom atlassian)",
+      "char_count": 135,
+      "note": "Live NVD lookup complete: 0 product-matched CVE(s) out of 0 keyword hits.",
+      "fetched_at_london": "2026-12-28 18:50 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {
+        "matched_cves": [],
+        "total_raw_hits": 0
+      },
+      "preview": "Live NVD CVE API v2.0 lookup for 'loom atlassian' (domain: loom.com): 0 raw keyword hits returned; 0 product-matched CVE(s) identified."
+    }
+  ]
+}
