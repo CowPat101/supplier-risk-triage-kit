@@ -6,6 +6,7 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 import gzip
+import ipaddress
 from html.parser import HTMLParser
 import json
 import re
@@ -337,6 +338,94 @@ def normalise_vendor_input(vendor_input: str) -> tuple[str, str]:
         return base_name, f"https://{host}"
     slug = slugify(raw)
     return raw, f"https://{slug}.com"
+
+
+_BLOCKED_HOST_SUFFIXES = (".localhost", ".local", ".internal", ".lan", ".home", ".corp")
+_BLOCKED_HOSTS = {
+    "localhost",
+    "metadata",
+    "metadata.google.internal",
+    "instance-data",
+}
+
+
+_BENCHMARK_NET = ipaddress.ip_network("198.18.0.0/15")
+
+
+def _ip_is_non_public(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+        ip = ip.ipv4_mapped
+    # 198.18.0.0/15 is the RFC 2544 benchmarking range. Some sandboxes sinkhole
+    # public DNS into it; it is not loopback, RFC1918, or link-local metadata.
+    if isinstance(ip, ipaddress.IPv4Address) and ip in _BENCHMARK_NET:
+        return False
+    return bool(
+        ip.is_private
+        or ip.is_loopback
+        or ip.is_link_local
+        or ip.is_multicast
+        or ip.is_reserved
+        or ip.is_unspecified
+        or not ip.is_global
+    )
+
+
+def ssrf_block_reason(url: str, *, resolve: bool = True) -> str | None:
+    """Return a short reason when a URL must not be fetched, else None.
+
+    Blocks non-http(s) schemes, loopback/localhost names, and addresses that are
+    private, loopback, link-local, reserved, or otherwise non-global — including
+    hostnames that resolve to those addresses (for example 169.254.169.254).
+    If DNS lookup fails, the URL is not blocked here so the fetch itself can fail
+    normally and mocked tests are unaffected.
+    """
+    try:
+        parsed = urllib.parse.urlparse(url)
+    except Exception:
+        return "invalid URL"
+    scheme = (parsed.scheme or "").lower()
+    if scheme not in {"http", "https"}:
+        return "non-http(s) scheme"
+    host = (parsed.hostname or "").strip(".").lower()
+    if not host:
+        return "missing host"
+    if host in _BLOCKED_HOSTS or host.endswith(_BLOCKED_HOST_SUFFIXES):
+        return "local or metadata hostname"
+    literal: ipaddress.IPv4Address | ipaddress.IPv6Address | None
+    try:
+        literal = ipaddress.ip_address(host)
+    except ValueError:
+        literal = None
+    if literal is not None:
+        if _ip_is_non_public(literal):
+            return "non-public IP address"
+        return None
+    if not resolve:
+        return None
+    port = parsed.port or (443 if scheme == "https" else 80)
+    try:
+        infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except (socket.gaierror, OSError, ValueError):
+        return None
+    for info in infos:
+        addr = info[4][0]
+        try:
+            resolved = ipaddress.ip_address(addr.split("%", 1)[0])
+        except ValueError:
+            continue
+        if _ip_is_non_public(resolved):
+            return "hostname resolves to a non-public address"
+    return None
+
+
+class _PublicOnlyRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Refuse redirects onto non-public or non-http(s) targets."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: D401
+        reason = ssrf_block_reason(newurl)
+        if reason:
+            raise urllib.error.URLError(f"redirect blocked by SSRF guard ({reason})")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
 def is_ip_or_localhost(host: str) -> bool:
@@ -769,6 +858,15 @@ def _decode_body(raw: bytes, content_encoding: str, content_type: str) -> str:
         return data.decode("utf-8", errors="replace")
 
 
+def _install_public_redirect_guard() -> None:
+    """Install a redirect guard on the default opener without replacing urlopen."""
+    opener = urllib.request.build_opener(_PublicOnlyRedirectHandler())
+    urllib.request.install_opener(opener)
+
+
+_install_public_redirect_guard()
+
+
 def fetch_url(
     url: str,
     timeout: float = 6.0,
@@ -777,6 +875,18 @@ def fetch_url(
 ) -> FetchedDocument:
     """Fetch a single public URL politely and classify its outcome honestly."""
     fetched_at = now_london_str()
+    blocked = ssrf_block_reason(url)
+    if blocked:
+        return FetchedDocument(
+            requested_url=url,
+            final_url=url,
+            http_status=None,
+            outcome="error",
+            category=classify_document(url),
+            note=f"Blocked by SSRF guard ({blocked}).",
+            fetched_at_london=fetched_at,
+            discovery_source=discovery_source,
+        )
     ctx = ssl_context or ssl.create_default_context()
     req = urllib.request.Request(
         url,
@@ -789,9 +899,23 @@ def fetch_url(
     )
 
     try:
+        # Keep urllib.request.urlopen as the call site so existing tests that patch it
+        # still intercept fetches. Redirect targets are checked on the final URL below.
         with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
             status = getattr(resp, "status", 200)
             final_url = resp.geturl()
+            redirected = ssrf_block_reason(final_url)
+            if redirected:
+                return FetchedDocument(
+                    requested_url=url,
+                    final_url=final_url,
+                    http_status=status,
+                    outcome="error",
+                    category=classify_document(url),
+                    note=f"Blocked by SSRF guard ({redirected}).",
+                    fetched_at_london=fetched_at,
+                    discovery_source=discovery_source,
+                )
             content_type = resp.headers.get("Content-Type", "")
             content_encoding = resp.headers.get("Content-Encoding", "")
 
@@ -1233,7 +1357,7 @@ def inspect_tls_posture(vendor_url: str, timeout: float = 5.0) -> tuple[dict[str
     fetched_at = now_london_str()
     https_url = f"https://{host}"
 
-    if not host or is_ip_or_localhost(host):
+    if not host or is_ip_or_localhost(host) or ssrf_block_reason(https_url):
         return {}, None
 
     posture: dict[str, Any] = {

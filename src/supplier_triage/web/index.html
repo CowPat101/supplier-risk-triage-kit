@@ -423,7 +423,60 @@
     const btnHtml = document.getElementById("btn-export-html");
     const btnBundle = document.getElementById("btn-bundle");
 
-    if (currentPayload.run_id) {
+    const inline = currentPayload.exports || null;
+    const bindBlob = (btn, text, mime, filename) => {
+      btn.href = "#";
+      btn.onclick = (ev) => {
+        ev.preventDefault();
+        const blob = new Blob([text], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      };
+    };
+    const bindB64 = (btn, b64, filename) => {
+      btn.href = "#";
+      btn.onclick = (ev) => {
+        ev.preventDefault();
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const blob = new Blob([bytes], { type: "application/zip" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      };
+    };
+    btnMd.onclick = null;
+    btnHtml.onclick = null;
+    btnBundle.onclick = null;
+
+    if (inline && inline.markdown && inline.html) {
+      const slug = (currentPayload.result && currentPayload.result.vendor_slug) || "vendor";
+      bindBlob(btnMd, inline.markdown, "text/markdown;charset=utf-8", inline.markdown_filename || `${slug}-triage-brief.md`);
+      bindBlob(btnHtml, inline.html, "text/html;charset=utf-8", inline.html_filename || `${slug}-triage-brief.html`);
+      btnMd.classList.remove("hidden");
+      btnHtml.classList.remove("hidden");
+      if (inline.bundle_b64) {
+        bindB64(btnBundle, inline.bundle_b64, inline.bundle_filename || `${slug}-tprm-evidence-bundle.zip`);
+        btnBundle.classList.remove("hidden");
+      } else if (currentPayload.run_id) {
+        btnBundle.href = `/api/runs/${encodeURIComponent(currentPayload.run_id)}/bundle.zip`;
+        btnBundle.classList.remove("hidden");
+      } else {
+        btnBundle.classList.add("hidden");
+      }
+    } else if (currentPayload.run_id) {
       btnMd.href = `/api/runs/${encodeURIComponent(currentPayload.run_id)}/export.md`;
       btnHtml.href = `/api/runs/${encodeURIComponent(currentPayload.run_id)}/export.html`;
       btnBundle.href = `/api/runs/${encodeURIComponent(currentPayload.run_id)}/bundle.zip`;

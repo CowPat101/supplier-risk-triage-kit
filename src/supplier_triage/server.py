@@ -2,16 +2,20 @@
 
 from __future__ import annotations
 
+import base64
 from dataclasses import dataclass, field
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
+import pickle
+import tempfile
 import threading
 import urllib.parse
 import uuid
 from typing import Any
 
+from .collector import normalise_vendor_input, ssrf_block_reason
 from .engine import run_triage
 from .models import TriageResult
 from .renderer import build_document_bundle_zip, render_html, render_markdown
@@ -20,6 +24,10 @@ from .rubric import load_rubric
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
 MAX_CACHED_RUNS = 24
+# Stay under Vercel's 4.5 MB response cap, leaving room for the JSON envelope.
+MAX_RESPONSE_BYTES = 4_200_000
+MAX_INLINE_BUNDLE_BYTES = 2_400_000
+DISK_CACHE_DIR = Path(tempfile.gettempdir()) / "srtk-runs"
 
 
 @dataclass
@@ -47,11 +55,50 @@ class RunStore:
             while len(self._order) > self._max_items:
                 evict = self._order.pop(0)
                 self._runs.pop(evict, None)
+        self._write_disk(run_id, result)
         return run_id
 
     def get(self, run_id: str) -> TriageResult | None:
         with self._lock:
-            return self._runs.get(run_id)
+            cached = self._runs.get(run_id)
+        if cached is not None:
+            return cached
+        return self._read_disk(run_id)
+
+    @staticmethod
+    def _disk_path(run_id: str) -> Path | None:
+        if not run_id or any(ch not in "0123456789abcdef" for ch in run_id) or len(run_id) > 32:
+            return None
+        return DISK_CACHE_DIR / f"{run_id}.pkl"
+
+    def _write_disk(self, run_id: str, result: TriageResult) -> None:
+        path = self._disk_path(run_id)
+        if path is None:
+            return
+        try:
+            DISK_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_suffix(".tmp")
+            tmp.write_bytes(pickle.dumps(result, protocol=pickle.HIGHEST_PROTOCOL))
+            tmp.replace(path)
+            files = sorted(DISK_CACHE_DIR.glob("*.pkl"), key=lambda p: p.stat().st_mtime)
+            for stale in files[:-self._max_items]:
+                stale.unlink(missing_ok=True)
+        except OSError:
+            return
+
+    def _read_disk(self, run_id: str) -> TriageResult | None:
+        path = self._disk_path(run_id)
+        if path is None or not path.is_file():
+            return None
+        try:
+            loaded = pickle.loads(path.read_bytes())
+        except Exception:
+            return None
+        if not isinstance(loaded, TriageResult):
+            return None
+        with self._lock:
+            self._runs[run_id] = loaded
+        return loaded
 
 
 def _list_benchmarks(benchmark_dir: Path | None) -> list[dict[str, Any]]:
@@ -108,6 +155,24 @@ class TriageWebApp:
             content_type="application/json; charset=utf-8",
             body=json.dumps(obj, ensure_ascii=False).encode("utf-8"),
         )
+
+
+    @staticmethod
+    def _inline_exports(result: TriageResult) -> dict[str, Any]:
+        """Embed brief exports so downloads survive a cold or different serverless instance."""
+        exports: dict[str, Any] = {
+            "markdown": render_markdown(result),
+            "html": render_html(result),
+            "markdown_filename": f"{result.vendor_slug}-triage-brief.md",
+            "html_filename": f"{result.vendor_slug}-triage-brief.html",
+            "bundle_filename": f"{result.vendor_slug}-tprm-evidence-bundle.zip",
+        }
+        bundle = build_document_bundle_zip(result)
+        if len(bundle) <= MAX_INLINE_BUNDLE_BYTES:
+            exports["bundle_b64"] = base64.b64encode(bundle).decode("ascii")
+        else:
+            exports["bundle_omitted"] = "Bundle is too large to inline; download it from the run cache if available."
+        return exports
 
     def handle_get(self, raw_path: str) -> HttpResponse:
         path = urllib.parse.urlparse(raw_path).path
@@ -178,10 +243,16 @@ class TriageWebApp:
                         },
                     )
                 if action == "bundle.zip":
+                    bundle = build_document_bundle_zip(result)
+                    if len(bundle) > MAX_RESPONSE_BYTES:
+                        return self._json_response(
+                            {"error": "Evidence bundle exceeds the response size limit."},
+                            status=413,
+                        )
                     return HttpResponse(
                         200,
                         "application/zip",
-                        build_document_bundle_zip(result),
+                        bundle,
                         headers={
                             "Content-Disposition": f'attachment; filename="{result.vendor_slug}-tprm-evidence-bundle.zip"'
                         },
@@ -206,6 +277,26 @@ class TriageWebApp:
         if not vendor:
             return self._json_response({"error": "Field 'vendor' (company name or domain) is required."}, status=400)
 
+        raw_scheme = urllib.parse.urlparse(vendor).scheme.lower()
+        if "://" in vendor and raw_scheme not in {"http", "https"}:
+            return self._json_response(
+                {"error": "Only public http(s) vendor URLs are allowed."},
+                status=400,
+            )
+        host_hint = vendor.lower().strip().strip("[]")
+        if host_hint in {"localhost", "localhost.localdomain"} or host_hint.endswith(".localhost"):
+            return self._json_response(
+                {"error": "Vendor target blocked by SSRF guard (local hostname)."},
+                status=400,
+            )
+        _, homepage = normalise_vendor_input(vendor)
+        blocked = ssrf_block_reason(homepage)
+        if blocked:
+            return self._json_response(
+                {"error": f"Vendor target blocked by SSRF guard ({blocked})."},
+                status=400,
+            )
+
         raw_extra = body.get("extra_urls", [])
         if isinstance(raw_extra, str):
             extra_urls = [line.strip() for line in raw_extra.splitlines() if line.strip()]
@@ -214,7 +305,10 @@ class TriageWebApp:
         else:
             extra_urls = []
 
-        safe_extra = [u for u in extra_urls if u.startswith(("http://", "https://"))]
+        safe_extra = [
+            u for u in extra_urls
+            if u.startswith(("http://", "https://")) and ssrf_block_reason(u) is None
+        ]
 
         try:
             result = self.execute_triage(
@@ -235,13 +329,18 @@ class TriageWebApp:
             return self._json_response({"error": f"Triage failed: {exc}"}, status=500)
 
         run_id = self.store.put(result)
-        return self._json_response(
-            {
-                "run_id": run_id,
-                "benchmark_slug": None,
-                "result": result.to_dict(include_preview=True),
-            }
-        )
+        payload: dict[str, Any] = {
+            "run_id": run_id,
+            "benchmark_slug": None,
+            "result": result.to_dict(include_preview=True),
+            "exports": self._inline_exports(result),
+        }
+        encoded = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        if len(encoded) > MAX_RESPONSE_BYTES and isinstance(payload.get("exports"), dict):
+            payload["exports"].pop("bundle_b64", None)
+            payload["exports"]["bundle_omitted"] = "Bundle exceeded the serverless response limit; use the run download if it is still cached."
+            encoded = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        return HttpResponse(200, "application/json; charset=utf-8", encoded)
 
 
 def create_server(
