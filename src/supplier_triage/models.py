@@ -47,8 +47,10 @@ class FetchedDocument:
     fetched_at_london: str = ""
     is_pdf: bool = False
     pdf_metadata: dict[str, Any] = field(default_factory=dict)
+    platform_tag: str = ""  # e.g. "Vanta Trust Centre", "Drata Trust Centre", "Instatus"
+    discovery_source: str = ""  # e.g. "homepage", "nav/footer", "sitemap", "subdomain", "pdf"
     raw_bytes: bytes | None = field(default=None, repr=False)
-    discovered_links: list[tuple[str, str]] = field(default_factory=list, repr=False)
+    discovered_links: list[tuple[str, str, bool]] = field(default_factory=list, repr=False)
 
     @property
     def usable_for_evidence(self) -> bool:
@@ -76,6 +78,8 @@ class FetchedDocument:
             "fetched_at_london": self.fetched_at_london,
             "is_pdf": self.is_pdf,
             "pdf_metadata": self.pdf_metadata,
+            "platform_tag": self.platform_tag,
+            "discovery_source": self.discovery_source,
             "preview": preview,
         }
 
@@ -137,6 +141,8 @@ class TriageResult:
     findings: list[CheckFinding]
     follow_up_questions: list[FollowUpQuestion]
     documents: list[FetchedDocument]
+    elapsed_seconds: float = 0.0
+    tls_posture: dict[str, Any] = field(default_factory=dict)
 
     def status_counts(self) -> dict[str, int]:
         counts = {s: 0 for s in VALID_STATUSES}
@@ -169,6 +175,18 @@ class TriageResult:
                 counts["other_error"] += 1
         return counts
 
+    def detected_platforms(self) -> list[dict[str, str]]:
+        seen: set[tuple[str, str]] = set()
+        out: list[dict[str, str]] = []
+        for d in self.documents:
+            if d.platform_tag:
+                url = d.final_url or d.requested_url
+                key = (d.platform_tag, url)
+                if key not in seen:
+                    seen.add(key)
+                    out.append({"platform": d.platform_tag, "url": url, "outcome": d.outcome})
+        return out
+
     def to_dict(self, include_preview: bool = True) -> dict[str, Any]:
         return {
             "vendor_name": self.vendor_name,
@@ -180,6 +198,9 @@ class TriageResult:
             "ai_applicable": self.ai_applicable,
             "generated_at_london": self.generated_at_london,
             "rubric_version": self.rubric_version,
+            "elapsed_seconds": round(self.elapsed_seconds, 2),
+            "tls_posture": self.tls_posture,
+            "detected_platforms": self.detected_platforms(),
             "tier": self.tier.to_dict(),
             "status_counts": self.status_counts(),
             "fetch_counts": self.fetch_counts(),

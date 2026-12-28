@@ -1,0 +1,753 @@
+{
+  "vendor_name": "Buttondown",
+  "vendor_slug": "buttondown",
+  "vendor_url": "https://buttondown.com",
+  "use_case": "Customer newsletter and product release announcements",
+  "sensitive_data": true,
+  "autonomous_writes": false,
+  "ai_applicable": false,
+  "generated_at_london": "2026-12-28 19:01 GMT",
+  "rubric_version": "1.1.0",
+  "elapsed_seconds": 1.98,
+  "tls_posture": {
+    "host": "buttondown.com",
+    "url": "https://buttondown.com",
+    "tls_version": "TLSv1.3",
+    "cipher": "TLS_AES_256_GCM_SHA384",
+    "cert_issuer": "Google Trust Services / WE1",
+    "cert_not_after": "Feb 15 13:37:34 2027 GMT",
+    "cert_days_remaining": 48,
+    "http_to_https_redirect": true,
+    "hsts_present": true,
+    "hsts_header": "max-age=63072000; includeSubDomains; preload",
+    "checked_at_london": "2026-12-28 19:01 GMT",
+    "error": null
+  },
+  "detected_platforms": [],
+  "tier": {
+    "tier_id": "tier_2",
+    "level": 2,
+    "label": "Tier 2 (Targeted Review)",
+    "summary": "Standard SaaS or AI assistant touching internal or sensitive data without autonomous write permissions.",
+    "review_action": "Conduct a focused targeted review and resolve the 3–5 prioritised gap questions with the vendor prior to onboarding.",
+    "rationale": "Assigned Tier 2 (Targeted Review) because the supplier touches internal or sensitive data without autonomous write actions."
+  },
+  "status_counts": {
+    "GREEN": 6,
+    "AMBER": 5,
+    "RED": 0,
+    "ASK_VENDOR": 0,
+    "N/A": 7
+  },
+  "fetch_counts": {
+    "total": 22,
+    "ok": 22,
+    "blocked": 0,
+    "js_shell": 0,
+    "http_error": 0,
+    "other_error": 0,
+    "pdf": 0
+  },
+  "findings": [
+    {
+      "check_id": "C01",
+      "number": 1,
+      "group": "Core TPRM & Governance",
+      "name": "ISO certifications & external attestations",
+      "ai_only": false,
+      "status": "AMBER",
+      "summary": "Partial assurance evidenced (Penetration Testing); SOC 2 Type II or ISO 27001 not explicitly confirmed.",
+      "evidence_snippet": "Regular security assessments and penetration testing",
+      "source_urls": [
+        "https://buttondown.com/legal/data-processing-agreement"
+      ],
+      "detected_items": [
+        "Penetration Testing"
+      ]
+    },
+    {
+      "check_id": "C02",
+      "number": 2,
+      "group": "Core TPRM & Governance",
+      "name": "Data residency & cross-border transfers",
+      "ai_only": false,
+      "status": "AMBER",
+      "summary": "Public pages confirm cross-border transfer mechanisms, but regional data residency options were not fully detailed.",
+      "evidence_snippet": "8.2 To the extent that the Processing of Personal Data involves a transfer of Personal Data from the European Economic Area, the United Kingdom, or Switzerland to a country that has not been deemed to provide an adequate level…",
+      "source_urls": [
+        "https://buttondown.com/legal/data-processing-agreement"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C03",
+      "number": 3,
+      "group": "Core TPRM & Governance",
+      "name": "DPA / GDPR / UK GDPR terms",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public legal pages confirm DPA, UK GDPR, SCCs terms.",
+      "evidence_snippet": "Information about how your data is processed is outlined in our Data Processing Agreement (\"DPA\").",
+      "source_urls": [
+        "https://buttondown.com/legal/privacy",
+        "https://buttondown.com/legal/gdpr-eu-compliance",
+        "https://buttondown.com/legal/data-processing-agreement"
+      ],
+      "detected_items": [
+        "DPA",
+        "UK GDPR",
+        "SCCs"
+      ]
+    },
+    {
+      "check_id": "C04",
+      "number": 4,
+      "group": "Core TPRM & Governance",
+      "name": "Incident / breach notification SLA",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public terms specify a security/breach notification SLA of 72 hours (within 72h threshold).",
+      "evidence_snippet": "In the event that Buttondown, LLC becomes aware of a security breach which has resulted or may result in unauthorized access, use or disclosure of personal information Buttondown, LLC will promptly investigate the matter and…",
+      "source_urls": [
+        "https://buttondown.com/legal/privacy",
+        "https://buttondown.com/legal/data-processing-agreement"
+      ],
+      "detected_items": [
+        "72h SLA"
+      ]
+    },
+    {
+      "check_id": "C05",
+      "number": 5,
+      "group": "Security & Resilience",
+      "name": "SSO / MFA & RBAC",
+      "ai_only": false,
+      "status": "AMBER",
+      "summary": "Public pages confirm MFA/2FA, RBAC/SCIM, but full SSO + MFA + RBAC coverage was not confirmed.",
+      "evidence_snippet": "Administrative access requires multi-factor authentication.",
+      "source_urls": [
+        "https://buttondown.com/legal/data-processing-agreement"
+      ],
+      "detected_items": [
+        "MFA/2FA",
+        "RBAC/SCIM"
+      ]
+    },
+    {
+      "check_id": "C06",
+      "number": 6,
+      "group": "Security & Resilience",
+      "name": "Encryption in transit / at rest",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public security pages (and live TLS check where run) confirm encryption both in transit and at rest.",
+      "evidence_snippet": "HSTS (HTTP Strict Transport Security) tells web browsers to always connect to your domain over HTTPS instead of falling back to unencrypted HTTP.",
+      "source_urls": [
+        "https://docs.buttondown.com/hosting-domain",
+        "https://buttondown.com/legal/data-processing-agreement",
+        "https://buttondown.com"
+      ],
+      "detected_items": [
+        "In Transit (TLS)",
+        "At Rest (AES-256/Encrypted)",
+        "Live TLS Verified"
+      ]
+    },
+    {
+      "check_id": "C07",
+      "number": 7,
+      "group": "Security & Resilience",
+      "name": "Business continuity (BCP/DR) & uptime SLA",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public pages confirm BCP/DR, Public Status Page.",
+      "evidence_snippet": "Regular backups and disaster recovery procedures",
+      "source_urls": [
+        "https://buttondown.com/legal/data-processing-agreement",
+        "https://status.buttondown.com"
+      ],
+      "detected_items": [
+        "BCP/DR",
+        "Public Status Page"
+      ]
+    },
+    {
+      "check_id": "C08",
+      "number": 8,
+      "group": "Security & Resilience",
+      "name": "Vulnerability disclosure, security.txt & bug bounty",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Public disclosure channel verified (RFC 9116 security.txt).",
+      "evidence_snippet": "Contact: mailto:support@buttondown.com | Expires: 2027-12-23T00:44:55Z | Preferred-Languages: en | Canonical: https://buttondown.com/.well-known/security.txt",
+      "source_urls": [
+        "https://buttondown.com/.well-known/security.txt"
+      ],
+      "detected_items": [
+        "RFC 9116 security.txt"
+      ]
+    },
+    {
+      "check_id": "C09",
+      "number": 9,
+      "group": "Security & Resilience",
+      "name": "Public breach / CVE track record",
+      "ai_only": false,
+      "status": "GREEN",
+      "summary": "Live NVD CVE API lookup verified zero product-matched CVEs (confirm any non-CVE SaaS incidents with vendor).",
+      "evidence_snippet": "Live NVD CVE API v2.0 lookup for 'Buttondown' (domain: buttondown.com): 0 raw keyword hits returned; 0 product-matched CVE(s) identified.",
+      "source_urls": [
+        "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=Buttondown&resultsPerPage=15"
+      ],
+      "detected_items": [
+        "0 matched NVD CVEs"
+      ]
+    },
+    {
+      "check_id": "C10",
+      "number": 10,
+      "group": "Privacy & Supply Chain",
+      "name": "Data retention & deletion",
+      "ai_only": false,
+      "status": "AMBER",
+      "summary": "Customer deletion rights are stated, but concrete retention schedules and backup purge timelines were not confirmed.",
+      "evidence_snippet": "Upon your request to terminate your account, we will deactivate or delete your account and information from our active databases.",
+      "source_urls": [
+        "https://buttondown.com/legal/privacy",
+        "https://buttondown.com/legal/gdpr-eu-compliance"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C11",
+      "number": 11,
+      "group": "Privacy & Supply Chain",
+      "name": "Subprocessor transparency & change notice",
+      "ai_only": false,
+      "status": "AMBER",
+      "summary": "Public pages evidence a public subprocessor list, but advance change-notice/objection timelines were not confirmed.",
+      "evidence_snippet": "No data is ever shared with third parties, except for the purposes of providing the service (see our sub-processor list for details).",
+      "source_urls": [
+        "https://buttondown.com/legal/gdpr-eu-compliance",
+        "https://buttondown.com/legal/data-processing-agreement",
+        "https://buttondown.com/legal/subprocessors"
+      ],
+      "detected_items": []
+    },
+    {
+      "check_id": "C12",
+      "number": 12,
+      "group": "AI & Agentic Controls",
+      "name": "Model-training defaults / opt-out",
+      "ai_only": true,
+      "status": "N/A",
+      "summary": "Not applicable — supplier evaluated as non-AI (--no-ai).",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C13",
+      "number": 13,
+      "group": "AI & Agentic Controls",
+      "name": "Zero-data-retention (ZDR) availability",
+      "ai_only": true,
+      "status": "N/A",
+      "summary": "Not applicable — supplier evaluated as non-AI (--no-ai).",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C14",
+      "number": 14,
+      "group": "AI & Agentic Controls",
+      "name": "Tool/connector read-vs-write permissions",
+      "ai_only": true,
+      "status": "N/A",
+      "summary": "Not applicable — supplier evaluated as non-AI (--no-ai).",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C15",
+      "number": 15,
+      "group": "AI & Agentic Controls",
+      "name": "Untrusted-data & prompt-injection boundaries",
+      "ai_only": true,
+      "status": "N/A",
+      "summary": "Not applicable — supplier evaluated as non-AI (--no-ai).",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C16",
+      "number": 16,
+      "group": "AI & Agentic Controls",
+      "name": "Human-in-the-loop approval gates",
+      "ai_only": true,
+      "status": "N/A",
+      "summary": "Not applicable — supplier evaluated as non-AI (--no-ai).",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C17",
+      "number": 17,
+      "group": "AI & Agentic Controls",
+      "name": "Autonomous action audit logs",
+      "ai_only": true,
+      "status": "N/A",
+      "summary": "Not applicable — supplier evaluated as non-AI (--no-ai).",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    },
+    {
+      "check_id": "C18",
+      "number": 18,
+      "group": "AI & Agentic Controls",
+      "name": "Third-party LLM / subprocessor chaining",
+      "ai_only": true,
+      "status": "N/A",
+      "summary": "Not applicable — supplier evaluated as non-AI (--no-ai).",
+      "evidence_snippet": "",
+      "source_urls": [],
+      "detected_items": []
+    }
+  ],
+  "follow_up_questions": [
+    {
+      "check_id": "C01",
+      "check_name": "ISO certifications & external attestations",
+      "status": "AMBER",
+      "priority_score": 41,
+      "question": "Can Buttondown provide its latest SOC 2 Type II report, active ISO certificates (ISO 27001, 27701, 22301, 42001 where held) with scope statements, and most recent third-party penetration test executive summary under NDA?"
+    },
+    {
+      "check_id": "C02",
+      "check_name": "Data residency & cross-border transfers",
+      "status": "AMBER",
+      "priority_score": 40,
+      "question": "Where will our organisation's data be hosted and processed by Buttondown for Customer newsletter and product release announcements, is UK/EU data residency available, and which lawful cross-border transfer mechanism applies?"
+    },
+    {
+      "check_id": "C05",
+      "check_name": "SSO / MFA & RBAC",
+      "status": "AMBER",
+      "priority_score": 40,
+      "question": "Are SAML/OIDC SSO, enforced MFA, SCIM provisioning, and granular RBAC included on our target Buttondown plan without requiring an enterprise-only upgrade?"
+    },
+    {
+      "check_id": "C10",
+      "check_name": "Data retention & deletion",
+      "status": "AMBER",
+      "priority_score": 40,
+      "question": "What are Buttondown's exact retention periods and deletion SLAs for active customer data, logs, and backups upon user request or contract termination?"
+    },
+    {
+      "check_id": "C11",
+      "check_name": "Subprocessor transparency & change notice",
+      "status": "AMBER",
+      "priority_score": 40,
+      "question": "Where is Buttondown's complete subprocessor register maintained, how many days' advance notice is provided before onboarding new subprocessors, and how can our organisation subscribe and object?"
+    }
+  ],
+  "documents": [
+    {
+      "requested_url": "https://buttondown.com",
+      "final_url": "https://buttondown.com",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Buttondown — Newsletter software for people like you",
+      "char_count": 5009,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "homepage",
+      "preview": "Buttondown is the last email platform you'll migrate to. We're focused on your success, not on bleeding you dry. Buttondown Features Resources Search Pricing Log in Build your newsletterSign up Why is running a newsletter so hard? Buttondown is the last email platform you'll switch to. Join your last newsletter platform \"Mailchimp lost me due to their inferior product and the nightmarish merry-go-around experience wi..."
+    },
+    {
+      "requested_url": "https://buttondown.com/.well-known/security.txt",
+      "final_url": "https://buttondown.com/.well-known/security.txt",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Vulnerability & Advisories",
+      "content_type": "text/plain",
+      "title": "security.txt",
+      "char_count": 196,
+      "note": "Plain-text public disclosure fetched.",
+      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "well_known",
+      "preview": "Contact: mailto:support@buttondown.com Expires: 2027-12-23T00:44:55Z Preferred-Languages: en Canonical: https://buttondown.com/.well-known/security.txt Policy: https://buttondown.com/blog/security"
+    },
+    {
+      "requested_url": "https://docs.buttondown.com",
+      "final_url": "https://docs.buttondown.com/welcome-to-buttondown",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Welcome to Buttondown! | Buttondown Docs",
+      "char_count": 3492,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "subdomain_probe",
+      "preview": "Get started with Buttondown: create your account, configure your settings, and get ready to send your first newsletter. Getting startedReferenceAPI Search Getting started Welcome to Buttondown!Configuration & brandingBuilding your subscriber baseDesigning your emailPublishing your first emailSharing your newsletter with others Migrating to Buttondown Welcome to Buttondown! Welcome to Buttondown, the easiest way to st..."
+    },
+    {
+      "requested_url": "https://status.buttondown.com",
+      "final_url": "https://status.buttondown.com",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Resilience & Status",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Buttondown Status",
+      "char_count": 481,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "subdomain_probe",
+      "preview": "Latest service status for Buttondown Subscribe to updates We’re fully operational We’re not aware of any issues affecting our systems. System status Sep 2026-Dec 2026 Subscriber-facing app 100% uptime Subscriber-facing app Author-facing app 100% uptime Author-facing app API 100% uptime API Emails 99.96% uptime Emails Automations 100% uptime Automations Calendar Dec 2026 M T W T F S S 1 2 3 4 5 6 7 8 9 10 11 12 13 14 ..."
+    },
+    {
+      "requested_url": "https://docs.buttondown.com/publishing-your-first-email",
+      "final_url": "https://docs.buttondown.com/publishing-your-first-email",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Publishing your first email | Buttondown Docs",
+      "char_count": 2418,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "page_link",
+      "preview": "Everything you need to draft, preview, and send your first Buttondown newsletter. Getting startedReferenceAPI Search Getting started Welcome to Buttondown!Configuration & brandingBuilding your subscriber baseDesigning your emailPublishing your first emailSharing your newsletter with others Migrating to Buttondown Publishing your first email Ready to send your first newsletter? This guide walks you through the process..."
+    },
+    {
+      "requested_url": "https://docs.buttondown.com/designing-your-email",
+      "final_url": "https://docs.buttondown.com/designing-your-email",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Designing your email | Buttondown Docs",
+      "char_count": 4844,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "page_link",
+      "preview": "Using CSS and templates you can customize the look and feel of your Buttondown emails. Getting startedReferenceAPI Search Getting started Welcome to Buttondown!Configuration & brandingBuilding your subscriber baseDesigning your emailPublishing your first emailSharing your newsletter with others Migrating to Buttondown Designing your email Available on theBasic plan. Buttondown is fairly opinionated about the best ema..."
+    },
+    {
+      "requested_url": "https://docs.buttondown.com/hosting-domain",
+      "final_url": "https://docs.buttondown.com/hosting-domain",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "URLs & domains for archives | Buttondown Docs",
+      "char_count": 6119,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "page_link",
+      "preview": "By default, your archives reside at buttondown.com/username , corresponding to the username you selected upon registering. You can view and change that… Getting startedReferenceAPI Search Subscribers Emails Archives Email archivesDomains & URLsDesigning your archivesCommentsRSS feedSocial sharing imagesSearch engine optimizationClassicLovelaceModern Paid subscriptions Automations Analytics Deliverability Account Expo..."
+    },
+    {
+      "requested_url": "https://docs.buttondown.com/api-introduction",
+      "final_url": "https://docs.buttondown.com/api-introduction",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "API introduction | Buttondown Docs",
+      "char_count": 1450,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "nav/footer",
+      "preview": "Buttondown's API has been designed to be as RESTful and uninteresting as possible: if there's a primitive in Buttondown, you should have a nice interface for… Getting startedReferenceAPI Search Get started Core concepts IntroductionAuthenticationFormattingFilteringOrderingPaginationExpansionVersioningIdempotency keysRate limitsResponse codesError codes Common workflows Routes Accounts API Requests Attachments Automat..."
+    },
+    {
+      "requested_url": "https://buttondown.com/legal/privacy",
+      "final_url": "https://buttondown.com/legal/privacy",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Privacy policy",
+      "char_count": 17457,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "page_link",
+      "preview": "Buttondown is committed to protecting your personal information. Learn what data we collect, how we use it, and how we secure it. Buttondown Features Resources Search Pricing Log in Build your newsletterSign up Privacy policy Simply put: Buttondown doesn't do anything weird with your data Last updated April 1, 2026 Thank you for choosing to be part of our community at Buttondown, LLC (\"Company\", \"we\", \"us\", or \"our\")..."
+    },
+    {
+      "requested_url": "https://buttondown.com/legal/terms",
+      "final_url": "https://buttondown.com/legal/terms",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Terms of service",
+      "char_count": 5387,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "page_link",
+      "preview": "Learn about Buttondown's terms of service. Information on LLC services, disclaimers & content policies. Buttondown Features Resources Search Pricing Log in Build your newsletterSign up Terms of service Your agreement to use Buttondown, LLC's services, and our agreement to provide them. Acceptance of terms By accessing the website at https://buttondown.com, you are agreeing to be bound by these terms of service, all a..."
+    },
+    {
+      "requested_url": "https://docs.buttondown.com/subscriber-dashboard",
+      "final_url": "https://docs.buttondown.com/subscriber-dashboard",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Subscriber dashboard | Buttondown Docs",
+      "char_count": 3028,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "nav/footer",
+      "preview": "View all of your subscribers. Getting startedReferenceAPI Search Subscribers Subscriber dashboardSubscriber metadataTagsSegmenting your audienceSubscriber cleanupPortalKeeping your newsletter privateSubscribers referring other subscribers Emails Archives Paid subscriptions Automations Analytics Deliverability Account Exporting your data Advanced features Transactional emails Glossary Subscriber dashboard You can view..."
+    },
+    {
+      "requested_url": "https://buttondown.com/legal/gdpr-eu-compliance",
+      "final_url": "https://buttondown.com/legal/gdpr-eu-compliance",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Certifications & ISO",
+      "content_type": "text/html; charset=utf-8",
+      "title": "GDPR and EU compliance",
+      "char_count": 4592,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "sitemap",
+      "preview": "How Buttondown complies with GDPR: what data we collect, how subscribers can unsubscribe or request their data, and how we protect EU readers. Buttondown Features Resources Search Pricing Log in Build your newsletterSign up GDPR and EU compliance How Buttondown handles GDPR compliance for newsletters Although Buttondown is based in the United States, we are fully GDPR compliant. The tl;dr is that Buttondown does not ..."
+    },
+    {
+      "requested_url": "https://buttondown.com/legal/data-processing-agreement",
+      "final_url": "https://buttondown.com/legal/data-processing-agreement",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Data processing agreement",
+      "char_count": 16396,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "sitemap",
+      "preview": "Buttondown Features Resources Search Pricing Log in Build your newsletterSign up Data processing agreement Our contractual commitments when we process personal data on your behalf This Data Processing Agreement (\"DPA\") is entered into between Buttondown, LLC (\"Data Processor\") and the Customer (\"Data Controller\") and forms part of the Agreement for the provision of services. 1. Definitions \"Personal Data\" means any i..."
+    },
+    {
+      "requested_url": "https://buttondown.com/features/paid-subscriptions",
+      "final_url": "https://buttondown.com/features/paid-subscriptions",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Paid Email Newsletter Subscriptions - Buttondown",
+      "char_count": 4881,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "page_link",
+      "preview": "Start making money from your newsletter. Creating paid newsletters has never been easier with Buttondown. Best of all, you keep every penny–no extra fees! Buttondown Features Resources Search Pricing Log in Build your newsletterSign up Paid Subscriptions Earn money from your newsletter. Beer money? Rent money? Charge for your newsletter – with no fees from us. Charge for access to your newsletter with Buttondown. Get..."
+    },
+    {
+      "requested_url": "https://buttondown.com/legal/subprocessors",
+      "final_url": "https://buttondown.com/legal/subprocessors",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Subprocessors",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Subprocessor list",
+      "char_count": 3480,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "sitemap",
+      "preview": "The list of third-party subprocessors that process personal data on Buttondown's behalf, what each one does, and how we choose them. Buttondown Features Resources Search Pricing Log in Build your newsletterSign up Subprocessor list Third parties that process data on our behalf A subprocessor is a third-party service provider that processes personal data on behalf of Buttondown in the delivery of our email newsletter ..."
+    },
+    {
+      "requested_url": "https://buttondown.com/legal/cookies",
+      "final_url": "https://buttondown.com/legal/cookies",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Cookie policy",
+      "char_count": 5129,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "sitemap",
+      "preview": "Learn about the cookies Buttondown uses, why we use them, and how to manage your preferences. Buttondown Features Resources Search Pricing Log in Build your newsletterSign up Cookie policy A straightforward explanation of the cookies we use and why Last updated September 16, 2026 This Cookie Policy explains how Buttondown, LLC (\"we\", \"us\", or \"our\") uses cookies and similar technologies when you visit our website at ..."
+    },
+    {
+      "requested_url": "https://docs.buttondown.com/configuration-and-branding",
+      "final_url": "https://docs.buttondown.com/configuration-and-branding",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Configuration & branding | Buttondown Docs",
+      "char_count": 2983,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "page_link",
+      "preview": "Customize your newsletter's appearance with colors, logos, headers, footers, and more. Getting startedReferenceAPI Search Getting started Welcome to Buttondown!Configuration & brandingBuilding your subscriber baseDesigning your emailPublishing your first emailSharing your newsletter with others Migrating to Buttondown Configuration & branding Before you start sending newsletters, you might want to customize your news..."
+    },
+    {
+      "requested_url": "https://buttondown.com/alternatives/mailchimp",
+      "final_url": "https://buttondown.com/alternatives/mailchimp",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Buttondown vs. Mailchimp: Which is Better? - Buttondown",
+      "char_count": 2732,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "page_link",
+      "preview": "Which email marketing platform is the best fit for your business? We break down how Buttondown compares to Mailchimp in features, pricing, ease-of-use & more! Buttondown Features Resources Search Pricing Log in Migrate in minutesSign up ButtondownvsMailchimp Mailchimp is a really powerful tool... but it may be overkill (and overpriced) for your needs We'll be the first to admit: Mailchimp is a great tool. It has a to..."
+    },
+    {
+      "requested_url": "https://docs.buttondown.com/building-your-subscriber-base",
+      "final_url": "https://docs.buttondown.com/building-your-subscriber-base",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Building your subscriber base | Buttondown Docs",
+      "char_count": 7966,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "page_link",
+      "preview": "Now that your Buttondown newsletter is ready, it's time to add more subscribers and drive engagement. Getting startedReferenceAPI Search Getting started Welcome to Buttondown!Configuration & brandingBuilding your subscriber baseDesigning your emailPublishing your first emailSharing your newsletter with others Migrating to Buttondown Building your subscriber base Now that you've got a newsletter up and running, you ca..."
+    },
+    {
+      "requested_url": "https://docs.buttondown.com/sharing-your-newsletter",
+      "final_url": "https://docs.buttondown.com/sharing-your-newsletter",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Sharing your newsletter with others | Buttondown Docs",
+      "char_count": 2633,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "page_link",
+      "preview": "Tips and tools for promoting your Buttondown newsletter and growing your readership. Getting startedReferenceAPI Search Getting started Welcome to Buttondown!Configuration & brandingBuilding your subscriber baseDesigning your emailPublishing your first emailSharing your newsletter with others Migrating to Buttondown Sharing your newsletter with others You've set up your newsletter, sent your first email, and started ..."
+    },
+    {
+      "requested_url": "https://buttondown.com",
+      "final_url": "https://buttondown.com",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/plain",
+      "title": "Live TLS / HTTPS Posture (buttondown.com)",
+      "char_count": 262,
+      "note": "Live TLS probe: TLSv1.3, HSTS=Yes.",
+      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {
+        "tls_posture": {
+          "host": "buttondown.com",
+          "url": "https://buttondown.com",
+          "tls_version": "TLSv1.3",
+          "cipher": "TLS_AES_256_GCM_SHA384",
+          "cert_issuer": "Google Trust Services / WE1",
+          "cert_not_after": "Feb 15 13:37:34 2027 GMT",
+          "cert_days_remaining": 48,
+          "http_to_https_redirect": true,
+          "hsts_present": true,
+          "hsts_header": "max-age=63072000; includeSubDomains; preload",
+          "checked_at_london": "2026-12-28 19:01 GMT",
+          "error": null
+        }
+      },
+      "platform_tag": "",
+      "discovery_source": "tls_probe",
+      "preview": "Live TLS/HTTPS inspection on https://buttondown.com: TLSv1.3; (TLS_AES_256_GCM_SHA384); certificate issued by Google Trust Services / WE1, valid until Feb 15 13:37:34 2027 GMT; HSTS enabled (max-age=63072000; includeSubDomains; preload); HTTP redirects to HTTPS."
+    },
+    {
+      "requested_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=Buttondown&resultsPerPage=15",
+      "final_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=Buttondown&resultsPerPage=15",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Vulnerability & Advisories",
+      "content_type": "application/json",
+      "title": "NVD CVE API v2.0 (Buttondown)",
+      "char_count": 137,
+      "note": "Live NVD lookup complete: 0 product-matched CVE(s) out of 0 keyword hits.",
+      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {
+        "matched_cves": [],
+        "total_raw_hits": 0
+      },
+      "platform_tag": "",
+      "discovery_source": "nvd_api",
+      "preview": "Live NVD CVE API v2.0 lookup for 'Buttondown' (domain: buttondown.com): 0 raw keyword hits returned; 0 product-matched CVE(s) identified."
+    }
+  ]
+}

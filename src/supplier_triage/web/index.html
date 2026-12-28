@@ -306,6 +306,7 @@
     listEl.innerHTML = filtered.map(d => {
       const url = d.final_url || d.requested_url;
       const pdfTag = d.is_pdf ? `<span class="badge b-pdf">PDF</span>` : "";
+      const platTag = d.platform_tag ? `<span class="badge b-ask">${esc(d.platform_tag)}</span>` : "";
       const httpTag = d.http_status ? `HTTP ${d.http_status}` : "No HTTP response";
       const sizeTxt = d.is_pdf
         ? `${Number(d.pdf_metadata?.size_bytes || 0).toLocaleString()} bytes · PDF ${esc(d.pdf_metadata?.pdf_version || "")}`
@@ -319,6 +320,7 @@
             <a class="doc-url" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url)}</a>
             <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
               <span class="badge b-na">${esc(d.category)}</span>
+              ${platTag}
               ${pdfTag}
               ${outcomeBadge(d.outcome)}
             </div>
@@ -333,18 +335,31 @@
   function renderBrief() {
     const r = currentPayload.result;
     const tierCls = r.tier.level === 1 ? "b-red" : (r.tier.level === 2 ? "b-amber" : "b-green");
+    const tls = r.tls_posture || {};
+    const tlsLine = tls.tls_version
+      ? `${tls.tls_version}${tls.cert_issuer ? " · " + tls.cert_issuer : ""}${tls.cert_not_after ? " · Exp: " + tls.cert_not_after : ""} · HSTS: ${tls.hsts_present ? "Yes" : "No"}${tls.http_to_https_redirect === true ? " · HTTP→HTTPS: Yes" : ""}`
+      : "Not inspected";
+    const plats = r.detected_platforms || [];
+    const platHtml = plats.length
+      ? `<div style="font-size:12px; margin-top:4px;"><strong>Trust / Status Platforms:</strong> ` +
+        plats.map(p => `<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer" class="src-link"><span class="badge b-ask">${esc(p.platform)} (${esc(p.outcome)})</span></a>`).join(" ") +
+        `</div>`
+      : "";
+    const elapsedTxt = r.elapsed_seconds ? ` · Scrubbed in ${Number(r.elapsed_seconds).toFixed(1)}s` : "";
 
     document.getElementById("brief-header").innerHTML = `
       <div>
         <div style="font-size:17px; font-weight:700;">${esc(r.vendor_name)}</div>
         <div style="font-size:12px; color:var(--muted); margin-top:2px;">
           <a href="${esc(r.vendor_url)}" target="_blank" rel="noopener noreferrer">${esc(r.vendor_url)}</a>
-          · Use case: <strong>${esc(r.use_case)}</strong> · Assessed: ${esc(r.generated_at_london)}
+          · Use case: <strong>${esc(r.use_case)}</strong> · Assessed: ${esc(r.generated_at_london)}${esc(elapsedTxt)}
         </div>
         <div style="font-size:12px; margin-top:6px;">
           <strong>Rationale:</strong> ${esc(r.tier.rationale)}<br>
-          <strong>Recommended action:</strong> ${esc(r.tier.review_action)}
+          <strong>Recommended action:</strong> ${esc(r.tier.review_action)}<br>
+          <strong>Live TLS / HTTPS posture:</strong> ${esc(tlsLine)}
         </div>
+        ${platHtml}
       </div>
       <div class="tier-pill ${tierCls}">${esc(r.tier.label)}</div>
     `;

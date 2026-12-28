@@ -226,8 +226,10 @@ class TriageWebApp:
                 ai_applicable=bool(body.get("ai_applicable", True)),
                 extra_urls=safe_extra,
                 max_pages=min(int(body.get("max_pages", 18)), 25),
-                timeout=min(float(body.get("timeout", 12.0)), 20.0),
+                timeout=min(float(body.get("timeout", 6.0)), 15.0),
+                time_budget=min(float(body.get("time_budget", 20.0)), 45.0),
                 include_nvd=bool(body.get("include_nvd", True)),
+                include_tls=bool(body.get("include_tls", True)),
             )
         except Exception as exc:
             return self._json_response({"error": f"Triage failed: {exc}"}, status=500)

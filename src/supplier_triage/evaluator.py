@@ -156,13 +156,19 @@ def _make_finding(
 
 
 def eval_c01_iso_attestations(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> CheckFinding:
-    iso27001 = _find_hits(docs, r"\biso(?:/iec)?\s*27001\b", "ISO 27001")
-    iso27701 = _find_hits(docs, r"\biso(?:/iec)?\s*27701\b", "ISO 27701")
-    iso22301 = _find_hits(docs, r"\biso\s*22301\b", "ISO 22301")
-    iso42001 = _find_hits(docs, r"\biso(?:/iec)?\s*42001\b", "ISO 42001")
-    soc2_t2 = _find_hits(docs, r"\bsoc\s*2\s*type\s*(?:ii|2)\b", "SOC 2 Type II")
-    soc2_t1 = _find_hits(docs, r"\bsoc\s*2\s*type\s*(?:i|1)\b", "SOC 2 Type I")
-    soc2_gen = _find_hits(docs, r"\bsoc\s*2\b", "SOC 2")
+    # Do not credit a supplier with its cloud host's certifications (e.g. "hosted on AWS, which maintains SOC 2 Type II")
+    cloud_host_neg = (
+        r"(?:hosted\s+on|runs?\s+on|built\s+on|infrastructure\s+provided\s+by).{0,55}"
+        r"\b(?:amazon\s+web\s+services|aws|google\s+cloud|gcp|microsoft\s+azure|azure|heroku|digitalocean|hetzner)\b"
+        r".{0,40}\b(?:which|that)\s+(?:maintains?|holds?|is|are|has)\b"
+    )
+    iso27001 = _find_hits(docs, r"\biso(?:/iec)?\s*27001\b", "ISO 27001", negative_pattern=cloud_host_neg)
+    iso27701 = _find_hits(docs, r"\biso(?:/iec)?\s*27701\b", "ISO 27701", negative_pattern=cloud_host_neg)
+    iso22301 = _find_hits(docs, r"\biso\s*22301\b", "ISO 22301", negative_pattern=cloud_host_neg)
+    iso42001 = _find_hits(docs, r"\biso(?:/iec)?\s*42001\b", "ISO 42001", negative_pattern=cloud_host_neg)
+    soc2_t2 = _find_hits(docs, r"\bsoc\s*2\s*type\s*(?:ii|2)\b", "SOC 2 Type II", negative_pattern=cloud_host_neg)
+    soc2_t1 = _find_hits(docs, r"\bsoc\s*2\s*type\s*(?:i|1)\b", "SOC 2 Type I", negative_pattern=cloud_host_neg)
+    soc2_gen = _find_hits(docs, r"\bsoc\s*2\b", "SOC 2", negative_pattern=cloud_host_neg)
     pentest = _find_hits(
         docs,
         r"\b(?:penetration\s+test(?:s|ing)?|pen[\s-]?test(?:s|ing)?|third[\s-]party\s+security\s+(?:audit|assessment))\b",
@@ -389,9 +395,20 @@ def eval_c05_sso_mfa_rbac(check_cfg: dict[str, Any], docs: list[FetchedDocument]
 def eval_c06_encryption(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> CheckFinding:
     transit = _find_hits(
         docs,
-        r"(?:encrypt(?:ed|ion)\s+in\s+transit|\btls\s*1\.[23]\b|\bhttps\b.{0,50}encrypt)",
+        r"(?:encrypt(?:ed|ion)\s+in\s+transit|\btls\s*1\.[23]\b|\btlsv1\.[23]\b|\bhttps\b.{0,50}encrypt)",
         "Encryption in Transit",
     )
+    tls_probe_hits = [
+        EvidenceHit(
+            url=d.final_url,
+            snippet=clip_snippet(d.extracted_text),
+            tag="Live TLS Inspection",
+            category=d.category,
+        )
+        for d in docs
+        if d.discovery_source == "tls_probe"
+        and any(v in d.extracted_text for v in ("TLSv1.3", "TLSv1.2"))
+    ]
     at_rest = _find_hits(
         docs,
         r"(?:encrypt(?:ed|ion)\s+at\s+rest|\baes[\s-]?256\b|customer[\s-]managed\s+(?:encryption\s+)?keys|\bcmek\b)",
@@ -403,22 +420,39 @@ def eval_c06_encryption(check_cfg: dict[str, Any], docs: list[FetchedDocument]) 
         "Transit & Rest",
     )
 
-    if both_same or (transit and at_rest):
-        hits = both_same + transit + at_rest
+    transit_hits = transit or tls_probe_hits
+    if both_same or (transit_hits and at_rest):
+        hits = both_same + transit + at_rest + tls_probe_hits
+        items = ["In Transit (TLS)", "At Rest (AES-256/Encrypted)"]
+        if tls_probe_hits:
+            items.append("Live TLS Verified")
         return _make_finding(
             check_cfg,
             "GREEN",
-            "Public security pages confirm encryption both in transit and at rest.",
+            "Public security pages (and live TLS check where run) confirm encryption both in transit and at rest.",
             hits,
-            detected_items=["In Transit (TLS)", "At Rest (AES-256/Encrypted)"],
+            detected_items=items,
         )
-    if transit or at_rest:
-        which = "in transit" if transit else "at rest"
+    if transit_hits or at_rest:
+        if transit_hits and not at_rest:
+            msg = (
+                "Live TLS/HTTPS inspection confirms encryption in transit, but encryption at rest was not explicitly stated in fetched public pages."
+                if (tls_probe_hits and not transit)
+                else "Public pages confirm encryption in transit, but encryption at rest was not explicitly stated."
+            )
+            return _make_finding(
+                check_cfg,
+                "AMBER",
+                msg,
+                transit_hits,
+                detected_items=["In Transit (Live TLS Verified)" if tls_probe_hits else "In Transit"],
+            )
         return _make_finding(
             check_cfg,
             "AMBER",
-            f"Public pages confirm encryption {which}, but the complementary layer was not explicitly stated.",
-            transit + at_rest,
+            "Public pages confirm encryption at rest, but in-transit encryption was not explicitly verified.",
+            at_rest,
+            detected_items=["At Rest"],
         )
     return _ask_vendor(check_cfg, check_cfg["criteria"]["ASK_VENDOR"])
 
@@ -687,7 +721,8 @@ def eval_c12_model_training(check_cfg: dict[str, Any], docs: list[FetchedDocumen
         r"(?:do\s+not|does\s+not|never|will\s+not|won't|not\s+use|not\s+used)\b.{0,90}"
         r"\btrain(?:ing)?\b.{0,70}\b(?:models?|ai|llm|foundation\s+models?|machine\s+learning)\b|"
         r"(?:business|enterprise|api|commercial|customer|your)\s+(?:data|content|inputs?|prompts?|outputs?).{0,80}"
-        r"(?:never|not)\s+(?:be\s+)?used\s+to\s+train",
+        r"(?:never|not)\s+(?:be\s+)?used\s+to\s+train|"
+        r"\bno\s+(?:ai\s+)?model\s+training\s+on\s+(?:customer|your|user)\s+(?:data|content)\b",
         "No Training by Default",
         negative_pattern=non_ai_neg,
     )
@@ -863,7 +898,7 @@ def eval_c17_audit_logs(check_cfg: dict[str, Any], docs: list[FetchedDocument]) 
 def eval_c18_llm_chaining(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> CheckFinding:
     named_providers = _find_hits(
         docs,
-        r"(?:ai\s+(?:features?|models?|sub[\s-]?processors?|providers?|inference)|llm|large\s+language\s+model|powered\s+by).{0,140}"
+        r"(?:ai\s+(?:features?|models?|sub[\s-]?processors?|providers?|inference)|llm|large\s+language\s+model|powered\s+by|zero\s+data\s+retention\s+agreed\s+with).{0,140}"
         r"\b(?:openai|anthropic|claude|google\s+(?:cloud|vertex|gemini)|aws\s+bedrock|amazon\s+bedrock|azure\s+openai|cohere|mistral|fireworks)\b|"
         r"\b(?:aws\s+bedrock|amazon\s+bedrock|google\s+vertex|azure\s+openai)\b.{0,120}(?:sub[\s-]?processor|model\s+provider|ai\s+feature|zero\s+data\s+retention)|"
         r"\b(?:openai|anthropic)\b.{0,100}\b(?:model\s+provider|llm\s+provider|ai\s+sub[\s-]?processor|zero\s+data\s+retention\s+sub[\s-]?processor)\b",

@@ -36,38 +36,69 @@ def _md_escape(text: str) -> str:
     return text.replace("|", "\\|").replace("\n", " ").strip()
 
 
+def _tls_summary_line(result: TriageResult) -> str:
+    tls = result.tls_posture or {}
+    if not tls or not tls.get("tls_version"):
+        return "Not inspected"
+    parts = [str(tls["tls_version"])]
+    if tls.get("cert_issuer"):
+        parts.append(f"Issuer: {tls['cert_issuer']}")
+    if tls.get("cert_not_after"):
+        days = tls.get("cert_days_remaining")
+        d_txt = f" ({days}d)" if isinstance(days, int) else ""
+        parts.append(f"Expires: {tls['cert_not_after']}{d_txt}")
+    parts.append("HSTS: Yes" if tls.get("hsts_present") else "HSTS: No")
+    if tls.get("http_to_https_redirect") is True:
+        parts.append("HTTP→HTTPS: Yes")
+    elif tls.get("http_to_https_redirect") is False:
+        parts.append("HTTP→HTTPS: No")
+    return " · ".join(parts)
+
+
 def render_markdown(result: TriageResult) -> str:
     """Render an executive-ready one-page Triage Brief in UK English Markdown."""
     counts = result.status_counts()
     fcounts = result.fetch_counts()
+    platforms = result.detected_platforms()
 
     lines: list[str] = [
         f"# Supplier Risk Triage Brief — {result.vendor_name}",
         "",
         f"**Tier:** **{result.tier.label}** | "
         f"**Primary URL:** [{result.vendor_url}]({result.vendor_url}) | "
-        f"**Assessed:** {result.generated_at_london}",
+        f"**Assessed:** {result.generated_at_london} ({result.elapsed_seconds:.1f}s)",
         "",
         f"**Use case:** {result.use_case}  ",
         f"**Context flags:** Sensitive data: `{'Yes' if result.sensitive_data else 'No'}` · "
         f"Autonomous writes: `{'Yes' if result.autonomous_writes else 'No'}` · "
-        f"AI/Agentic scope: `{'Applicable' if result.ai_applicable else 'N/A (--no-ai)'}`",
-        "",
-        f"> **Tiering rationale:** {result.tier.rationale}  ",
-        f"> **Recommended action:** {result.tier.review_action}",
-        "",
-        "## Executive Summary",
-        "",
-        f"| Green | Amber | Red | Ask Vendor | N/A | Public Pages Fetched |",
-        f"| :---: | :---: | :---: | :---: | :---: | :---: |",
-        f"| **{counts['GREEN']}** | **{counts['AMBER']}** | **{counts['RED']}** | **{counts['ASK_VENDOR']}** | **{counts['N/A']}** | "
-        f"**{fcounts['ok']} ok** / {fcounts['blocked']} blocked / {fcounts['js_shell']} JS-shell ({fcounts['total']} total) |",
-        "",
-        "> *100% public vendor evidence only. Every GREEN, AMBER, and RED finding cites live HTTP 200 public URLs fetched during this run. Absent or blocked evidence is marked `Ask Vendor`.*",
-        "",
-        "## Assessment Breakdown (18 Checks)",
-        "",
+        f"AI/Agentic scope: `{'Applicable' if result.ai_applicable else 'N/A (--no-ai)'}`  ",
+        f"**Live TLS/HTTPS posture:** {_tls_summary_line(result)}",
     ]
+    if platforms:
+        plat_links = " · ".join(
+            f"**{p['platform']}** ([{_short_link_label(p['url'])}]({p['url']}), `{p['outcome']}`)"
+            for p in platforms
+        )
+        lines.append(f"**Detected Trust / Status Platforms:** {plat_links}")
+    lines.extend(
+        [
+            "",
+            f"> **Tiering rationale:** {result.tier.rationale}  ",
+            f"> **Recommended action:** {result.tier.review_action}",
+            "",
+            "## Executive Summary",
+            "",
+            f"| Green | Amber | Red | Ask Vendor | N/A | Public Pages Fetched |",
+            f"| :---: | :---: | :---: | :---: | :---: | :---: |",
+            f"| **{counts['GREEN']}** | **{counts['AMBER']}** | **{counts['RED']}** | **{counts['ASK_VENDOR']}** | **{counts['N/A']}** | "
+            f"**{fcounts['ok']} ok** / {fcounts['blocked']} blocked / {fcounts['js_shell']} JS-shell / {fcounts['pdf']} PDF ({fcounts['total']} total) |",
+            "",
+            "> *100% public vendor evidence only. Every GREEN, AMBER, and RED finding cites live HTTP 200 public URLs fetched during this run. Absent or blocked evidence is marked `Ask Vendor`.*",
+            "",
+            "## Assessment Breakdown (18 Checks)",
+            "",
+        ]
+    )
 
     # Group findings cleanly
     groups_order: list[str] = []
@@ -113,8 +144,8 @@ def render_markdown(result: TriageResult) -> str:
     lines.append("")
     lines.append(f"All fetches executed live at **{result.generated_at_london}** using polite public HTTP requests.")
     lines.append("")
-    lines.append("| Category | Outcome | HTTP | Chars / Type | Exact Public URL | Note |")
-    lines.append("| :--- | :---: | :---: | :---: | :--- | :--- |")
+    lines.append("| Category | Platform | Outcome | HTTP | Chars / Type | Exact Public URL | Note |")
+    lines.append("| :--- | :--- | :---: | :---: | :---: | :--- | :--- |")
     for d in result.documents:
         http_str = str(d.http_status) if d.http_status is not None else "—"
         url_display = d.final_url or d.requested_url
@@ -123,8 +154,9 @@ def render_markdown(result: TriageResult) -> str:
             if d.is_pdf
             else f"{d.char_count:,}"
         )
+        plat_col = _md_escape(d.platform_tag) if d.platform_tag else "—"
         lines.append(
-            f"| {_md_escape(d.category)} | `{d.outcome}` | {http_str} | {size_col} | "
+            f"| {_md_escape(d.category)} | {plat_col} | `{d.outcome}` | {http_str} | {size_col} | "
             f"[{_md_escape(_short_link_label(url_display))}]({url_display}) | {_md_escape(d.note)} |"
         )
     lines.append("")
@@ -229,6 +261,7 @@ def render_html(result: TriageResult) -> str:
     fetch_rows = "".join(
         "<tr>"
         f"<td>{esc(d.category)}</td>"
+        f"<td>{f'<span class=\"badge badge-ask\">{esc(d.platform_tag)}</span>' if d.platform_tag else '<span class=\"muted\">—</span>'}</td>"
         f'<td><span class="badge {_outcome_css_class(d.outcome)}">{esc(d.outcome)}</span></td>'
         f"<td>{esc(str(d.http_status) if d.http_status is not None else '—')}</td>"
         f"<td>{esc(_size_label(d))}</td>"
@@ -238,6 +271,17 @@ def render_html(result: TriageResult) -> str:
         "</tr>"
         for d in result.documents
     )
+
+    platforms = result.detected_platforms()
+    platforms_html = ""
+    if platforms:
+        plat_chips = " ".join(
+            f'<a class="src-link" href="{esc(p["url"])}" target="_blank" rel="noopener noreferrer">'
+            f'<span class="badge badge-ask">{esc(p["platform"])} ({esc(p["outcome"])})</span></a>'
+            for p in platforms
+        )
+        platforms_html = f'<div style="margin-top:6px;"><strong>Detected Trust / Status Platforms:</strong> {plat_chips}</div>'
+    tls_line = _tls_summary_line(result)
 
     return f"""<!DOCTYPE html>
 <html lang="en-GB">
@@ -345,7 +389,7 @@ def render_html(result: TriageResult) -> str:
       <div class="meta">
         Primary URL: <a href="{esc(result.vendor_url)}" target="_blank" rel="noopener noreferrer">{esc(result.vendor_url)}</a>
         &nbsp;·&nbsp; Use case: <strong>{esc(result.use_case)}</strong>
-        &nbsp;·&nbsp; Assessed: {esc(result.generated_at_london)}
+        &nbsp;·&nbsp; Assessed: {esc(result.generated_at_london)} ({result.elapsed_seconds:.1f}s)
       </div>
       <div class="meta" style="margin-top:4px;">
         Sensitive data: <strong>{'Yes' if result.sensitive_data else 'No'}</strong> ·
@@ -358,7 +402,9 @@ def render_html(result: TriageResult) -> str:
 
   <div class="callout">
     <strong>Tiering rationale:</strong> {esc(result.tier.rationale)}<br>
-    <strong>Recommended action:</strong> {esc(result.tier.review_action)}
+    <strong>Recommended action:</strong> {esc(result.tier.review_action)}<br>
+    <strong>Live TLS / HTTPS posture:</strong> {esc(tls_line)}
+    {platforms_html}
   </div>
 
   <div class="summary-grid">
@@ -384,6 +430,7 @@ def render_html(result: TriageResult) -> str:
       <thead>
         <tr>
           <th>Category</th>
+          <th>Platform</th>
           <th>Outcome</th>
           <th>HTTP</th>
           <th>Chars / Size</th>

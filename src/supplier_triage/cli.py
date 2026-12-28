@@ -66,7 +66,9 @@ def _cmd_triage(args: argparse.Namespace) -> int:
         extra_urls=args.extra_url or [],
         max_pages=args.max_pages,
         timeout=args.timeout,
+        time_budget=args.time_budget,
         include_nvd=not args.skip_nvd,
+        include_tls=not args.skip_tls,
     )
 
     out_dir = Path(args.output_dir)
@@ -79,11 +81,15 @@ def _cmd_triage(args: argparse.Namespace) -> int:
     )
     counts = result.status_counts()
     fcounts = result.fetch_counts()
+    tls_v = result.tls_posture.get("tls_version") or "n/a"
+    hsts_s = "HSTS" if result.tls_posture.get("hsts_present") else "no-HSTS"
+    plats = ", ".join(p["platform"] for p in result.detected_platforms()) or "none"
     print(
-        f"[{result.vendor_name}] {result.tier.label} | "
+        f"[{result.vendor_name}] {result.tier.label} ({result.elapsed_seconds:.1f}s) | "
         f"G:{counts['GREEN']} A:{counts['AMBER']} R:{counts['RED']} "
         f"Ask:{counts['ASK_VENDOR']} N/A:{counts['N/A']} | "
-        f"Pages ok:{fcounts['ok']}/{fcounts['total']} (blocked:{fcounts['blocked']}, js:{fcounts['js_shell']})"
+        f"Pages ok:{fcounts['ok']}/{fcounts['total']} (blk:{fcounts['blocked']}, js:{fcounts['js_shell']}, pdf:{fcounts['pdf']}) | "
+        f"TLS:{tls_v}/{hsts_s} | Platforms:{plats}"
     )
     for fmt, p in written.items():
         print(f"  -> {fmt}: {p}")
@@ -124,7 +130,9 @@ def _cmd_benchmark(args: argparse.Namespace) -> int:
             nvd_product_tokens=list(entry.get("nvd_product_tokens", [])),
             max_pages=args.max_pages,
             timeout=args.timeout,
+            time_budget=args.time_budget,
             include_nvd=not args.skip_nvd,
+            include_tls=not args.skip_tls,
         )
         written = _write_outputs(
             result,
@@ -136,10 +144,10 @@ def _cmd_benchmark(args: argparse.Namespace) -> int:
         counts = result.status_counts()
         fcounts = result.fetch_counts()
         print(
-            f"  Done: {result.tier.label} | "
+            f"  Done ({result.elapsed_seconds:.1f}s): {result.tier.label} | "
             f"G:{counts['GREEN']} A:{counts['AMBER']} R:{counts['RED']} "
             f"Ask:{counts['ASK_VENDOR']} N/A:{counts['N/A']} | "
-            f"ok:{fcounts['ok']} blocked:{fcounts['blocked']} js:{fcounts['js_shell']}",
+            f"ok:{fcounts['ok']} blocked:{fcounts['blocked']} js:{fcounts['js_shell']} pdf:{fcounts['pdf']}",
             flush=True,
         )
         summary_rows.append(
@@ -147,8 +155,11 @@ def _cmd_benchmark(args: argparse.Namespace) -> int:
                 "vendor_name": result.vendor_name,
                 "vendor_slug": result.vendor_slug,
                 "vendor_url": result.vendor_url,
+                "elapsed_seconds": round(result.elapsed_seconds, 2),
                 "tier_level": result.tier.level,
                 "tier_label": result.tier.label,
+                "tls_posture": result.tls_posture,
+                "detected_platforms": result.detected_platforms(),
                 "status_counts": counts,
                 "fetch_counts": fcounts,
                 "generated_at_london": result.generated_at_london,
@@ -196,8 +207,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_triage.add_argument("--format", default="md,html", help="Output formats: md, html, or md,html (default).")
     p_triage.add_argument("--bundle-zip", action="store_true", help="Also write a ZIP public evidence pack.")
     p_triage.add_argument("--max-pages", type=int, default=20, help="Maximum public pages to fetch (default: 20).")
-    p_triage.add_argument("--timeout", type=float, default=12.0, help="Per-request HTTP timeout in seconds (default: 12).")
+    p_triage.add_argument("--timeout", type=float, default=6.0, help="Per-request HTTP timeout in seconds (default: 6).")
+    p_triage.add_argument("--time-budget", type=float, default=20.0, help="Overall scrub time budget in seconds (default: 20).")
     p_triage.add_argument("--skip-nvd", action="store_true", help="Skip live NVD CVE API lookup.")
+    p_triage.add_argument("--skip-tls", action="store_true", help="Skip live TLS/HSTS inspection.")
     p_triage.set_defaults(func=_cmd_triage)
 
     # benchmark subcommand
@@ -207,8 +220,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_bench.add_argument("--format", default="md,html", help="Output formats: md, html, or md,html.")
     p_bench.add_argument("--bundle-zip", action="store_true", help="Also write ZIP evidence packs per vendor.")
     p_bench.add_argument("--max-pages", type=int, default=18, help="Max public pages per vendor (default: 18).")
-    p_bench.add_argument("--timeout", type=float, default=12.0, help="Per-request HTTP timeout in seconds (default: 12).")
+    p_bench.add_argument("--timeout", type=float, default=6.0, help="Per-request HTTP timeout in seconds (default: 6).")
+    p_bench.add_argument("--time-budget", type=float, default=20.0, help="Per-vendor scrub time budget in seconds (default: 20).")
     p_bench.add_argument("--skip-nvd", action="store_true", help="Skip live NVD CVE API lookups.")
+    p_bench.add_argument("--skip-tls", action="store_true", help="Skip live TLS/HSTS inspection.")
     p_bench.set_defaults(func=_cmd_benchmark)
 
     # serve subcommand

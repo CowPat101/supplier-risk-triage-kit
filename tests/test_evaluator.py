@@ -169,6 +169,37 @@ class TestEvaluator(unittest.TestCase):
         findings = {f.check_id: f for f in evaluate_all_checks(self.rubric, docs)}
         self.assertEqual(findings["C04"].status, "RED")
 
+    def test_live_tls_probe_evidences_transit_only_as_amber_without_faking_at_rest(self) -> None:
+        tls_doc = FetchedDocument(
+            requested_url="https://lean.example",
+            final_url="https://lean.example",
+            http_status=200,
+            outcome="ok",
+            category="Trust & Security",
+            extracted_text="Live TLS/HTTPS inspection on https://lean.example: TLSv1.3; HSTS enabled; HTTP redirects to HTTPS.",
+            char_count=100,
+            fetched_at_london="2026-12-28 19:00 GMT",
+            discovery_source="tls_probe",
+        )
+        findings = {f.check_id: f for f in evaluate_all_checks(self.rubric, [tls_doc], ai_applicable=True)}
+        self.assertEqual(findings["C06"].status, "AMBER")
+        self.assertEqual(findings["C06"].source_urls, ["https://lean.example"])
+        self.assertIn("encryption at rest was not explicitly stated", findings["C06"].summary)
+        # Other unpublished checks must stay strictly ASK_VENDOR
+        self.assertEqual(findings["C01"].status, "ASK_VENDOR")
+        self.assertEqual(findings["C03"].status, "ASK_VENDOR")
+
+    def test_cloud_host_cert_not_falsely_credited_to_vendor(self) -> None:
+        docs = [
+            _doc(
+                "https://tiny.example/dpa",
+                "Infrastructure security: Services are hosted on Amazon Web Services, which maintains SOC 2 Type II and ISO 27001 certifications.",
+                category="Privacy & DPA",
+            )
+        ]
+        findings = {f.check_id: f for f in evaluate_all_checks(self.rubric, docs, ai_applicable=False)}
+        self.assertEqual(findings["C01"].status, "ASK_VENDOR")
+
 
 if __name__ == "__main__":
     unittest.main()

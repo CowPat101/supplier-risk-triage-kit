@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import time
 from typing import Any
 
 from .collector import collect_vendor_evidence, normalise_vendor_input, now_london_str, slugify
@@ -25,11 +26,15 @@ def run_triage(
     nvd_product_tokens: list[str] | None = None,
     rubric_path: Path | str | None = None,
     max_pages: int = 20,
-    timeout: float = 12.0,
+    timeout: float = 6.0,
+    time_budget: float = 20.0,
     include_nvd: bool = True,
+    include_tls: bool = True,
     prefetched_documents: list[FetchedDocument] | None = None,
+    prefetched_tls_posture: dict[str, Any] | None = None,
 ) -> TriageResult:
     """Execute end-to-end public-evidence supplier risk triage."""
+    started = time.monotonic()
     inferred_name, homepage_url = normalise_vendor_input(vendor)
     display_name = (vendor_name or inferred_name).strip()
     rubric: dict[str, Any] = load_rubric(rubric_path)
@@ -46,16 +51,18 @@ def run_triage(
         nvd_product_tokens=list(nvd_product_tokens or []),
     )
 
-    documents = (
-        list(prefetched_documents)
-        if prefetched_documents is not None
-        else collect_vendor_evidence(
+    if prefetched_documents is not None:
+        documents = list(prefetched_documents)
+        tls_posture = dict(prefetched_tls_posture or {})
+    else:
+        documents, tls_posture = collect_vendor_evidence(
             req,
             max_pages=max_pages,
             timeout=timeout,
+            time_budget=time_budget,
             include_nvd=include_nvd,
+            include_tls=include_tls,
         )
-    )
 
     tier = compute_tier(
         sensitive_data=req.sensitive_data,
@@ -76,6 +83,7 @@ def run_triage(
         rubric=rubric,
     )
 
+    elapsed = time.monotonic() - started
     return TriageResult(
         vendor_name=req.vendor_name,
         vendor_slug=slugify(req.vendor_name),
@@ -90,4 +98,6 @@ def run_triage(
         findings=findings,
         follow_up_questions=questions,
         documents=documents,
+        elapsed_seconds=elapsed,
+        tls_posture=tls_posture,
     )
