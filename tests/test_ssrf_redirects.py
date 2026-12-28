@@ -1,97 +1,108 @@
-"""Redirect and robots/sitemap SSRF guard coverage."""
+"""Redirect and robots/sitemap SSRF guard coverage without requiring loopback TCP."""
 
 from __future__ import annotations
 
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-import threading
 import unittest
 from unittest.mock import patch
+import urllib.error
+import urllib.request
 
-from supplier_triage.collector import _fetch_raw_text, fetch_url, ssrf_block_reason
+from supplier_triage.collector import (
+    _PublicOnlyRedirectHandler,
+    _fetch_raw_text,
+    fetch_url,
+)
 
 
-class _RedirectHandler(BaseHTTPRequestHandler):
-    hits: list[str] = []
+class _FakeResponse:
+    def __init__(self, url: str, body: bytes = b"ok") -> None:
+        self.status = 200
+        self.headers = {"Content-Type": "text/plain"}
+        self._url = url
+        self._body = body
 
-    def log_message(self, format: str, *args: object) -> None:  # noqa: A002
-        return
+    def geturl(self) -> str:
+        return self._url
 
-    def do_GET(self) -> None:  # noqa: N802
-        type(self).hits.append(self.path)
-        if self.path.startswith("/to-metadata"):
-            self.send_response(302)
-            self.send_header("Location", "http://169.254.169.254/latest/meta-data/")
-            self.end_headers()
-            return
-        if self.path.startswith("/to-loopback"):
-            self.send_response(302)
-            self.send_header("Location", "http://127.0.0.1/secret")
-            self.end_headers()
-            return
-        body = b"User-agent: *\n"
-        self.send_response(200)
-        self.send_header("Content-Type", "text/plain")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
+    def read(self, _n: int = -1) -> bytes:
+        return self._body
+
+    def __enter__(self) -> "_FakeResponse":
+        return self
+
+    def __exit__(self, *args: object) -> None:
+        return None
+
+
+class _RedirectingOpener:
+    def __init__(self, handlers: tuple[object, ...], target: str, followed: list[str]) -> None:
+        self.handlers = handlers
+        self.target = target
+        self.followed = followed
+
+    def open(self, req: urllib.request.Request, timeout: float | None = None) -> _FakeResponse:
+        guard = next((h for h in self.handlers if isinstance(h, _PublicOnlyRedirectHandler)), None)
+        if guard is None:
+            self.followed.append(self.target)
+            return _FakeResponse(self.target)
+        guard.redirect_request(req, None, 302, "Found", {}, self.target)
+        self.followed.append(self.target)
+        return _FakeResponse(self.target)
 
 
 class TestRedirectSsrfGuard(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls) -> None:
-        cls.httpd = ThreadingHTTPServer(("127.0.0.1", 0), _RedirectHandler)
-        cls.port = cls.httpd.server_address[1]
-        cls.thread = threading.Thread(target=cls.httpd.serve_forever, daemon=True)
-        cls.thread.start()
+    def test_redirect_handler_blocks_metadata_and_loopback(self) -> None:
+        handler = _PublicOnlyRedirectHandler()
+        req = urllib.request.Request("https://example.com/")
+        for target in (
+            "http://169.254.169.254/latest/meta-data/",
+            "http://127.0.0.1/",
+        ):
+            with self.assertRaises(urllib.error.URLError) as ctx:
+                handler.redirect_request(req, None, 302, "Found", {}, target)
+            self.assertIn("SSRF", str(ctx.exception))
 
-    @classmethod
-    def tearDownClass(cls) -> None:
-        cls.httpd.shutdown()
-        cls.httpd.server_close()
+    def _assert_fetch_blocks(self, target: str) -> None:
+        followed: list[str] = []
 
-    def setUp(self) -> None:
-        _RedirectHandler.hits = []
+        def fake_build_opener(*handlers: object) -> _RedirectingOpener:
+            return _RedirectingOpener(handlers, target, followed)
 
-    def _allow_local_start(self, url: str, *, resolve: bool = True) -> str | None:
-        if url.startswith(f"http://127.0.0.1:{self.port}/"):
-            return None
-        return ssrf_block_reason(url, resolve=resolve)
+        with patch("urllib.request.build_opener", side_effect=fake_build_opener):
+            doc = fetch_url("https://example.com/start", timeout=3.0)
+        self.assertEqual(doc.outcome, "error")
+        self.assertIn("SSRF", doc.note)
+        self.assertEqual(followed, [])
 
     def test_fetch_url_blocks_redirect_to_metadata(self) -> None:
-        start = f"http://127.0.0.1:{self.port}/to-metadata"
-        with patch("supplier_triage.collector.ssrf_block_reason", side_effect=self._allow_local_start):
-            doc = fetch_url(start, timeout=3.0)
-        self.assertEqual(doc.outcome, "error")
-        self.assertIn("SSRF", doc.note)
-        self.assertEqual(_RedirectHandler.hits, ["/to-metadata"])
+        self._assert_fetch_blocks("http://169.254.169.254/latest/meta-data/")
 
     def test_fetch_url_blocks_redirect_to_loopback(self) -> None:
-        start = f"http://127.0.0.1:{self.port}/to-loopback"
-        with patch("supplier_triage.collector.ssrf_block_reason", side_effect=self._allow_local_start):
-            doc = fetch_url(start, timeout=3.0)
-        self.assertEqual(doc.outcome, "error")
-        self.assertIn("SSRF", doc.note)
-        self.assertEqual(_RedirectHandler.hits, ["/to-loopback"])
+        self._assert_fetch_blocks("http://127.0.0.1/")
 
     def test_raw_text_refuses_private_and_metadata_urls(self) -> None:
-        for url in (
-            "http://127.0.0.1/",
-            f"http://127.0.0.1:{self.port}/robots.txt",
-            "http://169.254.169.254/latest/meta-data/",
-            "http://localhost/robots.txt",
-        ):
-            status, text = _fetch_raw_text(url, timeout=2.0)
-            self.assertIsNone(status, url)
-            self.assertEqual(text, "")
-        self.assertEqual(_RedirectHandler.hits, [])
+        with patch("supplier_triage.collector._open_public_url", side_effect=AssertionError("must not open")):
+            for url in (
+                "http://127.0.0.1/",
+                "http://169.254.169.254/latest/meta-data/",
+                "http://localhost/robots.txt",
+            ):
+                status, text = _fetch_raw_text(url, timeout=2.0)
+                self.assertIsNone(status, url)
+                self.assertEqual(text, "")
 
     def test_raw_text_blocks_redirect_to_metadata(self) -> None:
-        start = f"http://127.0.0.1:{self.port}/to-metadata"
-        with patch("supplier_triage.collector.ssrf_block_reason", side_effect=self._allow_local_start):
-            status, text = _fetch_raw_text(start, timeout=3.0)
+        followed: list[str] = []
+        target = "http://169.254.169.254/latest/meta-data/"
+
+        def fake_build_opener(*handlers: object) -> _RedirectingOpener:
+            return _RedirectingOpener(handlers, target, followed)
+
+        with patch("urllib.request.build_opener", side_effect=fake_build_opener):
+            status, text = _fetch_raw_text("https://example.com/robots.txt", timeout=3.0)
         self.assertIsNone(status)
         self.assertEqual(text, "")
-        self.assertEqual(_RedirectHandler.hits, ["/to-metadata"])
+        self.assertEqual(followed, [])
 
 
 if __name__ == "__main__":
