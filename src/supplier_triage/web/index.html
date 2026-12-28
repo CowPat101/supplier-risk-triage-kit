@@ -345,6 +345,12 @@
         plats.map(p => `<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer" class="src-link"><span class="badge b-ask">${esc(p.platform)} (${esc(p.outcome)})</span></a>`).join(" ") +
         `</div>`
       : "";
+    const icos = r.uk_ico_registrations || [];
+    const icoHtml = icos.length
+      ? `<div style="font-size:12px; margin-top:4px;"><strong>UK ICO Registration(s):</strong> ` +
+        icos.map(x => `<a href="${esc(x.register_url)}" target="_blank" rel="noopener noreferrer" class="src-link"><span class="badge b-green">ICO ${esc(x.reference)}</span></a>`).join(" ") +
+        `</div>`
+      : "";
     const elapsedTxt = r.elapsed_seconds ? ` · Scrubbed in ${Number(r.elapsed_seconds).toFixed(1)}s` : "";
 
     document.getElementById("brief-header").innerHTML = `
@@ -360,6 +366,7 @@
           <strong>Live TLS / HTTPS posture:</strong> ${esc(tlsLine)}
         </div>
         ${platHtml}
+        ${icoHtml}
       </div>
       <div class="tier-pill ${tierCls}">${esc(r.tier.label)}</div>
     `;

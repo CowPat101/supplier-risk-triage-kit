@@ -84,12 +84,14 @@ def _cmd_triage(args: argparse.Namespace) -> int:
     tls_v = result.tls_posture.get("tls_version") or "n/a"
     hsts_s = "HSTS" if result.tls_posture.get("hsts_present") else "no-HSTS"
     plats = ", ".join(p["platform"] for p in result.detected_platforms()) or "none"
+    ico_refs = ", ".join(r["reference"] for r in result.uk_ico_registrations) or "none"
+    esc_tag = " [AUTO-ESCALATED]" if result.tier.auto_escalated else ""
     print(
-        f"[{result.vendor_name}] {result.tier.label} ({result.elapsed_seconds:.1f}s) | "
+        f"[{result.vendor_name}] {result.tier.label}{esc_tag} ({result.elapsed_seconds:.1f}s) | "
         f"G:{counts['GREEN']} A:{counts['AMBER']} R:{counts['RED']} "
         f"Ask:{counts['ASK_VENDOR']} N/A:{counts['N/A']} | "
         f"Pages ok:{fcounts['ok']}/{fcounts['total']} (blk:{fcounts['blocked']}, js:{fcounts['js_shell']}, pdf:{fcounts['pdf']}) | "
-        f"TLS:{tls_v}/{hsts_s} | Platforms:{plats}"
+        f"TLS:{tls_v}/{hsts_s} | ICO:{ico_refs} | Platforms:{plats}"
     )
     for fmt, p in written.items():
         print(f"  -> {fmt}: {p}")
@@ -206,7 +208,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_triage.add_argument("--output-dir", default="output", help="Directory for rendered briefs (default: output).")
     p_triage.add_argument("--format", default="md,html", help="Output formats: md, html, or md,html (default).")
     p_triage.add_argument("--bundle-zip", action="store_true", help="Also write a ZIP public evidence pack.")
-    p_triage.add_argument("--max-pages", type=int, default=20, help="Maximum public pages to fetch (default: 20).")
+    p_triage.add_argument("--max-pages", type=int, default=24, help="Maximum public pages to fetch (default: 24).")
     p_triage.add_argument("--timeout", type=float, default=6.0, help="Per-request HTTP timeout in seconds (default: 6).")
     p_triage.add_argument("--time-budget", type=float, default=20.0, help="Overall scrub time budget in seconds (default: 20).")
     p_triage.add_argument("--skip-nvd", action="store_true", help="Skip live NVD CVE API lookup.")

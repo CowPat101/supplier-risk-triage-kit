@@ -76,7 +76,7 @@ class TestEvaluator(unittest.TestCase):
         docs = [
             _doc(
                 "https://example.com/security",
-                "We are certified to ISO/IEC 27001, ISO/IEC 27701, ISO 22301, and SOC 2 Type II with annual penetration testing. "
+                "We are certified to ISO/IEC 27001, ISO/IEC 27701, ISO 22301, and SOC 2 Type II audited by BSI with annual penetration testing. "
                 "Data is encrypted in transit via TLS 1.3 and at rest using AES-256.",
             )
         ]

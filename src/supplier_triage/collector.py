@@ -1,15 +1,18 @@
-"""Polite, fast, zero-hardcoding public-evidence collector for SaaS & AI suppliers."""
+"""Polite, fast, zero-hardcoding public-evidence collector for SaaS, AI & enterprise suppliers."""
 
 from __future__ import annotations
 
+from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 import gzip
 from html.parser import HTMLParser
 import json
 import re
+import shutil
 import socket
 import ssl
+import subprocess
 import time
 import urllib.error
 import urllib.parse
@@ -24,7 +27,7 @@ from .models import FetchedDocument, TriageRequest
 LONDON_TZ = ZoneInfo("Europe/London")
 
 USER_AGENT = (
-    "SupplierRiskTriageKit/1.1 (+https://github.com/CowPat101/supplier-risk-triage-kit; "
+    "SupplierRiskTriageKit/1.2 (+https://github.com/CowPat101/supplier-risk-triage-kit; "
     "public-pages-only)"
 )
 
@@ -59,23 +62,95 @@ JS_SHELL_MARKERS = (
     "enable javascript to run",
 )
 
+# High-value TPRM, security, UK/EU enterprise, and governance path/anchor keywords
 DISCOVERY_KEYWORDS = (
-    "security", "trust", "privacy", "dpa", "data-processing", "subprocessor",
-    "sub-processor", "compliance", "iso", "soc2", "soc-2", "gdpr", "legal",
-    "terms", "status", "bcp", "resilience", "availability", "sla", "cookie",
-    "data-policy", "data-protection", "vulnerability", "bug-bounty", "bounty",
-    "advisories", "advisory", "enterprise-privacy", "ai-security", "ai-privacy",
-    "data-usage", "whitepaper", "certificate", "cert", "security-measures",
-    "docs", "help", "ai", "imprint", "audit",
+    "security", "trust", "privacy", "privacy-notice", "dpa", "data-processing",
+    "data-protection", "subprocessor", "sub-processor", "compliance",
+    "iso-27001", "iso27001", "iso-27701", "iso-22301", "iso-42001", "iso",
+    "cyber-essentials", "soc2", "soc-2", "gdpr", "legal", "terms", "status",
+    "bcp", "business-continuity", "disaster-recovery", "resilience",
+    "availability", "sla", "cookie", "data-policy", "information-security",
+    "vulnerability", "bug-bounty", "bounty", "advisories", "advisory",
+    "enterprise-privacy", "ai-security", "ai-privacy", "data-usage",
+    "whitepaper", "certificate", "cert", "security-measures",
+    "reporting-hub", "accreditations", "certifications", "policies",
+    "group-policies", "governance", "sustainability", "esg", "impact-report",
+    "annual-report", "modern-slavery", "quality", "whistleblowing",
+    "anti-bribery", "anti-corruption", "supplier-code", "code-of-conduct",
+    "ico", "docs", "help", "ai", "imprint", "audit",
 )
 
-SITEMAP_HIGH_VALUE_KEYWORDS = (
-    "security", "trust", "privacy", "dpa", "data-processing", "data-policy",
-    "data-protection", "subprocessor", "sub-processor", "compliance", "iso",
-    "soc2", "soc-2", "gdpr", "legal", "terms", "status", "bcp", "resilience",
-    "availability", "sla", "vulnerability", "bounty", "advisory", "cookie",
-    "ai-privacy", "ai-security", "data-usage", "enterprise", "docs/security",
-    "help/security", "help/privacy",
+# Weighted sitemap keywords so genuine governance/cert/privacy pages outrank generic marketing copy
+SITEMAP_KEYWORD_WEIGHTS: tuple[tuple[str, int], ...] = (
+    ("iso-27001", 16),
+    ("iso27001", 16),
+    ("iso-27701", 15),
+    ("iso-22301", 15),
+    ("iso-42001", 15),
+    ("cyber-essentials", 16),
+    ("information-security", 15),
+    ("business-continuity", 15),
+    ("disaster-recovery", 14),
+    ("soc2", 14),
+    ("soc-2", 14),
+    ("privacy-notice", 14),
+    ("privacy-policy", 14),
+    ("data-processing", 14),
+    ("data-protection", 14),
+    ("subprocessor", 14),
+    ("sub-processor", 14),
+    ("dpa", 13),
+    ("reporting-hub", 13),
+    ("group-policies", 13),
+    ("accreditations", 13),
+    ("certifications", 13),
+    ("security", 12),
+    ("trust", 12),
+    ("privacy", 11),
+    ("gdpr", 11),
+    ("ico", 11),
+    ("policies", 10),
+    ("governance", 10),
+    ("compliance", 9),
+    ("sustainability", 9),
+    ("esg", 10),
+    ("impact-report", 9),
+    ("annual-report", 8),
+    ("modern-slavery", 9),
+    ("whistleblowing", 8),
+    ("anti-bribery", 8),
+    ("anti-corruption", 8),
+    ("supplier-code", 8),
+    ("code-of-conduct", 8),
+    ("quality", 7),
+    ("status", 8),
+    ("resilience", 8),
+    ("vulnerability", 10),
+    ("bounty", 9),
+    ("advisory", 9),
+    ("ai-privacy", 12),
+    ("ai-security", 12),
+    ("data-usage", 10),
+    ("data-policy", 11),
+    ("legal", 8),
+    ("terms", 6),
+    ("docs/security", 12),
+    ("help/security", 12),
+    ("help/privacy", 12),
+)
+
+# Marketing / editorial prefixes that should be strictly capped so they never crowd out governance hubs
+EDITORIAL_PREFIXES = {
+    "blog", "news", "news-and-projects", "case-studies", "insights",
+    "articles", "press", "media", "events", "webinars", "careers", "jobs",
+    "changelog", "tag", "tags", "author", "authors", "services", "solutions",
+    "products", "projects", "customers", "resources", "support-for-residents",
+}
+
+GOVERNANCE_HUB_MARKERS = (
+    "reporting-hub", "accreditations", "certifications", "group-policies",
+    "policies", "governance", "sustainability", "esg", "trust", "security",
+    "compliance", "legal", "reports",
 )
 
 TRUST_HOST_PREFIXES = (
@@ -92,7 +167,7 @@ SUBDOMAIN_PROBES = (
     "help",
 )
 
-# External doc, trust-centre, status, and PDF storage hosts commonly used by small vendors
+# External doc, trust-centre, status, and PDF storage hosts commonly used by vendors
 EXTERNAL_DOC_HOSTS = (
     # Trust centres & compliance portals
     "vanta.com",
@@ -109,7 +184,7 @@ EXTERNAL_DOC_HOSTS = (
     "betterstack.com",
     "betteruptime.com",
     "cachethq.io",
-    # Small-vendor external documentation & help centres
+    # External documentation & help centres
     "notion.site",
     "notion.so",
     "gitbook.io",
@@ -121,7 +196,8 @@ EXTERNAL_DOC_HOSTS = (
     "docs.github.com",
     "hackerone.com",
     "bugcrowd.com",
-    # Parent/affiliated or public PDF/CDN hosts
+    # Parent/affiliated, UK registry, or public PDF/CDN hosts
+    "ico.org.uk",
     "atlassian.com",
     "claude.com",
     "salesforce.com",
@@ -132,6 +208,8 @@ EXTERNAL_DOC_HOSTS = (
     "docs.google.com",
     "blob.core.windows.net",
     "r2.dev",
+    "sanity.io",
+    "umbraco.io",
 )
 
 # Fingerprints for third-party trust-centre & status platforms: (Label, host_patterns, html_patterns, category)
@@ -214,8 +292,13 @@ COMMON_PUBLIC_PATHS = (
     "/security",
     "/trust",
     "/privacy",
+    "/privacy-notice",
     "/legal/privacy",
     "/legal/privacy-policy",
+    "/group-policies",
+    "/policies",
+    "/accreditations",
+    "/reporting-hub",
     "/dpa",
     "/legal/dpa",
     "/data-policy",
@@ -225,8 +308,9 @@ COMMON_PUBLIC_PATHS = (
     "/terms",
 )
 
-MAX_PDF_BYTES = 5 * 1024 * 1024  # 5 MiB cap per PDF for Raspberry Pi safety
+MAX_PDF_BYTES = 20 * 1024 * 1024  # 20 MiB cap for governance / ESG / certificate PDFs
 MAX_HTML_BYTES = 2 * 1024 * 1024  # 2 MiB cap per HTML page
+MAX_PDF_TEXT_CHARS = 250_000
 
 
 def now_london_str() -> str:
@@ -268,7 +352,7 @@ def registrable_domain(url: str) -> str:
         return host
     host = host.removeprefix("www.")
     parts = host.split(".")
-    if len(parts) >= 3 and parts[-2] in {"co", "org", "gov", "ac"} and len(parts[-1]) == 2:
+    if len(parts) >= 3 and parts[-2] in {"co", "org", "gov", "ac", "ltd", "plc"} and len(parts[-1]) == 2:
         return ".".join(parts[-3:])
     if len(parts) >= 2:
         return ".".join(parts[-2:])
@@ -276,10 +360,7 @@ def registrable_domain(url: str) -> str:
 
 
 def detect_platform_fingerprint(url: str, html_raw: str = "", title: str = "") -> tuple[str, str | None]:
-    """Identify third-party hosted trust-centre or status platforms.
-
-    Returns (platform_tag, preferred_category_or_None).
-    """
+    """Identify third-party hosted trust-centre or status platforms."""
     low_url = url.lower()
     host = urllib.parse.urlparse(low_url).netloc.split(":")[0]
     sample_html = f"{title.lower()}\n{html_raw[:45_000].lower()}"
@@ -307,6 +388,12 @@ def is_allowed_discovery_host(candidate_url: str, primary_domain: str) -> tuple[
     return False, True
 
 
+def is_governance_hub(url: str, title: str = "") -> bool:
+    """Detect whether a fetched page is a governance, reporting, policy, or accreditation hub."""
+    combined = f"{url.lower()} {title.lower()}"
+    return any(marker in combined for marker in GOVERNANCE_HUB_MARKERS)
+
+
 class SimpleHTMLTextExtractor(HTMLParser):
     """Lightweight stdlib HTML-to-text & nav/footer-aware link extractor."""
 
@@ -323,7 +410,7 @@ class SimpleHTMLTextExtractor(HTMLParser):
         self.title_parts: list[str] = []
         self.meta_description = ""
         self.text_parts: list[str] = []
-        self.links: list[tuple[str, str, bool]] = []  # (url, anchor_text, in_nav_or_footer)
+        self.links: list[tuple[str, str, bool]] = []
         self.script_count = 0
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
@@ -423,28 +510,126 @@ def classify_document(
         return "Subprocessors"
     if any(k in combined for k in ("status.", "/status", "statuspage", "instatus", "betterstack", "betteruptime", "uptime", "bcp", "disaster-recovery", "business-continuity", "availability")):
         return "Resilience & Status"
-    if any(k in combined for k in ("iso-27001", "iso27001", "iso-27701", "iso-22301", "iso-42001", "soc2", "soc-2", "certificate", "compliance", "attestation")) or (is_pdf and any(k in combined for k in ("iso", "soc", "cert", "audit"))):
+    if any(k in combined for k in ("enterprise-privacy", "ai-security", "ai-privacy", "notion-ai", "claude", "data-usage", "model-training", "zero-data-retention", "/ai")):
+        return "AI Governance"
+    if "ico.org.uk" in low_url or any(k in combined for k in ("privacy-notice", "privacy-policy", "privacy", "dpa", "data-processing", "data-policy", "data-protection", "gdpr", "information-commissioner")):
+        return "Privacy & DPA"
+    if any(k in combined for k in ("iso-27001", "iso27001", "iso-27701", "iso-22301", "iso-42001", "cyber-essentials", "soc2", "soc-2", "certificate", "accreditation", "compliance", "attestation")) or (is_pdf and any(k in combined for k in ("iso", "soc", "cert", "audit", "cyber"))):
         return "Certifications & ISO"
     if platform_category:
         return platform_category
-    if any(k in combined for k in ("enterprise-privacy", "ai-security", "ai-privacy", "notion-ai", "claude", "data-usage", "model-training", "zero-data-retention", "/ai")):
-        return "AI Governance"
-    if any(k in combined for k in ("privacy", "dpa", "data-processing", "data-policy", "data-protection", "gdpr", "terms", "legal", "imprint")):
+    if any(k in combined for k in ("terms", "legal", "imprint", "modern-slavery", "anti-bribery", "whistleblowing")):
         return "Privacy & DPA"
-    if any(k in combined for k in ("trust", "security", "whitepaper")):
+    if any(k in combined for k in ("trust", "security", "whitepaper", "reporting-hub", "esg", "sustainability", "impact-report", "annual-report", "governance", "group-policies")):
         return "Trust & Security"
 
     sample = text[:2000].lower()
-    if "data processing addendum" in sample or "privacy policy" in sample:
+    if "data processing addendum" in sample or "privacy notice" in sample or "privacy policy" in sample:
         return "Privacy & DPA"
     if "subprocessor" in sample or "sub-processor" in sample:
         return "Subprocessors"
     return "Trust & Security"
 
 
-def _extract_pdf_text_streams(data: bytes, max_chars: int = 8000) -> str:
-    """Best-effort stdlib PDF text extractor for uncompressed & FlateDecode streams."""
-    extracted_chunks: list[str] = []
+def is_garbled_text_line(line: str) -> bool:
+    """Return True if a line appears to be corrupted PDF CID/font garbage rather than human prose."""
+    stripped = line.strip()
+    if not stripped:
+        return True
+    if "\ufffd" in stripped:
+        return True
+
+    # Reject control chars or Private Use Area / strange symbol blocks
+    bad_chars = 0
+    alpha_chars = 0
+    symbol_noise = 0
+    for ch in stripped:
+        code = ord(ch)
+        if code < 32 and ch not in ("\t", "\n", "\r"):
+            bad_chars += 1
+        elif 0xE000 <= code <= 0xF8FF or 0xFFF0 <= code <= 0xFFFF:
+            bad_chars += 1
+        elif ch.isalpha():
+            alpha_chars += 1
+        elif not ch.isdigit() and not ch.isspace() and ch not in ".,;:!?()-/'\"&%£$€+@#*_—–[]":
+            symbol_noise += 1
+
+    n = len(stripped)
+    if bad_chars > 0:
+        return True
+    if symbol_noise / n > 0.22:
+        return True
+    if n >= 12 and alpha_chars / n < 0.35:
+        return True
+
+    # Reject fragmented 1-2 character glyph soup (e.g. "a s s o q x m k p r t")
+    tokens = stripped.split()
+    if len(tokens) >= 6:
+        tiny_tokens = sum(1 for t in tokens if len(re.sub(r"[^A-Za-z0-9]", "", t)) <= 2)
+        if tiny_tokens / len(tokens) > 0.65:
+            return True
+
+    # Reject dense non-prose symbol soup (e.g. "xK#9sSo!vQ@mZ^pL&nR%tY")
+    dense_symbols = len(re.findall(r"[!@#$%^&*+=~`|\\<>]", stripped))
+    if dense_symbols >= 3 and dense_symbols / n > 0.12:
+        return True
+    if " " not in stripped and n >= 16 and not stripped.startswith(("http://", "https://")) and dense_symbols >= 2:
+        return True
+
+    # Reject lines with dense random mixed-case / non-word symbol runs
+    words = re.findall(r"[A-Za-z]{3,}", stripped)
+    if len(stripped) >= 20 and not words:
+        return True
+    if len(words) >= 4:
+        vowelled = sum(1 for w in words if re.search(r"[aeiouyAEIOUY]", w))
+        if vowelled / len(words) < 0.55:
+            return True
+        weird_case = sum(1 for w in words if re.search(r"[a-z][A-Z][a-z][A-Z]", w))
+        if weird_case / len(words) > 0.25:
+            return True
+
+    return False
+
+
+def filter_garbled_text(raw_text: str, max_chars: int = MAX_PDF_TEXT_CHARS) -> str:
+    """Clean extracted PDF text line-by-line, discarding corrupted font/CID streams."""
+    clean_lines: list[str] = []
+    total = 0
+    for raw_line in raw_text.splitlines():
+        line = " ".join(raw_line.split()).strip()
+        if not line or is_garbled_text_line(line):
+            continue
+        clean_lines.append(line)
+        total += len(line) + 1
+        if total >= max_chars:
+            break
+    return "\n".join(clean_lines)[:max_chars]
+
+
+def _extract_pdf_text_pdftotext(data: bytes, timeout: float = 5.0) -> str | None:
+    """Use Poppler `pdftotext` when installed on the host for full, high-fidelity extraction."""
+    exe = shutil.which("pdftotext")
+    if not exe:
+        return None
+    try:
+        proc = subprocess.run(
+            [exe, "-enc", "UTF-8", "-nopgbrk", "-", "-"],
+            input=data,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            timeout=timeout,
+            check=False,
+        )
+        if proc.returncode != 0 or not proc.stdout:
+            return None
+        return proc.stdout.decode("utf-8", errors="replace")
+    except (subprocess.TimeoutExpired, OSError):
+        return None
+
+
+def _extract_pdf_text_streams_stdlib(data: bytes, max_chars: int = 120_000) -> str:
+    """Pure-Python stdlib fallback PDF text extractor across the whole document."""
+    extracted_lines: list[str] = []
     total = 0
 
     def _pull_text_ops(stream_bytes: bytes) -> None:
@@ -452,42 +637,43 @@ def _extract_pdf_text_streams(data: bytes, max_chars: int = 8000) -> str:
         if total >= max_chars:
             return
         text_latin = stream_bytes.decode("latin-1", errors="ignore")
-        # Extract literal strings from PDF Tj / TJ operators: (Hello world) Tj
-        for m in re.finditer(r"\(([^()\\]{2,180}(?:\\.[^()\\]{0,180})*)\)", text_latin):
+        # Require PDF text block markers (BT/ET or Tj/TJ) so image/font binary streams are skipped
+        if "Tj" not in text_latin and "TJ" not in text_latin:
+            return
+        chunk_buf: list[str] = []
+        for m in re.finditer(r"\(([^()\\]{2,200}(?:\\.[^()\\]{0,200})*)\)", text_latin):
             raw_s = m.group(1)
             unesc = re.sub(r"\\([()\\])", r"\1", raw_s)
             unesc = unesc.replace("\\n", " ").replace("\\r", " ").replace("\\t", " ")
-            printable = "".join(ch for ch in unesc if 32 <= ord(ch) <= 126)
-            printable = " ".join(printable.split())
-            # Keep only chunks that look like real readable text (at least 40% letters/spaces)
-            if len(printable) >= 3:
-                alpha_ratio = sum(c.isalpha() or c.isspace() for c in printable) / len(printable)
-                if alpha_ratio >= 0.55:
-                    extracted_chunks.append(printable)
-                    total += len(printable) + 1
-                    if total >= max_chars:
-                        return
+            # Reject high-byte / control-char binary payloads immediately
+            if any(ord(ch) < 32 or ord(ch) > 126 for ch in unesc):
+                continue
+            printable = " ".join(unesc.split())
+            if len(printable) >= 2:
+                chunk_buf.append(printable)
+        if chunk_buf:
+            candidate = " ".join(chunk_buf)
+            if not is_garbled_text_line(candidate):
+                extracted_lines.append(candidate)
+                total += len(candidate) + 1
 
-    # Inspect stream ... endstream blocks (capped at first 35 streams)
-    for idx, match in enumerate(re.finditer(rb"stream\r?\n(.*?)\r?\nendstream", data, re.DOTALL)):
-        if idx >= 35 or total >= max_chars:
+    for match in re.finditer(rb"stream\r?\n(.*?)\r?\nendstream", data, re.DOTALL):
+        if total >= max_chars:
             break
         raw_stream = match.group(1)
-        if len(raw_stream) > 400_000:
+        if len(raw_stream) > 1_000_000:
             continue
-        # Try FlateDecode first; fall back to raw stream if already uncompressed
         try:
             decompressed = zlib.decompress(raw_stream)
             _pull_text_ops(decompressed)
         except zlib.error:
             _pull_text_ops(raw_stream)
 
-    joined = " ".join(extracted_chunks)
-    return " ".join(joined.split())[:max_chars]
+    return "\n".join(extracted_lines)[:max_chars]
 
 
 def inspect_pdf_bytes(data: bytes, url: str) -> tuple[dict[str, Any], str]:
-    """Validate %PDF- magic bytes and extract lightweight metadata + readable text streams."""
+    """Validate %PDF- magic bytes and extract metadata + garble-filtered full text."""
     is_valid_pdf = data.startswith(b"%PDF-")
     version = ""
     if is_valid_pdf:
@@ -496,7 +682,7 @@ def inspect_pdf_bytes(data: bytes, url: str) -> tuple[dict[str, Any], str]:
         if m:
             version = m.group(1)
 
-    latin = data[:250_000].decode("latin-1", errors="ignore")
+    latin = data[:300_000].decode("latin-1", errors="ignore")
     meta: dict[str, Any] = {
         "valid_pdf_header": is_valid_pdf,
         "pdf_version": version or "unknown",
@@ -506,7 +692,7 @@ def inspect_pdf_bytes(data: bytes, url: str) -> tuple[dict[str, Any], str]:
         match = re.search(rf"/{field_name}\s*\(([^()<>]{{1,180}})\)", latin)
         if match:
             val = re.sub(r"\\([()\\])", r"\1", match.group(1)).strip()
-            if val:
+            if val and not is_garbled_text_line(val):
                 meta[field_name.lower()] = val
     page_markers = len(re.findall(r"/Type\s*/Page\b", data.decode("latin-1", errors="ignore")))
     if page_markers > 0:
@@ -520,10 +706,18 @@ def inspect_pdf_bytes(data: bytes, url: str) -> tuple[dict[str, Any], str]:
         parts.append(f"PDF Subject: {meta['subject']}.")
 
     if is_valid_pdf:
-        stream_text = _extract_pdf_text_streams(data)
-        if len(stream_text) >= 40:
-            meta["extracted_text_chars"] = len(stream_text)
-            parts.append(stream_text)
+        extractor = "pdftotext"
+        raw_extracted = _extract_pdf_text_pdftotext(data)
+        if raw_extracted is None:
+            extractor = "stdlib"
+            raw_extracted = _extract_pdf_text_streams_stdlib(data)
+        clean_text = filter_garbled_text(raw_extracted, max_chars=MAX_PDF_TEXT_CHARS)
+        meta["text_extractor"] = extractor
+        if len(clean_text) >= 40:
+            meta["extracted_text_chars"] = len(clean_text)
+            parts.append(clean_text)
+        else:
+            meta["extracted_text_chars"] = 0
 
     return meta, "\n".join(parts)
 
@@ -622,7 +816,7 @@ def fetch_url(
                     )
                 title = str(pdf_meta.get("title") or urllib.parse.urlparse(final_url).path.rsplit("/", 1)[-1])
                 extra_txt = (
-                    f", {pdf_meta['extracted_text_chars']:,} text chars extracted"
+                    f", {pdf_meta['extracted_text_chars']:,} text chars via {pdf_meta.get('text_extractor', 'stdlib')}"
                     if pdf_meta.get("extracted_text_chars")
                     else ""
                 )
@@ -819,7 +1013,7 @@ def _fetch_raw_text(url: str, timeout: float = 5.0, ssl_context: ssl.SSLContext 
     try:
         with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
             status = getattr(resp, "status", 200)
-            raw = resp.read(1_000_000)
+            raw = resp.read(1_500_000)
             text = _decode_body(raw, resp.headers.get("Content-Encoding", ""), resp.headers.get("Content-Type", ""))
             return status, text
     except Exception:
@@ -862,11 +1056,94 @@ def parse_sitemap_locs(xml_text: str) -> tuple[list[str], list[str]]:
                         page_urls.append(u)
         return child_sitemaps, page_urls
     except ET.ParseError:
-        # Resilient fallback for mildly malformed XML
         locs = re.findall(r"<loc>\s*(https?://[^<\s]+)\s*</loc>", clean, re.IGNORECASE)
         if "<sitemapindex" in clean.lower():
             return locs, []
         return [], locs
+
+
+def rank_sitemap_urls_diverse(
+    urls: list[str],
+    primary_domain: str,
+    max_results: int = 40,
+    max_per_editorial_prefix: int = 1,
+    max_per_regular_prefix: int = 6,
+    max_per_hub_prefix: int = 12,
+) -> list[tuple[int, str]]:
+    """Score sitemap URLs and enforce path-prefix diversity so marketing pages never crowd out governance hubs."""
+    scored: list[tuple[int, str, str]] = []  # (score, prefix, url)
+    seen: set[str] = set()
+
+    for u in urls:
+        if u in seen:
+            continue
+        seen.add(u)
+        allowed, _ = is_allowed_discovery_host(u, primary_domain)
+        if not allowed:
+            continue
+
+        parsed = urllib.parse.urlparse(u)
+        path = parsed.path.lower()
+        segments = [s for s in path.strip("/").split("/") if s]
+        prefix = segments[0] if segments else ""
+
+        # Hard skip obvious noise segments anywhere in the path
+        if any(seg in ("blog", "careers", "jobs", "tag", "tags", "author", "authors", "changelog", "login", "signin", "signup", "404") for seg in segments):
+            continue
+
+        is_editorial = prefix in EDITORIAL_PREFIXES or any(
+            seg in ("news", "case-studies", "insights", "articles", "press", "events", "webinars")
+            for seg in segments[:2]
+        )
+
+        score = 0
+        for kw, weight in SITEMAP_KEYWORD_WEIGHTS:
+            if kw in path:
+                score += weight
+
+        if path.endswith(".pdf") and score > 0:
+            score += 8
+
+        if score <= 0:
+            continue
+
+        # Heavily penalise editorial/marketing prefixes so governance hubs always win
+        if is_editorial:
+            score = max(1, score - 14)
+
+        # Prefer shallower paths (e.g. /group-policies/privacy-notice over deep nesting)
+        depth = max(0, len(segments) - 1)
+        final_score = max(1, score - depth)
+
+        # Drop weak editorial hits completely
+        if is_editorial and final_score < 4:
+            continue
+
+        scored.append((final_score, prefix, u))
+
+    scored.sort(key=lambda item: item[0], reverse=True)
+
+    # Apply prefix-diversity cap in ranked order
+    selected: list[tuple[int, str]] = []
+    prefix_counts: dict[str, int] = defaultdict(int)
+    for score, prefix, u in scored:
+        is_ed = prefix in EDITORIAL_PREFIXES
+        is_hub = any(m in prefix for m in GOVERNANCE_HUB_MARKERS)
+        if is_ed:
+            cap = max_per_editorial_prefix
+        elif is_hub:
+            cap = max_per_hub_prefix
+        else:
+            cap = max_per_regular_prefix
+
+        if prefix_counts[prefix] >= cap:
+            continue
+        prefix_counts[prefix] += 1
+        selected.append((score, u))
+        if len(selected) >= max_results:
+            break
+
+    return selected
 
 
 def discover_sitemap_urls(
@@ -874,15 +1151,15 @@ def discover_sitemap_urls(
     primary_domain: str,
     timeout: float = 5.0,
     ssl_context: ssl.SSLContext | None = None,
-    max_results: int = 12,
+    max_results: int = 40,
 ) -> list[tuple[int, str]]:
-    """Fetch robots.txt & sitemap.xml (bounded) and return scored TPRM/legal candidate URLs."""
+    """Fetch robots.txt & sitemap(s) (bounded) and return prefix-diverse scored TPRM candidate URLs."""
     parsed = urllib.parse.urlparse(primary_url)
     origin = f"{parsed.scheme}://{parsed.netloc}"
     _, robots_text = _fetch_raw_text(f"{origin}/robots.txt", timeout=timeout, ssl_context=ssl_context)
     sitemap_urls = parse_robots_sitemaps(robots_text)
     if not sitemap_urls:
-        sitemap_urls = [f"{origin}/sitemap.xml", f"{origin}/sitemap_index.xml"]
+        sitemap_urls = [f"{origin}/sitemap.xml", f"{origin}/sitemap_index.xml", f"{origin}/sitemap"]
 
     discovered_pages: list[str] = []
     fetched_sitemaps: set[str] = set()
@@ -899,41 +1176,49 @@ def discover_sitemap_urls(
         child_sms, pages = parse_sitemap_locs(xml_text)
         discovered_pages.extend(pages)
         if child_sms:
-            # Prioritise child sitemaps that look relevant (pages/docs/legal/security)
             child_sms.sort(
-                key=lambda u: sum(1 for k in ("legal", "security", "doc", "help", "page", "main") if k in u.lower()),
+                key=lambda u: sum(1 for k in ("legal", "security", "policy", "gov", "doc", "help", "page", "main") if k in u.lower()),
                 reverse=True,
             )
             for csm in child_sms[:2]:
                 if csm not in fetched_sitemaps:
                     queue.append(csm)
 
-    scored: list[tuple[int, str]] = []
-    seen: set[str] = set()
-    for u in discovered_pages:
-        if u in seen:
-            continue
-        seen.add(u)
-        low = u.lower()
-        if any(skip in low for skip in ("/blog/", "/changelog/", "/tag/", "/author/", "/careers", "/jobs")):
-            continue
-        # Only score URLs on vendor domain or explicit TPRM keyword matches
-        allowed, _ = is_allowed_discovery_host(u, primary_domain)
-        if not allowed:
-            continue
-        score = 0
-        for kw in SITEMAP_HIGH_VALUE_KEYWORDS:
-            if kw in low:
-                score += 5
-        if low.split("?")[0].endswith(".pdf") and score > 0:
-            score += 6
-        if score >= 5:
-            # Prefer shallower paths (e.g. /security over /docs/v1/old/security/foo)
-            depth = urllib.parse.urlparse(u).path.strip("/").count("/")
-            scored.append((max(1, score - depth), u))
+    return rank_sitemap_urls_diverse(discovered_pages, primary_domain, max_results=max_results)
 
-    scored.sort(key=lambda pair: pair[0], reverse=True)
-    return scored[:max_results]
+
+def extract_uk_ico_registrations(documents: list[FetchedDocument]) -> list[dict[str, Any]]:
+    """Extract UK ICO registration numbers (ZA###### or Z#######) from verified fetched pages."""
+    found: dict[str, dict[str, Any]] = {}
+    ico_context_re = re.compile(
+        r"(?:information\s+commissioner|\bico\b|data\s+protection\s+(?:register|registration|act)|register\s+of\s+fee\s+payers)",
+        re.IGNORECASE,
+    )
+    ref_re = re.compile(r"\b(ZA\d{6}|Z\d{7})\b")
+
+    for doc in documents:
+        if not doc.usable_for_evidence or not doc.extracted_text:
+            continue
+        text = doc.extracted_text
+        url_has_ico = "ico" in doc.final_url.lower() or "privacy" in doc.final_url.lower() or "data-protection" in doc.final_url.lower()
+        for m in ref_re.finditer(text):
+            ref = m.group(1)
+            start = max(0, m.start() - 220)
+            end = min(len(text), m.end() + 220)
+            window = text[start:end]
+            if not url_has_ico and not ico_context_re.search(window):
+                continue
+            if ref not in found:
+                snippet = " ".join(window.split())
+                if len(snippet) > 220:
+                    snippet = snippet[:219].rsplit(" ", 1)[0] + "…"
+                found[ref] = {
+                    "reference": ref,
+                    "register_url": f"https://ico.org.uk/ESDWebPages/Entry/{ref}",
+                    "found_on_url": doc.final_url,
+                    "snippet": snippet,
+                }
+    return list(found.values())
 
 
 class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
@@ -995,7 +1280,6 @@ def inspect_tls_posture(vendor_url: str, timeout: float = 5.0) -> tuple[dict[str
         posture["error"] = f"TLS handshake failed: {type(exc).__name__}: {str(exc)[:120]}"
         return posture, None
 
-    # Check HSTS header on HTTPS
     try:
         req_https = urllib.request.Request(https_url, method="HEAD", headers={"User-Agent": USER_AGENT})
         with urllib.request.urlopen(req_https, timeout=timeout, context=ctx) as resp:
@@ -1004,7 +1288,6 @@ def inspect_tls_posture(vendor_url: str, timeout: float = 5.0) -> tuple[dict[str
                 posture["hsts_present"] = True
                 posture["hsts_header"] = hsts.strip()
     except Exception:
-        # Some origins reject HEAD; try lightweight GET read(1)
         try:
             req_get = urllib.request.Request(https_url, headers={"User-Agent": USER_AGENT})
             with urllib.request.urlopen(req_get, timeout=timeout, context=ctx) as resp:
@@ -1015,7 +1298,6 @@ def inspect_tls_posture(vendor_url: str, timeout: float = 5.0) -> tuple[dict[str
         except Exception:
             pass
 
-    # Check HTTP -> HTTPS redirect (without following redirects)
     try:
         opener = urllib.request.build_opener(_NoRedirectHandler())
         req_http = urllib.request.Request(f"http://{host}/", headers={"User-Agent": USER_AGENT})
@@ -1031,7 +1313,6 @@ def inspect_tls_posture(vendor_url: str, timeout: float = 5.0) -> tuple[dict[str
     except Exception:
         posture["http_to_https_redirect"] = None
 
-    # Build verifiable technical summary snippet
     parts = [f"Live TLS/HTTPS inspection on {https_url}: {posture['tls_version']}"]
     if posture["cipher"]:
         parts.append(f"({posture['cipher']})")
@@ -1066,7 +1347,13 @@ def inspect_tls_posture(vendor_url: str, timeout: float = 5.0) -> tuple[dict[str
     return posture, tls_doc
 
 
-def _score_discovered_link(url: str, anchor: str, primary_domain: str, in_nav_footer: bool = False) -> int:
+def _score_discovered_link(
+    url: str,
+    anchor: str,
+    primary_domain: str,
+    in_nav_footer: bool = False,
+    from_governance_hub: bool = False,
+) -> int:
     allowed, is_external = is_allowed_discovery_host(url, primary_domain)
     if not allowed:
         return 0
@@ -1077,15 +1364,28 @@ def _score_discovered_link(url: str, anchor: str, primary_domain: str, in_nav_fo
         return 0
     if any(
         skip in low_url
-        for skip in ("/login", "/signin", "/signup", "/blog/", "/careers", "/jobs", "/pricing", "twitter.com", "x.com", "linkedin.com", "youtube.com", "facebook.com")
+        for skip in (
+            "/login", "/signin", "/signup", "/blog/", "/careers", "/jobs",
+            "/pricing", "/news/", "/case-studies/", "/insights/",
+            "twitter.com", "x.com", "linkedin.com", "youtube.com", "facebook.com",
+        )
     ):
         return 0
 
     score = 0
     is_pdf_link = low_url.split("?")[0].endswith(".pdf") or ("drive.google.com" in low_url and "pdf" in low_anchor)
     if is_pdf_link:
-        if any(k in low_url or k in low_anchor for k in ("iso", "soc", "cert", "security", "dpa", "privacy", "whitepaper", "bcp", "compliance", "pen", "audit")):
-            score += 12
+        pdf_signal_terms = (
+            "iso", "27001", "27701", "22301", "42001", "cyber", "soc", "cert",
+            "security", "dpa", "privacy", "whitepaper", "bcp", "continuity",
+            "compliance", "pen", "audit", "esg", "sustainability", "impact",
+            "annual-report", "governance", "slavery", "bribery", "whistle",
+            "policy", "data-protection", "information-security",
+        )
+        if any(k in low_url or k in low_anchor for k in pdf_signal_terms):
+            score += 14
+            if from_governance_hub:
+                score += 6
         else:
             return 0
 
@@ -1095,7 +1395,12 @@ def _score_discovered_link(url: str, anchor: str, primary_domain: str, in_nav_fo
         if kw in low_anchor:
             score += 3
 
-    # Boost vendor-specific trust/status portals (ignore bare vendor marketing homepages like https://betterstack.com/)
+    # High-priority UK/EU & security/cert signals
+    for high_kw in ("iso-27001", "iso27001", "cyber-essentials", "privacy-notice", "information-security", "business-continuity", "reporting-hub", "group-policies", "accreditations", "esg", "impact-report"):
+        if high_kw in low_url or high_kw.replace("-", " ") in low_anchor:
+            score += 10
+
+    # Boost vendor-specific trust/status portals (ignore bare marketing homepages)
     plat_tag, _ = detect_platform_fingerprint(url)
     if plat_tag:
         parsed_u = urllib.parse.urlparse(url)
@@ -1110,7 +1415,6 @@ def _score_discovered_link(url: str, anchor: str, primary_domain: str, in_nav_fo
             return 0
         score += 10
 
-    # For GitHub links, only follow security advisories / SECURITY.md / legal docs (not random repos)
     if "github.com" in low_url:
         if any(k in low_url or k in low_anchor for k in ("security", "advisories", "dpa", "privacy", "legal", "compliance")):
             score += 5
@@ -1119,13 +1423,14 @@ def _score_discovered_link(url: str, anchor: str, primary_domain: str, in_nav_fo
 
     if in_nav_footer and score > 0:
         score += 4
+    if from_governance_hub and score > 0:
+        score += 5
 
     host = urllib.parse.urlparse(url).netloc.lower()
     if any(host.startswith(p) for p in TRUST_HOST_PREFIXES):
         score += 3
 
-    # External documentation platforms require clear TPRM/legal signal in URL or anchor text
-    if is_external and not plat_tag and not is_pdf_link and score < 6:
+    if is_external and not plat_tag and not is_pdf_link and "ico.org.uk" not in low_url and score < 6:
         return 0
 
     return score
@@ -1136,9 +1441,9 @@ def fetch_nvd_cves(
     primary_domain: str,
     nvd_query: str | None = None,
     product_tokens: list[str] | None = None,
-    timeout: float = 7.0,
+    timeout: float = 6.0,
 ) -> FetchedDocument:
-    """Query the public NVD CVE API v2.0 (unauthenticated) and filter strictly for product matches."""
+    """Query the public NVD CVE API v2.0 (unauthenticated, non-blocking) and filter strictly for product matches."""
     query = (nvd_query or vendor_name).strip()
     encoded = urllib.parse.quote_plus(query)
     api_url = f"https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch={encoded}&resultsPerPage=15"
@@ -1264,7 +1569,7 @@ def fetch_nvd_cves(
 
 def collect_vendor_evidence(
     request: TriageRequest,
-    max_pages: int = 20,
+    max_pages: int = 24,
     timeout: float = 6.0,
     time_budget: float = 20.0,
     include_nvd: bool = True,
@@ -1312,11 +1617,11 @@ def collect_vendor_evidence(
     _enqueue([(u, "extra_url") for u in request.extra_urls], wave1_urls)
     if not is_local:
         _enqueue([(f"https://{primary_domain}/.well-known/security.txt", "well_known")], wave1_urls)
-        # Only probe subdomains concurrently when running cold or with few seed URLs
         subdomain_list = SUBDOMAIN_PROBES if len(request.extra_urls) < 4 else ("trust", "status")
         _enqueue([(f"https://{sub}.{primary_domain}", "subdomain_probe") for sub in subdomain_list], wave1_urls)
 
     sitemap_hits: list[tuple[int, str]] = []
+    nvd_doc: FetchedDocument | None = None
 
     with ThreadPoolExecutor(max_workers=10) as pool:
         url_futures = {
@@ -1330,7 +1635,7 @@ def collect_vendor_evidence(
             for u, src in wave1_urls[:max_pages]
         }
         sitemap_fut = (
-            pool.submit(discover_sitemap_urls, homepage, primary_domain, _req_timeout(5.0), ssl_ctx)
+            pool.submit(discover_sitemap_urls, homepage, primary_domain, _req_timeout(5.0), ssl_ctx, 40)
             if not is_local
             else None
         )
@@ -1346,79 +1651,79 @@ def collect_vendor_evidence(
                 primary_domain,
                 request.nvd_query,
                 request.nvd_product_tokens,
-                _req_timeout(7.0),
+                _req_timeout(6.0),
             )
             if include_nvd
             else None
         )
 
-        for fut in as_completed(url_futures, timeout=max(2.0, _remaining() + 2.0)):
-            try:
-                doc = fut.result()
-                # Suppress noisy DNS-not-found errors from speculative subdomain probes
-                # unless the subdomain actually responded or was a detected platform
-                if doc.discovery_source == "subdomain_probe" and doc.http_status is None and not doc.platform_tag:
+        try:
+            for fut in as_completed(url_futures, timeout=max(2.0, _remaining())):
+                try:
+                    doc = fut.result()
+                    if doc.discovery_source == "subdomain_probe" and (doc.http_status is None or doc.http_status == 404) and not doc.platform_tag:
+                        continue
+                    documents.append(doc)
+                    if doc.final_url:
+                        seen_urls.add(_canonical(doc.final_url))
+                except Exception:
                     continue
-                documents.append(doc)
-                if doc.final_url:
-                    seen_urls.add(_canonical(doc.final_url))
-            except Exception:
-                continue
+        except TimeoutError:
+            pass
 
         if sitemap_fut is not None:
             try:
-                sitemap_hits = sitemap_fut.result(timeout=max(0.5, _remaining()))
+                sitemap_hits = sitemap_fut.result(timeout=max(0.5, min(3.0, _remaining())))
             except Exception:
                 sitemap_hits = []
 
         if tls_fut is not None:
             try:
-                tls_posture, tls_doc = tls_fut.result(timeout=max(0.5, _remaining()))
+                tls_posture, tls_doc = tls_fut.result(timeout=max(0.5, min(3.0, _remaining())))
             except Exception:
                 tls_posture, tls_doc = {}, None
 
-        nvd_doc: FetchedDocument | None = None
         if nvd_fut is not None:
             try:
-                nvd_doc = nvd_fut.result(timeout=max(1.0, _remaining()))
+                nvd_doc = nvd_fut.result(timeout=max(0.5, min(4.0, _remaining())))
             except Exception:
                 nvd_doc = None
 
-    # --- Rank discovered links from Wave 1 (nav/footer + body + external docs + PDFs) + sitemap hits ---
-    scored_candidates: list[tuple[int, str, str]] = []  # (score, url, source)
+    # --- Rank discovered links from Wave 1 (nav/footer + body + external docs + PDFs) + prefix-diverse sitemap hits ---
+    scored_candidates: list[tuple[int, str, str]] = []
     for doc in documents:
         if not doc.discovered_links:
             continue
+        hub = is_governance_hub(doc.final_url, doc.title)
         for href, anchor, in_nav_footer in doc.discovered_links:
-            score = _score_discovered_link(href, anchor, primary_domain, in_nav_footer=in_nav_footer)
+            score = _score_discovered_link(href, anchor, primary_domain, in_nav_footer=in_nav_footer, from_governance_hub=hub)
             if score >= 4:
                 src_lbl = "pdf_link" if href.lower().split("?")[0].endswith(".pdf") else ("nav/footer" if in_nav_footer else "page_link")
                 scored_candidates.append((score, href, src_lbl))
 
     for sm_score, sm_url in sitemap_hits:
-        scored_candidates.append((sm_score + 2, sm_url, "sitemap"))
+        scored_candidates.append((sm_score + 3, sm_url, "sitemap"))
 
     scored_candidates.sort(key=lambda item: item[0], reverse=True)
 
-    # --- Wave 2 (Concurrent, bounded by remaining time budget and max_pages) ---
-    remaining_pages = max(0, max_pages - len(documents))
+    # Reserve slots for Wave 3 (hub accreditation pages + governance PDFs) so hubs can expand cleanly
+    wave3_reserve = min(6, max(3, max_pages // 4))
+    w2_budget = max(0, max_pages - len(documents) - wave3_reserve)
     wave2_urls: list[tuple[str, str]] = []
-    if remaining_pages > 0 and _remaining() > 1.5:
+    if w2_budget > 0 and _remaining() > 1.5:
         _enqueue([(u, src) for _, u, src in scored_candidates], wave2_urls)
-        # If cold domain yielded very few discovered links, add compact common public path probes
         if len(wave2_urls) < 5 and len(request.extra_urls) < 4 and not is_local:
             _enqueue([(f"https://{primary_domain}{p}", "common_path") for p in COMMON_PUBLIC_PATHS], wave2_urls)
-        wave2_urls = wave2_urls[:remaining_pages]
+        wave2_urls = wave2_urls[:w2_budget]
 
-    if wave2_urls and _remaining() > 1.2:
+    if wave2_urls and _remaining() > 1.5:
         w2_timeout = _req_timeout(timeout)
         with ThreadPoolExecutor(max_workers=8) as pool:
             futs = {pool.submit(fetch_url, u, w2_timeout, ssl_ctx, src): u for u, src in wave2_urls}
             try:
-                for fut in as_completed(futs, timeout=max(1.5, _remaining())):
+                for fut in as_completed(futs, timeout=max(1.5, _remaining() - 1.5)):
                     try:
                         doc = fut.result()
-                        # Don't clutter log with 404s from speculative common_path guesses
                         if doc.discovery_source == "common_path" and doc.http_status == 404:
                             continue
                         documents.append(doc)
@@ -1429,21 +1734,49 @@ def collect_vendor_evidence(
             except TimeoutError:
                 pass
 
-    # --- Wave 3: Follow newly discovered public PDF certificate / DPA / whitepaper links (up to 4) ---
-    pdf_candidates: list[tuple[str, str]] = []
-    if _remaining() > 1.5:
+    # --- Wave 3 (Governance-hub expansion + PDF certificates/reports): follow hub links & PDFs ---
+    remaining_slots = max(0, max_pages - len(documents))
+    if remaining_slots > 0 and _remaining() > 1.5:
+        hub_candidates: list[tuple[int, str, str]] = []
         for doc in documents:
+            if not doc.discovered_links:
+                continue
+            hub = is_governance_hub(doc.final_url, doc.title)
             for href, anchor, in_nav_footer in doc.discovered_links:
-                if href.lower().split("?")[0].endswith(".pdf"):
-                    if _score_discovered_link(href, anchor, primary_domain, in_nav_footer=in_nav_footer) >= 8:
-                        _enqueue([(href, "pdf_link")], pdf_candidates)
-        if pdf_candidates:
-            with ThreadPoolExecutor(max_workers=4) as pool:
-                futs = [pool.submit(fetch_url, u, _req_timeout(timeout), ssl_ctx, src) for u, src in pdf_candidates[:4]]
+                is_pdf = href.lower().split("?")[0].endswith(".pdf")
+                if not hub and not is_pdf:
+                    continue
+                score = _score_discovered_link(href, anchor, primary_domain, in_nav_footer=in_nav_footer, from_governance_hub=hub)
+                if is_pdf and score >= 8:
+                    hub_candidates.append((score + 8, href, "pdf_link"))
+                elif hub and score >= 12:
+                    hub_candidates.append((score, href, "hub_link"))
+
+        hub_candidates.sort(key=lambda item: item[0], reverse=True)
+        wave3_urls: list[tuple[str, str]] = []
+        _enqueue([(u, src) for _, u, src in hub_candidates], wave3_urls)
+        wave3_urls = wave3_urls[: min(remaining_slots, 8)]
+
+        if wave3_urls:
+            # Give PDF downloads slightly higher read timeout (within remaining budget)
+            with ThreadPoolExecutor(max_workers=6) as pool:
+                futs = {
+                    pool.submit(
+                        fetch_url,
+                        u,
+                        _req_timeout(8.0 if src == "pdf_link" else timeout),
+                        ssl_ctx,
+                        src,
+                    ): (u, src)
+                    for u, src in wave3_urls
+                }
                 try:
                     for fut in as_completed(futs, timeout=max(1.5, _remaining())):
                         try:
-                            documents.append(fut.result())
+                            doc = fut.result()
+                            documents.append(doc)
+                            if doc.final_url:
+                                seen_urls.add(_canonical(doc.final_url))
                         except Exception:
                             continue
                 except TimeoutError:
@@ -1455,11 +1788,10 @@ def collect_vendor_evidence(
     if include_nvd and nvd_doc is not None:
         documents.append(nvd_doc)
 
-    # Deduplicate by canonical final_url while keeping both TLS probe and homepage cleanly
+    # Deduplicate by canonical final_url while preserving distinct tls_probe slot
     deduped: list[FetchedDocument] = []
     by_key: dict[tuple[str, str], FetchedDocument] = {}
     for doc in documents:
-        # Keep tls_probe distinct from HTML homepage even though both reference https://<domain>
         slot = "tls_probe" if doc.discovery_source == "tls_probe" else "web"
         key = (_canonical(doc.final_url or doc.requested_url), slot)
         existing = by_key.get(key)

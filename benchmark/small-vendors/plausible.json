@@ -6,9 +6,9 @@
   "sensitive_data": false,
   "autonomous_writes": false,
   "ai_applicable": false,
-  "generated_at_london": "2026-12-28 19:01 GMT",
+  "generated_at_london": "2026-12-28 19:42 GMT",
   "rubric_version": "1.1.0",
-  "elapsed_seconds": 1.5,
+  "elapsed_seconds": 6.31,
   "tls_posture": {
     "host": "plausible.io",
     "url": "https://plausible.io",
@@ -20,28 +20,36 @@
     "http_to_https_redirect": true,
     "hsts_present": false,
     "hsts_header": null,
-    "checked_at_london": "2026-12-28 19:01 GMT",
+    "checked_at_london": "2026-12-28 19:42 GMT",
     "error": null
   },
   "detected_platforms": [],
+  "uk_ico_registrations": [],
   "tier": {
-    "tier_id": "tier_3",
-    "level": 3,
-    "label": "Tier 3 (Fast-Track)",
-    "summary": "Low-risk SaaS with no sensitive data and no autonomous write actions.",
-    "review_action": "Fast-track onboarding subject to standard SSO/access hygiene and resolving any material RED or high-priority Ask Vendor items.",
-    "rationale": "Assigned Tier 3 (Fast-Track) because the use case involves neither sensitive data nor autonomous write actions."
+    "tier_id": "tier_2",
+    "level": 2,
+    "label": "Tier 2 (Targeted Review)",
+    "summary": "Standard SaaS or AI assistant touching internal or sensitive data without autonomous write permissions.",
+    "review_action": "Conduct a focused targeted review and resolve the 3–5 prioritised gap questions with the vendor prior to onboarding.",
+    "rationale": "Auto-escalated from Tier 3 (Fast-Track) to Tier 2 (Targeted Review) despite --sensitive-data not being passed, because fetched public privacy documentation indicates: GDPR / UK GDPR Article 28 Data Processor role declared in public Privacy Notice/DPA.",
+    "auto_escalated": true,
+    "escalation_reasons": [
+      "GDPR / UK GDPR Article 28 Data Processor role declared in public Privacy Notice/DPA"
+    ],
+    "escalation_source_urls": [
+      "https://plausible.io/dpa"
+    ]
   },
   "status_counts": {
-    "GREEN": 7,
-    "AMBER": 3,
+    "GREEN": 10,
+    "AMBER": 1,
     "RED": 0,
-    "ASK_VENDOR": 1,
+    "ASK_VENDOR": 0,
     "N/A": 7
   },
   "fetch_counts": {
-    "total": 21,
-    "ok": 20,
+    "total": 25,
+    "ok": 24,
     "blocked": 0,
     "js_shell": 0,
     "http_error": 1,
@@ -55,11 +63,17 @@
       "group": "Core TPRM & Governance",
       "name": "ISO certifications & external attestations",
       "ai_only": false,
-      "status": "ASK_VENDOR",
-      "summary": "No verifiable public attestation of ISO 27001/27701/22301/42001, SOC 2 Type II, or independent penetration testing was found in the fetched pages.",
-      "evidence_snippet": "",
-      "source_urls": [],
-      "detected_items": []
+      "status": "AMBER",
+      "summary": "Self-claimed SOC 2 Type II, ISO/IEC 27001 stated in public web copy without a published certificate PDF, certificate number, certifying body/registrar, scope, or expiry date — request formal verification.",
+      "evidence_snippet": "Our SOC 2 Type II audit is in progress.",
+      "source_urls": [
+        "https://plausible.io/compliance"
+      ],
+      "detected_items": [
+        "SOC 2 Type II",
+        "ISO/IEC 27001",
+        "Self-claimed (unverified)"
+      ]
     },
     {
       "check_id": "C02",
@@ -72,8 +86,8 @@
       "evidence_snippet": "Built and hosted in the EU.",
       "source_urls": [
         "https://plausible.io",
-        "https://plausible.io/docs",
-        "https://plausible.io/docs/email-reports"
+        "https://plausible.io/security",
+        "https://plausible.io/privacy-focused-web-analytics"
       ],
       "detected_items": [
         "Hosting/Residency",
@@ -88,11 +102,11 @@
       "ai_only": false,
       "status": "GREEN",
       "summary": "Public legal pages confirm DPA, GDPR, SCCs terms.",
-      "evidence_snippet": "Covers data policy, DPA, security overview and how Plausible is classified in vendor reviews.",
+      "evidence_snippet": "Plausible Analytics Data Processing Agreement (DPA) that you agree to when you sign up for a Plausible Analytics product.",
       "source_urls": [
-        "https://plausible.io/docs/compliance",
-        "https://plausible.io/paid-analytics-vs-free-ga",
-        "https://plausible.io/dpa"
+        "https://plausible.io/dpa",
+        "https://plausible.io/privacy-friendly-web-analytics",
+        "https://plausible.io/privacy"
       ],
       "detected_items": [
         "DPA",
@@ -108,8 +122,9 @@
       "ai_only": false,
       "status": "GREEN",
       "summary": "Public terms specify a security/breach notification SLA of 48 hours (within 72h threshold).",
-      "evidence_snippet": "Plausible Analytics will notify the customer of any data breach without undue delay (no later than 48 hours) and take appropriate mitigation steps.",
+      "evidence_snippet": "If a breach affects your data, we notify you without undue delay and no later than 48 hours after becoming aware of it.",
       "source_urls": [
+        "https://plausible.io/security",
         "https://plausible.io/dpa"
       ],
       "detected_items": [
@@ -124,11 +139,11 @@
       "ai_only": false,
       "status": "GREEN",
       "summary": "Public security pages confirm SSO (SAML/OIDC), MFA/2FA.",
-      "evidence_snippet": "Single Sign-On (SSO)",
+      "evidence_snippet": "Single Sign-On (SSO): for teams on Google Workspaces, Microsoft Entra, or Okta",
       "source_urls": [
-        "https://plausible.io",
         "https://plausible.io/docs",
-        "https://plausible.io/docs/change-email"
+        "https://plausible.io/security",
+        "https://plausible.io/compliance"
       ],
       "detected_items": [
         "SSO (SAML/OIDC)",
@@ -141,14 +156,17 @@
       "group": "Security & Resilience",
       "name": "Encryption in transit / at rest",
       "ai_only": false,
-      "status": "AMBER",
-      "summary": "Public pages confirm encryption in transit, but encryption at rest was not explicitly stated.",
-      "evidence_snippet": "Live TLS/HTTPS inspection on https://plausible.io: TLSv1.3; (TLS_AES_256_GCM_SHA384); certificate issued by Let's Encrypt / YR2, valid until Feb 16 12:41:40 2027 GMT; HSTS header not observed; HTTP redirects to HTTPS.",
+      "status": "GREEN",
+      "summary": "Public security pages (and live TLS check where run) confirm encryption both in transit and at rest.",
+      "evidence_snippet": "All data is encrypted in transit (TLS 1.2+)",
       "source_urls": [
+        "https://plausible.io/security",
         "https://plausible.io"
       ],
       "detected_items": [
-        "In Transit (Live TLS Verified)"
+        "In Transit (TLS)",
+        "At Rest (AES-256/Encrypted)",
+        "Live TLS Verified"
       ]
     },
     {
@@ -157,16 +175,17 @@
       "group": "Security & Resilience",
       "name": "Business continuity (BCP/DR) & uptime SLA",
       "ai_only": false,
-      "status": "AMBER",
-      "summary": "Partial resilience evidence found (live public status page); full BCP/DR testing and RTO/RPO targets not confirmed.",
-      "evidence_snippet": "Live public status page fetched (Plausible Analytics status): Welcome to Plausible Analytics status page for real-time and historical data on system performance. Status Maintenance Previous incidents Get in touch All services…",
+      "status": "GREEN",
+      "summary": "Public pages confirm BCP/DR, Public Status Page.",
+      "evidence_snippet": "Backups and disaster recovery",
       "source_urls": [
+        "https://plausible.io/security",
         "https://status.plausible.io",
-        "https://status.plausible.io/incidents",
         "https://status.plausible.io/maintenance"
       ],
       "detected_items": [
-        "live public status page"
+        "BCP/DR",
+        "Public Status Page"
       ]
     },
     {
@@ -177,9 +196,11 @@
       "ai_only": false,
       "status": "GREEN",
       "summary": "Public disclosure channel verified (VDP / Bug Bounty).",
-      "evidence_snippet": "To report a security issue, follow our vulnerability disclosure program, which covers what's in scope and how to report.",
+      "evidence_snippet": "Details are available in our vulnerability disclosure program.",
       "source_urls": [
-        "https://plausible.io/docs/compliance"
+        "https://plausible.io/security",
+        "https://plausible.io/vulnerability-disclosure-program",
+        "https://plausible.io/compliance"
       ],
       "detected_items": [
         "VDP / Bug Bounty"
@@ -207,13 +228,13 @@
       "group": "Privacy & Supply Chain",
       "name": "Data retention & deletion",
       "ai_only": false,
-      "status": "AMBER",
-      "summary": "Customer deletion rights are stated, but concrete retention schedules and backup purge timelines were not confirmed.",
-      "evidence_snippet": "Delete your account",
+      "status": "GREEN",
+      "summary": "Public policies specify customer data retention periods and deletion/erasure timelines.",
+      "evidence_snippet": "You can choose to delete your account and delete your site stats at any time.",
       "source_urls": [
-        "https://plausible.io/docs/change-email",
         "https://plausible.io/dpa",
-        "https://plausible.io/terms"
+        "https://plausible.io/data-policy",
+        "https://plausible.io/security"
       ],
       "detected_items": []
     },
@@ -324,30 +345,23 @@
     {
       "check_id": "C01",
       "check_name": "ISO certifications & external attestations",
-      "status": "ASK_VENDOR",
-      "priority_score": 69,
-      "question": "Can Plausible provide its latest SOC 2 Type II report, active ISO certificates (ISO 27001, 27701, 22301, 42001 where held) with scope statements, and most recent third-party penetration test executive summary under NDA?"
+      "status": "AMBER",
+      "priority_score": 83,
+      "question": "Plausible references SOC 2 Type II, ISO/IEC 27001 on public web pages without a published certificate PDF; please provide the current certificate PDF(s), certifying body/registrar, certificate number, scope statement, and expiry date."
     },
     {
-      "check_id": "C06",
-      "check_name": "Encryption in transit / at rest",
-      "status": "AMBER",
-      "priority_score": 37,
-      "question": "Please confirm Plausible's exact cryptographic standards in transit and at rest (e.g. TLS 1.2+/AES-256), key rotation cadence, and whether customer-managed keys (CMEK) are supported."
+      "check_id": "C03",
+      "check_name": "DPA / GDPR / UK GDPR terms",
+      "status": "GREEN",
+      "priority_score": 11,
+      "question": "Will Plausible execute a Data Processing Addendum (DPA) incorporating GDPR, UK GDPR, EU Standard Contractual Clauses, and the UK International Data Transfer Addendum?"
     },
     {
-      "check_id": "C07",
-      "check_name": "Business continuity (BCP/DR) & uptime SLA",
-      "status": "AMBER",
-      "priority_score": 37,
-      "question": "What are Plausible's contractual uptime SLA, Recovery Time Objective (RTO), and Recovery Point Objective (RPO), and how frequently are disaster recovery failovers tested?"
-    },
-    {
-      "check_id": "C10",
-      "check_name": "Data retention & deletion",
-      "status": "AMBER",
-      "priority_score": 37,
-      "question": "What are Plausible's exact retention periods and deletion SLAs for active customer data, logs, and backups upon user request or contract termination?"
+      "check_id": "C02",
+      "check_name": "Data residency & cross-border transfers",
+      "status": "GREEN",
+      "priority_score": 10,
+      "question": "Where will our organisation's data be hosted and processed by Plausible for Privacy-friendly website traffic analytics, is UK/EU data residency available, and which lawful cross-border transfer mechanism applies?"
     }
   ],
   "documents": [
@@ -361,7 +375,7 @@
       "title": "Plausible Analytics | Simple, privacy-friendly Google Analytics alternative",
       "char_count": 8734,
       "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
       "is_pdf": false,
       "pdf_metadata": {},
       "platform_tag": "",
@@ -378,7 +392,7 @@
       "title": "",
       "char_count": 0,
       "note": "HTTP 404 (Not Found).",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
       "is_pdf": false,
       "pdf_metadata": {},
       "platform_tag": "",
@@ -395,7 +409,7 @@
       "title": "Plausible Analytics status",
       "char_count": 293,
       "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
       "is_pdf": false,
       "pdf_metadata": {},
       "platform_tag": "",
@@ -412,7 +426,7 @@
       "title": "Plausible Analytics documentation | Plausible docs",
       "char_count": 6614,
       "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
       "is_pdf": false,
       "pdf_metadata": {},
       "platform_tag": "",
@@ -420,38 +434,157 @@
       "preview": "Plausible Analytics documentation. No cookies, no personal data, no consent banners. Get started with setup guides, dashboard explanations and feature references. Skip to main content Docs Log inStart free trial Search Get Started Plausible Analytics documentation Register for an account Add your website details Add the tracking script Integration guides NPM package WordPress Google Tag Manager Troubleshooting The Si..."
     },
     {
-      "requested_url": "https://plausible.io/docs/email-reports",
-      "final_url": "https://plausible.io/docs/email-reports",
+      "requested_url": "https://plausible.io/security",
+      "final_url": "https://plausible.io/security",
       "http_status": 200,
       "outcome": "ok",
       "category": "Trust & Security",
       "content_type": "text/html; charset=utf-8",
-      "title": "Get website stats by email | Plausible docs",
-      "char_count": 2658,
+      "title": "Security Practices | Plausible Analytics",
+      "char_count": 11035,
       "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
       "is_pdf": false,
       "pdf_metadata": {},
       "platform_tag": "",
-      "discovery_source": "page_link",
-      "preview": "Set up weekly and monthly Plausible Analytics reports delivered by email. Stats are embedded directly in the message, no login or attachments required. Skip to main content Docs Log inStart free trial Search Get Started Website Settings Website settings Change your domain name Change your reporting timezone Enable optional measurements Advanced tracking Public stats Shared links Embed the dashboard Email reports Traf..."
+      "discovery_source": "sitemap",
+      "preview": "Here’s a detailed overview of the technical and organizational security measures we use to secure Plausible and protect your data. Why Plausible Simple analytics dashboard Get all the important stats on one single page. No training necessary. Lightweight script Loads fast and won't affect your page speed or Core Web Vitals. A fraction of the size of Google Analytics. Privacy-friendly analytics Built with visitor priv..."
     },
     {
-      "requested_url": "https://plausible.io/docs/slack-reports",
-      "final_url": "https://plausible.io/docs/slack-reports",
+      "requested_url": "https://plausible.io/privacy-focused-web-analytics",
+      "final_url": "https://plausible.io/privacy-focused-web-analytics",
       "http_status": 200,
       "outcome": "ok",
-      "category": "Trust & Security",
+      "category": "Privacy & DPA",
       "content_type": "text/html; charset=utf-8",
-      "title": "Get reports and traffic spike notifications into your Slack channel | Plausible docs",
-      "char_count": 5009,
+      "title": "Privacy-focused web analytics: no cookies, no personal data, no consent banner | Plausible Analytics",
+      "char_count": 9528,
       "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
       "is_pdf": false,
       "pdf_metadata": {},
       "platform_tag": "",
-      "discovery_source": "page_link",
-      "preview": "Send Plausible Analytics weekly reports, monthly summaries, and traffic spike alerts directly to a Slack channel using Slack's email integration. Skip to main content Docs Log inStart free trial Search Get Started Website Settings Website settings Change your domain name Change your reporting timezone Enable optional measurements Advanced tracking Public stats Shared links Embed the dashboard Email reports Traffic sp..."
+      "discovery_source": "nav/footer",
+      "preview": "Privacy-friendly web analytics without cookies, consent banners or personal data collection. GDPR, CCPA and PECR compliant out of the box. Your data stays in the EU. Why Plausible Simple analytics dashboard Get all the important stats on one single page. No training necessary. Lightweight script Loads fast and won't affect your page speed or Core Web Vitals. A fraction of the size of Google Analytics. Privacy-friendl..."
+    },
+    {
+      "requested_url": "https://plausible.io/dpa",
+      "final_url": "https://plausible.io/dpa",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Data Processing Agreement | Plausible Analytics",
+      "char_count": 11400,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "sitemap",
+      "preview": "Plausible Analytics Data Processing Agreement (DPA) that you agree to when you sign up for a Plausible Analytics product. Why Plausible Simple analytics dashboard Get all the important stats on one single page. No training necessary. Lightweight script Loads fast and won't affect your page speed or Core Web Vitals. A fraction of the size of Google Analytics. Privacy-friendly analytics Built with visitor privacy in mi..."
+    },
+    {
+      "requested_url": "https://plausible.io/vulnerability-disclosure-program",
+      "final_url": "https://plausible.io/vulnerability-disclosure-program",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Vulnerability & Advisories",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Vulnerability Disclosure Program | Plausible Analytics",
+      "char_count": 6893,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "sitemap",
+      "preview": "Plausible is a lightweight and open-source Google Analytics alternative. Your website data is 100% yours and the privacy of your visitors is respected. Why Plausible Simple analytics dashboard Get all the important stats on one single page. No training necessary. Lightweight script Loads fast and won't affect your page speed or Core Web Vitals. A fraction of the size of Google Analytics. Privacy-friendly analytics Bu..."
+    },
+    {
+      "requested_url": "https://plausible.io/data-policy",
+      "final_url": "https://plausible.io/data-policy",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Plausible: GDPR, CCPA and cookie law compliant web analytics | Plausible Analytics",
+      "char_count": 9285,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "sitemap",
+      "preview": "Plausible provides cookieless web analytics without collecting personal data and while respecting the privacy of website visitors. This is our data policy. Why Plausible Simple analytics dashboard Get all the important stats on one single page. No training necessary. Lightweight script Loads fast and won't affect your page speed or Core Web Vitals. A fraction of the size of Google Analytics. Privacy-friendly analytic..."
+    },
+    {
+      "requested_url": "https://plausible.io/privacy-friendly-web-analytics",
+      "final_url": "https://plausible.io/privacy-friendly-web-analytics",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "How to choose a privacy-friendly web analytics tool | Plausible Analytics",
+      "char_count": 19391,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "sitemap",
+      "preview": "How to choose privacy-friendly web analytics: compare consent, EU hosting, business model, open source code, data ownership, speed and self-hosting. Why Plausible Simple analytics dashboard Get all the important stats on one single page. No training necessary. Lightweight script Loads fast and won't affect your page speed or Core Web Vitals. A fraction of the size of Google Analytics. Privacy-friendly analytics Built..."
+    },
+    {
+      "requested_url": "https://plausible.io/privacy",
+      "final_url": "https://plausible.io/privacy",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Privacy Policy | Plausible Analytics",
+      "char_count": 10022,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "sitemap",
+      "preview": "Plausible doesn’t use cookies and doesn’t collect personal data. Your data is your data, period. Why Plausible Simple analytics dashboard Get all the important stats on one single page. No training necessary. Lightweight script Loads fast and won't affect your page speed or Core Web Vitals. A fraction of the size of Google Analytics. Privacy-friendly analytics Built with visitor privacy in mind. No cookie banner requ..."
+    },
+    {
+      "requested_url": "https://status.plausible.io/maintenance",
+      "final_url": "https://status.plausible.io/maintenance",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Resilience & Status",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Scheduled maintenance | Plausible Analytics",
+      "char_count": 300,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "nav/footer",
+      "preview": "Welcome to Plausible Analytics status page for real-time and historical data on system performance. Status Maintenance Previous incidents Get in touch Maintenance Dec 2026 to Feb 2027 February 2027 No maintenance scheduled January 2027 No maintenance scheduled December 2026 No maintenance Powered by"
+    },
+    {
+      "requested_url": "https://plausible.io/compliance",
+      "final_url": "https://plausible.io/compliance",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Certifications & ISO",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Plausible security and compliance documentation | Plausible Analytics",
+      "char_count": 6553,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "sitemap",
+      "preview": "DPA, data policy, security overview, EU hosting, subprocessors, SSO and uptime. Everything a procurement or legal team needs to evaluate Plausible as a vendor. Why Plausible Simple analytics dashboard Get all the important stats on one single page. No training necessary. Lightweight script Loads fast and won't affect your page speed or Core Web Vitals. A fraction of the size of Google Analytics. Privacy-friendly anal..."
     },
     {
       "requested_url": "https://plausible.io/docs/add-website",
@@ -463,7 +596,7 @@
       "title": "Add your website details | Plausible docs",
       "char_count": 3307,
       "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
       "is_pdf": false,
       "pdf_metadata": {},
       "platform_tag": "",
@@ -480,7 +613,7 @@
       "title": "Change your account email address | Plausible docs",
       "char_count": 2586,
       "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
       "is_pdf": false,
       "pdf_metadata": {},
       "platform_tag": "",
@@ -488,21 +621,21 @@
       "preview": "How to change the email address on your Plausible Analytics account. Requires your current password and email verification to confirm the change. Skip to main content Docs Log inStart free trial Search Get Started Website Settings Stats Dashboard Goals and Events Bypass Adblockers APIs & Data Access Account Settings Account settings Enable two-factor authentication (2FA) Change your account email address Login manage..."
     },
     {
-      "requested_url": "https://plausible.io/privacy-focused-web-analytics",
-      "final_url": "https://plausible.io/privacy-focused-web-analytics",
+      "requested_url": "https://plausible.io/docs/email-reports",
+      "final_url": "https://plausible.io/docs/email-reports",
       "http_status": 200,
       "outcome": "ok",
-      "category": "Privacy & DPA",
+      "category": "Trust & Security",
       "content_type": "text/html; charset=utf-8",
-      "title": "Privacy-focused web analytics: no cookies, no personal data, no consent banner | Plausible Analytics",
-      "char_count": 9528,
+      "title": "Get website stats by email | Plausible docs",
+      "char_count": 2658,
       "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
       "is_pdf": false,
       "pdf_metadata": {},
       "platform_tag": "",
-      "discovery_source": "nav/footer",
-      "preview": "Privacy-friendly web analytics without cookies, consent banners or personal data collection. GDPR, CCPA and PECR compliant out of the box. Your data stays in the EU. Why Plausible Simple analytics dashboard Get all the important stats on one single page. No training necessary. Lightweight script Loads fast and won't affect your page speed or Core Web Vitals. A fraction of the size of Google Analytics. Privacy-friendl..."
+      "discovery_source": "page_link",
+      "preview": "Set up weekly and monthly Plausible Analytics reports delivered by email. Stats are embedded directly in the message, no login or attachments required. Skip to main content Docs Log inStart free trial Search Get Started Website Settings Website settings Change your domain name Change your reporting timezone Enable optional measurements Advanced tracking Public stats Shared links Embed the dashboard Email reports Traf..."
     },
     {
       "requested_url": "https://status.plausible.io/incidents",
@@ -514,7 +647,7 @@
       "title": "Previous incidents | Plausible Analytics",
       "char_count": 308,
       "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
       "is_pdf": false,
       "pdf_metadata": {},
       "platform_tag": "",
@@ -522,157 +655,106 @@
       "preview": "Welcome to Plausible Analytics status page for real-time and historical data on system performance. Status Maintenance Previous incidents Get in touch Previous incidents Oct 2026 to Dec 2026 December 2026 No incidents reported November 2026 No incidents reported October 2026 No incidents reported Powered by"
     },
     {
-      "requested_url": "https://status.plausible.io/maintenance",
-      "final_url": "https://status.plausible.io/maintenance",
-      "http_status": 200,
-      "outcome": "ok",
-      "category": "Resilience & Status",
-      "content_type": "text/html; charset=utf-8",
-      "title": "Scheduled maintenance | Plausible Analytics",
-      "char_count": 300,
-      "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
-      "is_pdf": false,
-      "pdf_metadata": {},
-      "platform_tag": "",
-      "discovery_source": "nav/footer",
-      "preview": "Welcome to Plausible Analytics status page for real-time and historical data on system performance. Status Maintenance Previous incidents Get in touch Maintenance Dec 2026 to Feb 2027 February 2027 No maintenance scheduled January 2027 No maintenance scheduled December 2026 No maintenance Powered by"
-    },
-    {
-      "requested_url": "https://plausible.io/docs/trial-to-paid",
-      "final_url": "https://plausible.io/docs/trial-to-paid",
+      "requested_url": "https://plausible.io/docs/general",
+      "final_url": "https://plausible.io/docs/general",
       "http_status": 200,
       "outcome": "ok",
       "category": "Trust & Security",
       "content_type": "text/html; charset=utf-8",
-      "title": "Upgrade from trial to a paid subscription | Plausible docs",
-      "char_count": 4001,
+      "title": "Change your reporting timezone | Plausible docs",
+      "char_count": 2266,
       "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
       "is_pdf": false,
       "pdf_metadata": {},
       "platform_tag": "",
-      "discovery_source": "page_link",
-      "preview": "Upgrade your Plausible free trial to a paid subscription. Choose your plan and set up billing. Change or cancel any time. Skip to main content Docs Log inStart free trial Search Get Started Website Settings Stats Dashboard Goals and Events Bypass Adblockers APIs & Data Access Account Settings Team Billing How the free trial works Upgrade from trial to a paid subscription Pricing and plans Change your subscription pla..."
+      "discovery_source": "hub_link",
+      "preview": "Change the reporting timezone in Plausible Analytics so daily stats match your audience's location. Set day boundaries independently of where your traffic comes from. Skip to main content Docs Log inStart free trial Search Get Started Website Settings Website settings Change your domain name Change your reporting timezone Enable optional measurements Advanced tracking Public stats Shared links Embed the dashboard Ema..."
     },
     {
-      "requested_url": "https://plausible.io/docs/compliance",
-      "final_url": "https://plausible.io/docs/compliance",
-      "http_status": 200,
-      "outcome": "ok",
-      "category": "Certifications & ISO",
-      "content_type": "text/html; charset=utf-8",
-      "title": "Security and compliance overview | Plausible docs",
-      "char_count": 4936,
-      "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
-      "is_pdf": false,
-      "pdf_metadata": {},
-      "platform_tag": "",
-      "discovery_source": "page_link",
-      "preview": "Where to find Plausible's security, privacy and GDPR compliance documents. Covers data policy, DPA, security overview and how Plausible is classified in vendor reviews. Skip to main content Docs Log inStart free trial Search Get Started Website Settings Stats Dashboard Goals and Events Bypass Adblockers APIs & Data Access Account Settings Team Billing How the free trial works Upgrade from trial to a paid subscription..."
-    },
-    {
-      "requested_url": "https://plausible.io/docs/email-phone-link-tracking",
-      "final_url": "https://plausible.io/docs/email-phone-link-tracking",
+      "requested_url": "https://plausible.io/docs/change-domain-name",
+      "final_url": "https://plausible.io/docs/change-domain-name",
       "http_status": 200,
       "outcome": "ok",
       "category": "Trust & Security",
       "content_type": "text/html; charset=utf-8",
-      "title": "Track clicks on email and phone links | Plausible docs",
-      "char_count": 3944,
+      "title": "Change your domain name | Plausible docs",
+      "char_count": 5423,
       "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
       "is_pdf": false,
       "pdf_metadata": {},
       "platform_tag": "",
-      "discovery_source": "page_link",
-      "preview": "Count clicks on your mailto: and tel: links in Plausible as goals, either by tagging the links or with a small snippet that tracks all of them. Skip to main content Docs Log inStart free trial Search Get Started Website Settings Stats Dashboard Goals and Events Goal conversions Funnel analysis User journeys Ecommerce revenue and attribution tracking Outbound link tracking Track clicks on email and phone links File do..."
+      "discovery_source": "hub_link",
+      "preview": "How to update your site's domain name in Plausible without losing historical stats. Use this when your domain changes, not when transferring to another account. Skip to main content Docs Log inStart free trial Search Get Started Website Settings Website settings Change your domain name Change your reporting timezone Enable optional measurements Advanced tracking Public stats Shared links Embed the dashboard Email rep..."
     },
     {
-      "requested_url": "https://plausible.io/paid-analytics-vs-free-ga",
-      "final_url": "https://plausible.io/paid-analytics-vs-free-ga",
+      "requested_url": "https://plausible.io/docs/script-extensions",
+      "final_url": "https://plausible.io/docs/script-extensions",
       "http_status": 200,
       "outcome": "ok",
       "category": "Trust & Security",
       "content_type": "text/html; charset=utf-8",
-      "title": "Why pay for an analytics tool when Google Analytics is free? | Plausible Analytics",
-      "char_count": 10173,
+      "title": "Enable optional measurements | Plausible docs",
+      "char_count": 6426,
       "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
       "is_pdf": false,
       "pdf_metadata": {},
       "platform_tag": "",
-      "discovery_source": "nav/footer",
-      "preview": "Google Analytics 4 is free to install. The real cost is setup time, consent banners and the visitors who decline them. Plausible starts at $9/month. Why Plausible Simple analytics dashboard Get all the important stats on one single page. No training necessary. Lightweight script Loads fast and won't affect your page speed or Core Web Vitals. A fraction of the size of Google Analytics. Privacy-friendly analytics Built..."
+      "discovery_source": "hub_link",
+      "preview": "Enable optional Plausible measurements for outbound links, file downloads, form submissions and more from your site settings. Skip to main content Docs Log inStart free trial Search Get Started Website Settings Website settings Change your domain name Change your reporting timezone Enable optional measurements Advanced tracking Public stats Shared links Embed the dashboard Email reports Traffic spike & drop alerts Sl..."
     },
     {
-      "requested_url": "https://plausible.io/cookieless-web-analytics",
-      "final_url": "https://plausible.io/cookieless-web-analytics",
+      "requested_url": "https://plausible.io/docs/reset-site-data",
+      "final_url": "https://plausible.io/docs/reset-site-data",
       "http_status": 200,
       "outcome": "ok",
       "category": "Trust & Security",
       "content_type": "text/html; charset=utf-8",
-      "title": "Cookieless web analytics: accurate data without the consent banner | Plausible Analytics",
-      "char_count": 10713,
+      "title": "Reset your site data | Plausible docs",
+      "char_count": 2293,
       "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
       "is_pdf": false,
       "pdf_metadata": {},
       "platform_tag": "",
-      "discovery_source": "nav/footer",
-      "preview": "Cookieless web analytics and tracking without persistent identifiers or consent banners. Measure traffic and conversions while protecting visitor privacy. Why Plausible Simple analytics dashboard Get all the important stats on one single page. No training necessary. Lightweight script Loads fast and won't affect your page speed or Core Web Vitals. A fraction of the size of Google Analytics. Privacy-friendly analytics..."
+      "discovery_source": "hub_link",
+      "preview": "How to reset all collected stats for a site in Plausible Analytics. The site and its settings stay in your account and the dashboard starts from scratch. Skip to main content Docs Log inStart free trial Search Get Started Website Settings Website settings Change your domain name Change your reporting timezone Enable optional measurements Advanced tracking Public stats Shared links Embed the dashboard Email reports Tr..."
     },
     {
-      "requested_url": "https://plausible.io/dpa",
-      "final_url": "https://plausible.io/dpa",
+      "requested_url": "https://plausible.io/docs/custom-locations",
+      "final_url": "https://plausible.io/docs/custom-locations",
       "http_status": 200,
       "outcome": "ok",
-      "category": "Privacy & DPA",
+      "category": "Trust & Security",
       "content_type": "text/html; charset=utf-8",
-      "title": "Data Processing Agreement | Plausible Analytics",
-      "char_count": 11400,
+      "title": "Redact sensitive data from page URLs | Plausible docs",
+      "char_count": 9967,
       "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
       "is_pdf": false,
       "pdf_metadata": {},
       "platform_tag": "",
-      "discovery_source": "nav/footer",
-      "preview": "Plausible Analytics Data Processing Agreement (DPA) that you agree to when you sign up for a Plausible Analytics product. Why Plausible Simple analytics dashboard Get all the important stats on one single page. No training necessary. Lightweight script Loads fast and won't affect your page speed or Core Web Vitals. A fraction of the size of Google Analytics. Privacy-friendly analytics Built with visitor privacy in mi..."
+      "discovery_source": "hub_link",
+      "preview": "How to send Plausible a custom URL instead of the real page URL. Useful for redacting user IDs, UUIDs or other personal data from your Top Pages report. Skip to main content Docs Log inStart free trial Search Get Started Website Settings Website settings Change your domain name Change your reporting timezone Enable optional measurements Advanced tracking Redact sensitive data from page URLs Tracking custom query para..."
     },
     {
-      "requested_url": "https://plausible.io/privacy",
-      "final_url": "https://plausible.io/privacy",
+      "requested_url": "https://plausible.io/docs/visibility",
+      "final_url": "https://plausible.io/docs/visibility",
       "http_status": 200,
       "outcome": "ok",
-      "category": "Privacy & DPA",
+      "category": "Trust & Security",
       "content_type": "text/html; charset=utf-8",
-      "title": "Privacy Policy | Plausible Analytics",
-      "char_count": 10022,
+      "title": "Open up your website stats to the public | Plausible docs",
+      "char_count": 2406,
       "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
       "is_pdf": false,
       "pdf_metadata": {},
       "platform_tag": "",
-      "discovery_source": "nav/footer",
-      "preview": "Plausible doesn’t use cookies and doesn’t collect personal data. Your data is your data, period. Why Plausible Simple analytics dashboard Get all the important stats on one single page. No training necessary. Lightweight script Loads fast and won't affect your page speed or Core Web Vitals. A fraction of the size of Google Analytics. Privacy-friendly analytics Built with visitor privacy in mind. No cookie banner requ..."
-    },
-    {
-      "requested_url": "https://plausible.io/terms",
-      "final_url": "https://plausible.io/terms",
-      "http_status": 200,
-      "outcome": "ok",
-      "category": "Privacy & DPA",
-      "content_type": "text/html; charset=utf-8",
-      "title": "Terms of Service | Plausible Analytics",
-      "char_count": 10679,
-      "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
-      "is_pdf": false,
-      "pdf_metadata": {},
-      "platform_tag": "",
-      "discovery_source": "nav/footer",
-      "preview": "All the terms that you agree to when you sign up for a Plausible Analytics product. Why Plausible Simple analytics dashboard Get all the important stats on one single page. No training necessary. Lightweight script Loads fast and won't affect your page speed or Core Web Vitals. A fraction of the size of Google Analytics. Privacy-friendly analytics Built with visitor privacy in mind. No cookie banner required. Open so..."
+      "discovery_source": "hub_link",
+      "preview": "Make your Plausible stats dashboard publicly accessible with a shareable URL. Switch back to private any time from your site settings. Skip to main content Docs Log inStart free trial Search Get Started Website Settings Website settings Change your domain name Change your reporting timezone Enable optional measurements Advanced tracking Public stats Shared links Embed the dashboard Email reports Traffic spike & drop ..."
     },
     {
       "requested_url": "https://plausible.io",
@@ -684,7 +766,7 @@
       "title": "Live TLS / HTTPS Posture (plausible.io)",
       "char_count": 217,
       "note": "Live TLS probe: TLSv1.3, HSTS=No.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
       "is_pdf": false,
       "pdf_metadata": {
         "tls_posture": {
@@ -698,7 +780,7 @@
           "http_to_https_redirect": true,
           "hsts_present": false,
           "hsts_header": null,
-          "checked_at_london": "2026-12-28 19:01 GMT",
+          "checked_at_london": "2026-12-28 19:42 GMT",
           "error": null
         }
       },
@@ -716,7 +798,7 @@
       "title": "NVD CVE API v2.0 (Plausible)",
       "char_count": 135,
       "note": "Live NVD lookup complete: 0 product-matched CVE(s) out of 55 keyword hits.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
       "is_pdf": false,
       "pdf_metadata": {
         "matched_cves": [],

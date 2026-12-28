@@ -48,7 +48,7 @@ class FetchedDocument:
     is_pdf: bool = False
     pdf_metadata: dict[str, Any] = field(default_factory=dict)
     platform_tag: str = ""  # e.g. "Vanta Trust Centre", "Drata Trust Centre", "Instatus"
-    discovery_source: str = ""  # e.g. "homepage", "nav/footer", "sitemap", "subdomain", "pdf"
+    discovery_source: str = ""  # e.g. "homepage", "nav/footer", "sitemap", "hub_link", "pdf_link"
     raw_bytes: bytes | None = field(default=None, repr=False)
     discovered_links: list[tuple[str, str, bool]] = field(default_factory=list, repr=False)
 
@@ -92,6 +92,9 @@ class TierDecision:
     summary: str
     review_action: str
     rationale: str
+    auto_escalated: bool = False
+    escalation_reasons: list[str] = field(default_factory=list)
+    escalation_source_urls: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -143,6 +146,7 @@ class TriageResult:
     documents: list[FetchedDocument]
     elapsed_seconds: float = 0.0
     tls_posture: dict[str, Any] = field(default_factory=dict)
+    uk_ico_registrations: list[dict[str, Any]] = field(default_factory=list)
 
     def status_counts(self) -> dict[str, int]:
         counts = {s: 0 for s in VALID_STATUSES}
@@ -201,6 +205,7 @@ class TriageResult:
             "elapsed_seconds": round(self.elapsed_seconds, 2),
             "tls_posture": self.tls_posture,
             "detected_platforms": self.detected_platforms(),
+            "uk_ico_registrations": self.uk_ico_registrations,
             "tier": self.tier.to_dict(),
             "status_counts": self.status_counts(),
             "fetch_counts": self.fetch_counts(),

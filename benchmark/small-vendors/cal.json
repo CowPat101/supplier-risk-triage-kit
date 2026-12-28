@@ -6,9 +6,9 @@
   "sensitive_data": true,
   "autonomous_writes": false,
   "ai_applicable": true,
-  "generated_at_london": "2026-12-28 19:01 GMT",
+  "generated_at_london": "2026-12-28 19:42 GMT",
   "rubric_version": "1.1.0",
-  "elapsed_seconds": 8.61,
+  "elapsed_seconds": 17.44,
   "tls_posture": {
     "host": "cal.com",
     "url": "https://cal.com",
@@ -20,17 +20,27 @@
     "http_to_https_redirect": true,
     "hsts_present": true,
     "hsts_header": "max-age=63072000",
-    "checked_at_london": "2026-12-28 19:01 GMT",
+    "checked_at_london": "2026-12-28 19:42 GMT",
     "error": null
   },
-  "detected_platforms": [],
+  "detected_platforms": [
+    {
+      "platform": "Vanta Trust Centre",
+      "url": "https://app.vanta.com/browser-use.com/trust/663ixwje3dj0nrvd17sfs/subprocessors",
+      "outcome": "js_shell"
+    }
+  ],
+  "uk_ico_registrations": [],
   "tier": {
     "tier_id": "tier_2",
     "level": 2,
     "label": "Tier 2 (Targeted Review)",
     "summary": "Standard SaaS or AI assistant touching internal or sensitive data without autonomous write permissions.",
     "review_action": "Conduct a focused targeted review and resolve the 3–5 prioritised gap questions with the vendor prior to onboarding.",
-    "rationale": "Assigned Tier 2 (Targeted Review) because the supplier touches internal or sensitive data without autonomous write actions."
+    "rationale": "Assigned Tier 2 (Targeted Review) because the supplier touches internal or sensitive data without autonomous write actions.",
+    "auto_escalated": false,
+    "escalation_reasons": [],
+    "escalation_source_urls": []
   },
   "status_counts": {
     "GREEN": 14,
@@ -40,13 +50,13 @@
     "N/A": 0
   },
   "fetch_counts": {
-    "total": 22,
-    "ok": 22,
+    "total": 26,
+    "ok": 25,
     "blocked": 0,
-    "js_shell": 0,
+    "js_shell": 1,
     "http_error": 0,
     "other_error": 0,
-    "pdf": 0
+    "pdf": 1
   },
   "findings": [
     {
@@ -56,12 +66,12 @@
       "name": "ISO certifications & external attestations",
       "ai_only": false,
       "status": "GREEN",
-      "summary": "Public pages confirm SOC 2 Type II, ISO/IEC 27001, Penetration Testing.",
-      "evidence_snippet": "Healthcare practices use it as patient scheduling software and physician scheduling software with HIPAA compliance, SOC 2 Type II certification, and encrypted storage.",
+      "summary": "Public pages and formal assurance evidence confirm SOC 2 Type II, ISO/IEC 27001, Penetration Testing.",
+      "evidence_snippet": "INFORMATION SECURITY MANAGEMENT SYSTEM – ISO/IEC 27001:2022",
       "source_urls": [
-        "https://cal.com",
+        "https://trust.dc2ec7dfd5b2346f3b8e598357beb514.r2.cloudflarestorage.com/documents/934f2e84-cad5-4c0d-b87d-0257497d47a2/09760cf3-47e8-4fbb-91cd-26116e67b030/Cal.com-Inc._-ISO_IEC-27001-Official-Certificate.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ea6f682031df695fa5ee8fdddfa557c3%2F20261228%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261228T194239Z&X-Amz-Expires=60&X-Amz-Signature=ac521cba825de0b7960907ba5efa86e66be4b9ae3dde141393247bda60c8df5d&X-Amz-SignedHeaders=host&response-cache-control=private%2C%20no-store&response-content-disposition=attachment%3B%20filename%3D%22Cal.com-Inc._-ISO_IEC-27001-Official-Certificate.pdf%22%3B%20filename%2A%3DUTF-8%27%27Cal.com%252C%2520Inc._%2520-%2520ISO_IEC%252027001%2520Official%2520Certificate.pdf&response-content-type=application%2Fpdf&x-amz-checksum-mode=ENABLED&x-id=GetObject",
         "https://cal.com/security",
-        "https://trust.cal.com"
+        "https://cal.com/iso27001"
       ],
       "detected_items": [
         "SOC 2 Type II",
@@ -77,11 +87,11 @@
       "ai_only": false,
       "status": "GREEN",
       "summary": "Public pages document hosting/data residency and lawful cross-border transfer mechanisms.",
-      "evidence_snippet": "Encrypted in transit and at rest, continuously monitored, hosted in the US or the EU.",
+      "evidence_snippet": "Data Privacy Framework",
       "source_urls": [
-        "https://cal.com",
         "https://cal.com/security",
-        "https://trust.cal.com"
+        "https://trust.cal.com",
+        "https://cal.com"
       ],
       "detected_items": [
         "Hosting/Residency",
@@ -96,11 +106,11 @@
       "ai_only": false,
       "status": "GREEN",
       "summary": "Public legal pages confirm DPA, GDPR, SCCs terms.",
-      "evidence_snippet": "Data Processing Agreement (DPA)",
+      "evidence_snippet": "Approving in the product covers accounts on Cal.com’s standard online DPA.",
       "source_urls": [
+        "https://cal.com/help/privacy-and-compliance/elevenlabs",
         "https://trust.cal.com",
-        "https://trust.cal.com/subprocessors",
-        "https://cal.com/help/privacy-and-compliance/elevenlabs"
+        "https://cal.com/help/security/security-settings"
       ],
       "detected_items": [
         "DPA",
@@ -128,11 +138,11 @@
       "ai_only": false,
       "status": "GREEN",
       "summary": "Public security pages confirm SSO (SAML/OIDC), MFA/2FA, RBAC/SCIM.",
-      "evidence_snippet": "SAML SSO and SCIM provisioning",
+      "evidence_snippet": "Multi-factor authentication",
       "source_urls": [
-        "https://cal.com",
         "https://cal.com/security",
-        "https://trust.cal.com"
+        "https://trust.cal.com",
+        "https://cal.com/help/security/account-lockout"
       ],
       "detected_items": [
         "SSO (SAML/OIDC)",
@@ -148,10 +158,10 @@
       "ai_only": false,
       "status": "GREEN",
       "summary": "Public security pages (and live TLS check where run) confirm encryption both in transit and at rest.",
-      "evidence_snippet": "Encrypted in transit and at rest, continuously monitored, hosted in the US or the EU.",
+      "evidence_snippet": "Encryption in Transit",
       "source_urls": [
-        "https://cal.com",
-        "https://trust.cal.com"
+        "https://trust.cal.com",
+        "https://cal.com"
       ],
       "detected_items": [
         "In Transit (TLS)",
@@ -170,8 +180,8 @@
       "evidence_snippet": "Business Continuity & DR10 controls",
       "source_urls": [
         "https://trust.cal.com",
-        "https://cal.com",
-        "https://status.cal.com"
+        "https://status.cal.com",
+        "https://cal.com"
       ],
       "detected_items": [
         "BCP/DR",
@@ -187,10 +197,10 @@
       "ai_only": false,
       "status": "GREEN",
       "summary": "Verified /.well-known/security.txt and public vulnerability disclosure / bug bounty programme.",
-      "evidence_snippet": "Contact: https://github.com/calcom/cal.com/security/advisories | Expires: 2030-06-01T00:00:00.000Z | Canonical: https://cal.com/.well-known/security.txt | Policy: https://cal.com/security",
+      "evidence_snippet": "You can report vulnerabilities here: https://bugcrowd.com/4f0b96d4-2749-415e-b2d8-6aebde98f211/external/report",
       "source_urls": [
-        "https://cal.com/.well-known/security.txt",
-        "https://cal.com/security"
+        "https://cal.com/security",
+        "https://cal.com/.well-known/security.txt"
       ],
       "detected_items": [
         "RFC 9116 security.txt",
@@ -205,7 +215,7 @@
       "ai_only": false,
       "status": "GREEN",
       "summary": "Live NVD CVE API lookup verified zero product-matched CVEs (confirm any non-CVE SaaS incidents with vendor).",
-      "evidence_snippet": "Live NVD CVE API v2.0 lookup for 'Cal' (domain: cal.com): 28468 raw keyword hits returned; 0 product-matched CVE(s) identified.",
+      "evidence_snippet": "Live NVD CVE API v2.0 lookup for 'Cal' (domain: cal.com): 28470 raw keyword hits returned; 0 product-matched CVE(s) identified.",
       "source_urls": [
         "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=Cal&resultsPerPage=15",
         "https://trust.cal.com"
@@ -221,10 +231,11 @@
       "name": "Data retention & deletion",
       "ai_only": false,
       "status": "GREEN",
-      "summary": "Public policies document customer data retention and deletion timelines.",
+      "summary": "Public policies specify customer data retention periods and deletion/erasure timelines.",
       "evidence_snippet": "Customer Data Deletion Upon Termination",
       "source_urls": [
-        "https://trust.cal.com"
+        "https://trust.cal.com",
+        "https://cal.com/help/llms.txt"
       ],
       "detected_items": []
     },
@@ -236,10 +247,10 @@
       "ai_only": false,
       "status": "GREEN",
       "summary": "Public subprocessor register and advance change-notification / objection process are documented.",
-      "evidence_snippet": "Cal.com has data processing agreements (DPAs) in place with sub-processors that include the minimum technical and organizational measures that the third parties need to implement to meet the objectives of Cal.com's privacy…",
+      "evidence_snippet": "See Cal.com’s subprocessor list.",
       "source_urls": [
-        "https://trust.cal.com",
-        "https://cal.com/help/privacy-and-compliance/elevenlabs"
+        "https://cal.com/help/privacy-and-compliance/elevenlabs",
+        "https://trust.cal.com"
       ],
       "detected_items": [
         "Public Register",
@@ -320,7 +331,8 @@
       "summary": "Public security docs confirm exportable or SIEM-integrated audit logging for user/API actions.",
       "evidence_snippet": "Cal.com has configured audit logs to contain user or identity, type of event, date and time, success and failure indication, origination of event, affected data, and system component, resource, or service.",
       "source_urls": [
-        "https://trust.cal.com"
+        "https://trust.cal.com",
+        "https://cal.com/help/llms.txt"
       ],
       "detected_items": []
     },
@@ -380,7 +392,7 @@
       "title": "security.txt",
       "char_count": 181,
       "note": "Plain-text public disclosure fetched.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
       "is_pdf": false,
       "pdf_metadata": {},
       "platform_tag": "",
@@ -397,7 +409,7 @@
       "title": "Cal.com | Scheduling Software for Online Bookings",
       "char_count": 21574,
       "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
       "is_pdf": false,
       "pdf_metadata": {},
       "platform_tag": "",
@@ -414,12 +426,12 @@
       "title": "Cal.com | Status Page",
       "char_count": 327,
       "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
       "is_pdf": false,
       "pdf_metadata": {},
       "platform_tag": "",
       "discovery_source": "subdomain_probe",
-      "preview": "Status Events Monitors Get updates Cal.com See the uptime of Cal.com All Systems OperationalDegraded PerformanceDowntime PerformanceMaintenance Dec 28, 2026 19:01 (UTC) App today Website today API today No recent notifications There have been no reports within the last 7 days. View events history powered by openstatus.dev UTC"
+      "preview": "Status Events Monitors Get updates Cal.com See the uptime of Cal.com All Systems OperationalDegraded PerformanceDowntime PerformanceMaintenance Dec 28, 2026 19:42 (UTC) App today Website today API today No recent notifications There have been no reports within the last 7 days. View events history powered by openstatus.dev UTC"
     },
     {
       "requested_url": "https://security.cal.com",
@@ -431,7 +443,7 @@
       "title": "Security | Cal.com",
       "char_count": 11997,
       "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
       "is_pdf": false,
       "pdf_metadata": {},
       "platform_tag": "",
@@ -448,7 +460,7 @@
       "title": "Cal.com Trust Center",
       "char_count": 91516,
       "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
       "is_pdf": false,
       "pdf_metadata": {},
       "platform_tag": "",
@@ -465,7 +477,7 @@
       "title": "Introduction to API v2 - Cal.com Docs",
       "char_count": 9634,
       "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
       "is_pdf": false,
       "pdf_metadata": {},
       "platform_tag": "",
@@ -473,123 +485,38 @@
       "preview": "Documentation Index Fetch the complete documentation index at: /docs/llms.txt Use this file to discover all available pages before exploring further. Skip to main content Assistant Responses are generated using AI and may contain mistakes. Cal.com Docs home page Search... ⌘KAsk Assistant⌘I Support Dashboard Dashboard Search... Navigation Getting Started Introduction to API v2 API v2 Reference Getting Started Introduc..."
     },
     {
-      "requested_url": "https://cal.com/docs/features/cal-ai-connect-now",
-      "final_url": "https://cal.com/docs/features/cal-ai-connect-now",
+      "requested_url": "https://cal.com/help/security/account-lockout",
+      "final_url": "https://cal.com/help/security/account-lockout",
       "http_status": 200,
       "outcome": "ok",
       "category": "Trust & Security",
       "content_type": "text/html; charset=utf-8",
-      "title": "Cal.ai Connect now - Cal.com Docs",
-      "char_count": 12446,
+      "title": "Account lockout - Cal.com Help",
+      "char_count": 3139,
       "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
       "is_pdf": false,
       "pdf_metadata": {},
       "platform_tag": "",
-      "discovery_source": "nav/footer",
-      "preview": "Documentation Index Fetch the complete documentation index at: /docs/llms.txt Use this file to discover all available pages before exploring further. Skip to main content Assistant Responses are generated using AI and may contain mistakes. Cal.com Docs home page Search... ⌘KAsk Assistant⌘I Support Dashboard Dashboard Search... Navigation Features Cal.ai Connect now API v2 Reference Getting Started CORE CALENDARS EVEN..."
+      "discovery_source": "sitemap",
+      "preview": "Documentation Index Fetch the complete documentation index at: /help/llms.txt Use this file to discover all available pages before exploring further. Skip to main content Cal.com Help home page Search... ⌘K Support Dashboard Dashboard Search... Navigation Security Account lockout Documentation Developer GitHub Blog Documentation Welcome Quick Start Account settings Enterprise Billing and Usage Links Events Contacts D..."
     },
     {
-      "requested_url": "https://cal.com/docs/features/team-availability-booking",
-      "final_url": "https://cal.com/docs/features/team-availability-booking",
+      "requested_url": "https://cal.com/help/security/security-settings",
+      "final_url": "https://cal.com/help/security/security-settings",
       "http_status": 200,
       "outcome": "ok",
-      "category": "Resilience & Status",
+      "category": "Certifications & ISO",
       "content_type": "text/html; charset=utf-8",
-      "title": "Book a host from Team Availability - Cal.com Docs",
-      "char_count": 4209,
+      "title": "Password, impersonation and compliance - Cal.com Help",
+      "char_count": 3231,
       "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
       "is_pdf": false,
       "pdf_metadata": {},
       "platform_tag": "",
-      "discovery_source": "nav/footer",
-      "preview": "Documentation Index Fetch the complete documentation index at: /docs/llms.txt Use this file to discover all available pages before exploring further. Skip to main content Assistant Responses are generated using AI and may contain mistakes. Cal.com Docs home page Search... ⌘KAsk Assistant⌘I Support Dashboard Dashboard Search... Navigation Features Book a host from Team Availability API v2 Reference Getting Started COR..."
-    },
-    {
-      "requested_url": "https://cal.com/docs/features/isolated-availability",
-      "final_url": "https://cal.com/docs/features/isolated-availability",
-      "http_status": 200,
-      "outcome": "ok",
-      "category": "Resilience & Status",
-      "content_type": "text/html; charset=utf-8",
-      "title": "Consider only this booking link's bookings - Cal.com Docs",
-      "char_count": 5748,
-      "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
-      "is_pdf": false,
-      "pdf_metadata": {},
-      "platform_tag": "",
-      "discovery_source": "nav/footer",
-      "preview": "Stop bookings on your other booking links from blocking an event type's availability, while your schedule and connected calendars still apply. Available to organizations with a minimum number of members. Documentation Index Fetch the complete documentation index at: /docs/llms.txt Use this file to discover all available pages before exploring further. Skip to main content Assistant Responses are generated using AI an..."
-    },
-    {
-      "requested_url": "https://cal.com/docs/features/organization-ai-opt-out",
-      "final_url": "https://cal.com/docs/features/organization-ai-opt-out",
-      "http_status": 200,
-      "outcome": "ok",
-      "category": "Trust & Security",
-      "content_type": "text/html; charset=utf-8",
-      "title": "Turn off Cal.ai features for an organization - Cal.com Docs",
-      "char_count": 4973,
-      "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
-      "is_pdf": false,
-      "pdf_metadata": {},
-      "platform_tag": "",
-      "discovery_source": "nav/footer",
-      "preview": "Documentation Index Fetch the complete documentation index at: /docs/llms.txt Use this file to discover all available pages before exploring further. Skip to main content Assistant Responses are generated using AI and may contain mistakes. Cal.com Docs home page Search... ⌘KAsk Assistant⌘I Support Dashboard Dashboard Search... Navigation Features Turn off Cal.ai features for an organization API v2 Reference Getting S..."
-    },
-    {
-      "requested_url": "https://cal.com/docs/features/workflow-email-images",
-      "final_url": "https://cal.com/docs/features/workflow-email-images",
-      "http_status": 200,
-      "outcome": "ok",
-      "category": "Trust & Security",
-      "content_type": "text/html; charset=utf-8",
-      "title": "Images in workflow emails - Cal.com Docs",
-      "char_count": 9531,
-      "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
-      "is_pdf": false,
-      "pdf_metadata": {},
-      "platform_tag": "",
-      "discovery_source": "nav/footer",
-      "preview": "Documentation Index Fetch the complete documentation index at: /docs/llms.txt Use this file to discover all available pages before exploring further. Skip to main content Assistant Responses are generated using AI and may contain mistakes. Cal.com Docs home page Search... ⌘KAsk Assistant⌘I Support Dashboard Dashboard Search... Navigation Features Images in workflow emails API v2 Reference Getting Started CORE CALENDA..."
-    },
-    {
-      "requested_url": "https://cal.com/docs/features/organization-email-branding",
-      "final_url": "https://cal.com/docs/features/organization-email-branding",
-      "http_status": 200,
-      "outcome": "ok",
-      "category": "Trust & Security",
-      "content_type": "text/html; charset=utf-8",
-      "title": "Show your organization logo in emails - Cal.com Docs",
-      "char_count": 3820,
-      "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
-      "is_pdf": false,
-      "pdf_metadata": {},
-      "platform_tag": "",
-      "discovery_source": "nav/footer",
-      "preview": "Documentation Index Fetch the complete documentation index at: /docs/llms.txt Use this file to discover all available pages before exploring further. Skip to main content Assistant Responses are generated using AI and may contain mistakes. Cal.com Docs home page Search... ⌘KAsk Assistant⌘I Support Dashboard Dashboard Search... Navigation Features Show your organization logo in emails API v2 Reference Getting Started ..."
-    },
-    {
-      "requested_url": "https://cal.com/docs/features/cal-events-slack-announcements",
-      "final_url": "https://cal.com/docs/features/cal-events-slack-announcements",
-      "http_status": 200,
-      "outcome": "ok",
-      "category": "Trust & Security",
-      "content_type": "text/html; charset=utf-8",
-      "title": "Cal Events Slack announcements - Cal.com Docs",
-      "char_count": 6984,
-      "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
-      "is_pdf": false,
-      "pdf_metadata": {},
-      "platform_tag": "",
-      "discovery_source": "nav/footer",
-      "preview": "Announce a published Cal Event in Slack, check which channels it posted to, and retry posts that didn't go out. Documentation Index Fetch the complete documentation index at: /docs/llms.txt Use this file to discover all available pages before exploring further. Skip to main content Assistant Responses are generated using AI and may contain mistakes. Cal.com Docs home page Search... ⌘KAsk Assistant⌘I Support Dashboard..."
+      "discovery_source": "sitemap",
+      "preview": "Documentation Index Fetch the complete documentation index at: /help/llms.txt Use this file to discover all available pages before exploring further. Skip to main content Cal.com Help home page Search... ⌘K Support Dashboard Dashboard Search... Navigation Security Password, impersonation and compliance Documentation Developer GitHub Blog Documentation Welcome Quick Start Account settings Enterprise Billing and Usage ..."
     },
     {
       "requested_url": "https://trust.cal.com/subprocessors",
@@ -601,7 +528,7 @@
       "title": "Subprocessors — Cal.com Trust Center",
       "char_count": 8091,
       "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
       "is_pdf": false,
       "pdf_metadata": {},
       "platform_tag": "",
@@ -609,33 +536,50 @@
       "preview": "The third parties that process customer data on Cal.com's behalf. Cal.comTrust CenterSubprocessorsRequest access Subprocessors Cal.com engages the third parties below to process customer personal data. Each is bound by a data processing agreement. Subprocessor (legal entity) Address Privacy contact Processing Location Their subprocessors Amazon Web ServicesAmazon Web Services, Inc. 410 Terry Avenue North, Seattle, WA..."
     },
     {
-      "requested_url": "https://cal.com/docs/features/cal-events-waitlist",
-      "final_url": "https://cal.com/docs/features/cal-events-waitlist",
+      "requested_url": "https://cal.com/help/security/report-user",
+      "final_url": "https://cal.com/help/security/report-user",
       "http_status": 200,
       "outcome": "ok",
       "category": "Trust & Security",
       "content_type": "text/html; charset=utf-8",
-      "title": "Waitlist - Cal.com Docs",
-      "char_count": 8135,
+      "title": "Report a user - Cal.com Help",
+      "char_count": 4320,
       "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
       "is_pdf": false,
       "pdf_metadata": {},
       "platform_tag": "",
-      "discovery_source": "nav/footer",
-      "preview": "Documentation Index Fetch the complete documentation index at: /docs/llms.txt Use this file to discover all available pages before exploring further. Skip to main content Assistant Responses are generated using AI and may contain mistakes. Cal.com Docs home page Search... ⌘KAsk Assistant⌘I Support Dashboard Dashboard Search... Navigation Features Waitlist API v2 Reference Getting Started CORE CALENDARS EVENT TYPES & ..."
+      "discovery_source": "sitemap",
+      "preview": "Documentation Index Fetch the complete documentation index at: /help/llms.txt Use this file to discover all available pages before exploring further. Skip to main content Cal.com Help home page Search... ⌘K Support Dashboard Dashboard Search... Navigation Security Report a user Documentation Developer GitHub Blog Documentation Welcome Quick Start Account settings Enterprise Billing and Usage Links Events Contacts Dis..."
+    },
+    {
+      "requested_url": "https://cal.com/help/privacy-and-compliance/elevenlabs",
+      "final_url": "https://cal.com/help/privacy-and-compliance/elevenlabs",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Privacy & DPA",
+      "content_type": "text/html; charset=utf-8",
+      "title": "ElevenLabs for captions, transcripts and Cal Notes - Cal.com Help",
+      "char_count": 8992,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "sitemap",
+      "preview": "Documentation Index Fetch the complete documentation index at: /help/llms.txt Use this file to discover all available pages before exploring further. Skip to main content Cal.com Help home page Search... ⌘K Support Dashboard Dashboard Search... Navigation Privacy and Compliance ElevenLabs for captions, transcripts and Cal Notes Documentation Developer GitHub Blog Documentation Welcome Quick Start Account settings Ent..."
     },
     {
       "requested_url": "https://cal.com/help/privacy-and-compliance/google-calendar-privacy",
       "final_url": "https://cal.com/help/privacy-and-compliance/google-calendar-privacy",
       "http_status": 200,
       "outcome": "ok",
-      "category": "Certifications & ISO",
+      "category": "Privacy & DPA",
       "content_type": "text/html; charset=utf-8",
       "title": "How Cal.com Handles Google Calendar Data Privacy - Cal.com Help",
       "char_count": 1740,
       "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
       "is_pdf": false,
       "pdf_metadata": {},
       "platform_tag": "",
@@ -643,55 +587,98 @@
       "preview": "Documentation Index Fetch the complete documentation index at: /help/llms.txt Use this file to discover all available pages before exploring further. Skip to main content Cal.com Help home page Search... ⌘K Support Dashboard Dashboard Search... Navigation Privacy and Compliance How Cal.com Handles Google Calendar Data Privacy Documentation Developer GitHub Blog Documentation Welcome Quick Start Account settings Enter..."
     },
     {
-      "requested_url": "https://cal.com/docs/features/verified-secondary-domains",
-      "final_url": "https://cal.com/docs/features/verified-secondary-domains",
+      "requested_url": "https://cal.com/help/security/blocklist",
+      "final_url": "https://cal.com/help/security/blocklist",
       "http_status": 200,
       "outcome": "ok",
       "category": "Trust & Security",
       "content_type": "text/html; charset=utf-8",
-      "title": "Verified secondary domains - Cal.com Docs",
-      "char_count": 7956,
+      "title": "Blocklist - Cal.com Help",
+      "char_count": 4979,
       "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
-      "is_pdf": false,
-      "pdf_metadata": {},
-      "platform_tag": "",
-      "discovery_source": "nav/footer",
-      "preview": "Documentation Index Fetch the complete documentation index at: /docs/llms.txt Use this file to discover all available pages before exploring further. Skip to main content Assistant Responses are generated using AI and may contain mistakes. Cal.com Docs home page Search... ⌘KAsk Assistant⌘I Support Dashboard Dashboard Search... Navigation Features Verified secondary domains API v2 Reference Getting Started CORE CALEND..."
-    },
-    {
-      "requested_url": "https://cal.com/docs/features/out-of-office-slack-announcements",
-      "final_url": "https://cal.com/docs/features/out-of-office-slack-announcements",
-      "http_status": 200,
-      "outcome": "ok",
-      "category": "Trust & Security",
-      "content_type": "text/html; charset=utf-8",
-      "title": "Out-of-office Slack announcements - Cal.com Docs",
-      "char_count": 7214,
-      "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
-      "is_pdf": false,
-      "pdf_metadata": {},
-      "platform_tag": "",
-      "discovery_source": "nav/footer",
-      "preview": "Pick a Slack channel for a team or organization so every member's out-of-office entries are posted there, updated when edited, struck through when deleted, and reminded the day before. Documentation Index Fetch the complete documentation index at: /docs/llms.txt Use this file to discover all available pages before exploring further. Skip to main content Assistant Responses are generated using AI and may contain mista..."
-    },
-    {
-      "requested_url": "https://cal.com/help/privacy-and-compliance/elevenlabs",
-      "final_url": "https://cal.com/help/privacy-and-compliance/elevenlabs",
-      "http_status": 200,
-      "outcome": "ok",
-      "category": "Certifications & ISO",
-      "content_type": "text/html; charset=utf-8",
-      "title": "ElevenLabs for captions, transcripts and Cal Notes - Cal.com Help",
-      "char_count": 8992,
-      "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
       "is_pdf": false,
       "pdf_metadata": {},
       "platform_tag": "",
       "discovery_source": "sitemap",
-      "preview": "Documentation Index Fetch the complete documentation index at: /help/llms.txt Use this file to discover all available pages before exploring further. Skip to main content Cal.com Help home page Search... ⌘K Support Dashboard Dashboard Search... Navigation Privacy and Compliance ElevenLabs for captions, transcripts and Cal Notes Documentation Developer GitHub Blog Documentation Welcome Quick Start Account settings Ent..."
+      "preview": "Documentation Index Fetch the complete documentation index at: /help/llms.txt Use this file to discover all available pages before exploring further. Skip to main content Cal.com Help home page Search... ⌘K Support Dashboard Dashboard Search... Navigation Security Blocklist Documentation Developer GitHub Blog Documentation Welcome Quick Start Account settings Enterprise Billing and Usage Links Events Contacts Discove..."
+    },
+    {
+      "requested_url": "https://cal.com/docs/features/isolated-availability",
+      "final_url": "https://cal.com/docs/features/isolated-availability",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Resilience & Status",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Consider only this booking link's bookings - Cal.com Docs",
+      "char_count": 5748,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "nav/footer",
+      "preview": "Stop bookings on your other booking links from blocking an event type's availability, while your schedule and connected calendars still apply. Available to organizations with a minimum number of members. Documentation Index Fetch the complete documentation index at: /docs/llms.txt Use this file to discover all available pages before exploring further. Skip to main content Assistant Responses are generated using AI an..."
+    },
+    {
+      "requested_url": "https://cal.com/docs/features/team-availability-booking",
+      "final_url": "https://cal.com/docs/features/team-availability-booking",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Resilience & Status",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Book a host from Team Availability - Cal.com Docs",
+      "char_count": 4209,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "nav/footer",
+      "preview": "Documentation Index Fetch the complete documentation index at: /docs/llms.txt Use this file to discover all available pages before exploring further. Skip to main content Assistant Responses are generated using AI and may contain mistakes. Cal.com Docs home page Search... ⌘KAsk Assistant⌘I Support Dashboard Dashboard Search... Navigation Features Book a host from Team Availability API v2 Reference Getting Started COR..."
+    },
+    {
+      "requested_url": "https://cal.com/iso27001",
+      "final_url": "https://cal.com/iso27001",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Certifications & ISO",
+      "content_type": "text/html; charset=utf-8",
+      "title": "ISO 27001 Certified Scheduling Software | Cal.com",
+      "char_count": 8675,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "sitemap",
+      "preview": "Cal.com is ISO/IEC 27001 certified: an audited information security management system, flawless in every audit since 2022. What the standard asks, why it matters for scheduling, and how to get the certificate. Cal.com Google Play View app Products Use cases AI Features Resources Enterprise Pricing Talk to sales How big is your team? Just me 1-20 21-200 201-1000 1001-2000 2001+ I need help Pick a size to see the team'..."
+    },
+    {
+      "requested_url": "https://trust.cal.com/documents/iso-27001",
+      "final_url": "https://trust.dc2ec7dfd5b2346f3b8e598357beb514.r2.cloudflarestorage.com/documents/934f2e84-cad5-4c0d-b87d-0257497d47a2/09760cf3-47e8-4fbb-91cd-26116e67b030/Cal.com-Inc._-ISO_IEC-27001-Official-Certificate.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ea6f682031df695fa5ee8fdddfa557c3%2F20261228%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261228T194239Z&X-Amz-Expires=60&X-Amz-Signature=ac521cba825de0b7960907ba5efa86e66be4b9ae3dde141393247bda60c8df5d&X-Amz-SignedHeaders=host&response-cache-control=private%2C%20no-store&response-content-disposition=attachment%3B%20filename%3D%22Cal.com-Inc._-ISO_IEC-27001-Official-Certificate.pdf%22%3B%20filename%2A%3DUTF-8%27%27Cal.com%252C%2520Inc._%2520-%2520ISO_IEC%252027001%2520Official%2520Certificate.pdf&response-content-type=application%2Fpdf&x-amz-checksum-mode=ENABLED&x-id=GetObject",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Certifications & ISO",
+      "content_type": "application/pdf",
+      "title": "Cal.com-Inc._-ISO_IEC-27001-Official-Certificate.pdf",
+      "char_count": 2034,
+      "note": "Public PDF fetched (656,851 bytes, 1,934 text chars via pdftotext).",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
+      "is_pdf": true,
+      "pdf_metadata": {
+        "valid_pdf_header": true,
+        "pdf_version": "1.7",
+        "size_bytes": 656851,
+        "author": "Sanjeev Tiwari",
+        "creator": "Microsoft Word",
+        "estimated_pages": 1,
+        "text_extractor": "pdftotext",
+        "extracted_text_chars": 1934
+      },
+      "platform_tag": "",
+      "discovery_source": "page_link",
+      "preview": "Public PDF document: Cal.com-Inc._-ISO_IEC-27001-Official-Certificate.pdf (656,851 bytes, PDF 1.7). Certificate of Registration INFORMATION SECURITY MANAGEMENT SYSTEM – ISO/IEC 27001:2022 The Certification Body of Prescient Security LLC hereby certifies that the following organization operates an Information Security Management System that conforms to the requirements of ISO/IEC 27001:2022. Cal.com, Inc. 2261 Market ..."
     },
     {
       "requested_url": "https://cal.com/help",
@@ -703,12 +690,114 @@
       "title": "Help Desk - Cal.com Help",
       "char_count": 2112,
       "note": "Fetched cleanly.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
       "is_pdf": false,
       "pdf_metadata": {},
       "platform_tag": "",
       "discovery_source": "nav/footer",
       "preview": "Welcome to the official Cal.com Help Desk. To help get you started, we've put together a few resources to help you learn about how to use Cal.com. Documentation Index Fetch the complete documentation index at: /help/llms.txt Use this file to discover all available pages before exploring further. Skip to main content Cal.com Help home page Search... ⌘K Support Dashboard Dashboard Search... Navigation Documentation Hel..."
+    },
+    {
+      "requested_url": "https://app.vanta.com/browser-use.com/trust/663ixwje3dj0nrvd17sfs/subprocessors",
+      "final_url": "https://app.vanta.com/browser-use.com/trust/663ixwje3dj0nrvd17sfs/subprocessors",
+      "http_status": 200,
+      "outcome": "js_shell",
+      "category": "Subprocessors",
+      "content_type": "text/html",
+      "title": "Vanta",
+      "char_count": 0,
+      "note": "Vanta Trust Centre detected — Minimal visible text extracted (0 chars); likely dynamic or empty shell. Request SOC 2 / ISO pack directly via this portal.",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "Vanta Trust Centre",
+      "discovery_source": "hub_link",
+      "preview": ""
+    },
+    {
+      "requested_url": "https://cal.com/help/llms.txt",
+      "final_url": "https://cal.com/help/llms.txt",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Vulnerability & Advisories",
+      "content_type": "text/plain; charset=utf-8",
+      "title": "https://cal.com/help/llms.txt",
+      "char_count": 23098,
+      "note": "Plain-text public disclosure fetched.",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "hub_link",
+      "preview": "# Cal.com Help - [Help Desk](https://cal.com/help/welcome.md): Welcome to the official Cal.com Help Desk. To help get you started, we've put together a few resources to help you learn about how to use Cal.com. - [Create your account](https://cal.com/help/quick-start/create-account.md) - [Complete your onboarding](https://cal.com/help/quick-start/complete-onboarding.md): Once you create a Cal.com account, you are take..."
+    },
+    {
+      "requested_url": "https://cal.com/help/security/two-factor-authentication",
+      "final_url": "https://cal.com/help/security/two-factor-authentication",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Two-factor authentication - Cal.com Help",
+      "char_count": 2491,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "hub_link",
+      "preview": "Documentation Index Fetch the complete documentation index at: /help/llms.txt Use this file to discover all available pages before exploring further. Skip to main content Cal.com Help home page Search... ⌘K Support Dashboard Dashboard Search... Navigation Security Two-factor authentication Documentation Developer GitHub Blog Documentation Welcome Quick Start Account settings Enterprise Billing and Usage Links Events ..."
+    },
+    {
+      "requested_url": "https://cal.com/help/contacts",
+      "final_url": "https://cal.com/help/contacts",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Contacts - Cal.com Help",
+      "char_count": 5981,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "hub_link",
+      "preview": "Documentation Index Fetch the complete documentation index at: /help/llms.txt Use this file to discover all available pages before exploring further. Skip to main content Cal.com Help home page Search... ⌘K Support Dashboard Dashboard Search... Navigation Documentation Contacts Documentation Developer GitHub Blog Documentation Welcome Quick Start Account settings Enterprise Billing and Usage Links Events Contacts Dis..."
+    },
+    {
+      "requested_url": "https://cal.com/help/roles/make-user-an-org-admin",
+      "final_url": "https://cal.com/help/roles/make-user-an-org-admin",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Make a User an Organization Admin - Cal.com Help",
+      "char_count": 1915,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "hub_link",
+      "preview": "Documentation Index Fetch the complete documentation index at: /help/llms.txt Use this file to discover all available pages before exploring further. Skip to main content Cal.com Help home page Search... ⌘K Support Dashboard Dashboard Search... Navigation User Roles Make a User an Organization Admin Documentation Developer GitHub Blog Documentation Welcome Quick Start Account settings Enterprise Billing and Usage Lin..."
+    },
+    {
+      "requested_url": "https://cal.com/help/apps-and-integrations/salesforce",
+      "final_url": "https://cal.com/help/apps-and-integrations/salesforce",
+      "http_status": 200,
+      "outcome": "ok",
+      "category": "Trust & Security",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Salesforce and Cal.com - Cal.com Help",
+      "char_count": 52742,
+      "note": "Fetched cleanly.",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
+      "is_pdf": false,
+      "pdf_metadata": {},
+      "platform_tag": "",
+      "discovery_source": "hub_link",
+      "preview": "Documentation Index Fetch the complete documentation index at: /help/llms.txt Use this file to discover all available pages before exploring further. Skip to main content Cal.com Help home page Search... ⌘K Support Dashboard Dashboard Search... Navigation Apps and Integrations Salesforce and Cal.com Documentation Developer GitHub Blog Documentation Welcome Quick Start Account settings Enterprise Billing and Usage Lin..."
     },
     {
       "requested_url": "https://cal.com",
@@ -720,7 +809,7 @@
       "title": "Live TLS / HTTPS Posture (cal.com)",
       "char_count": 227,
       "note": "Live TLS probe: TLSv1.3, HSTS=Yes.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
       "is_pdf": false,
       "pdf_metadata": {
         "tls_posture": {
@@ -734,7 +823,7 @@
           "http_to_https_redirect": true,
           "hsts_present": true,
           "hsts_header": "max-age=63072000",
-          "checked_at_london": "2026-12-28 19:01 GMT",
+          "checked_at_london": "2026-12-28 19:42 GMT",
           "error": null
         }
       },
@@ -751,16 +840,16 @@
       "content_type": "application/json",
       "title": "NVD CVE API v2.0 (Cal)",
       "char_count": 127,
-      "note": "Live NVD lookup complete: 0 product-matched CVE(s) out of 28468 keyword hits.",
-      "fetched_at_london": "2026-12-28 19:01 GMT",
+      "note": "Live NVD lookup complete: 0 product-matched CVE(s) out of 28470 keyword hits.",
+      "fetched_at_london": "2026-12-28 19:42 GMT",
       "is_pdf": false,
       "pdf_metadata": {
         "matched_cves": [],
-        "total_raw_hits": 28468
+        "total_raw_hits": 28470
       },
       "platform_tag": "",
       "discovery_source": "nvd_api",
-      "preview": "Live NVD CVE API v2.0 lookup for 'Cal' (domain: cal.com): 28468 raw keyword hits returned; 0 product-matched CVE(s) identified."
+      "preview": "Live NVD CVE API v2.0 lookup for 'Cal' (domain: cal.com): 28470 raw keyword hits returned; 0 product-matched CVE(s) identified."
     }
   ]
 }

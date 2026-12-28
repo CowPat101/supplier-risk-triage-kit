@@ -45,7 +45,10 @@ def generate_follow_up_questions(
         if autonomous_writes:
             context_weight += int(prio.get("autonomous_writes_boost", 0))
 
-        total_score = SEVERITY_BONUS.get(f.status, 0) + context_weight
+        # Elevate self-claimed unverified ISO/Cyber Essentials certs so evaluators always request the formal certificate PDF
+        extra_boost = 42 if (f.check_id == "C01" and "Self-claimed (unverified)" in f.detected_items) else 0
+        total_score = SEVERITY_BONUS.get(f.status, 0) + context_weight + extra_boost
+
         if f.status in ("RED", "ASK_VENDOR", "AMBER"):
             scored_gaps.append((total_score, -f.number, f))
         else:
@@ -54,8 +57,6 @@ def generate_follow_up_questions(
     scored_gaps.sort(reverse=True)
     selected = scored_gaps[:max_questions]
 
-    # Guarantee at least min_questions (up to available applicable checks) by adding
-    # top context-relevant verification questions if a vendor had unusually high public coverage.
     if len(selected) < min_questions:
         scored_greens.sort(reverse=True)
         needed = min_questions - len(selected)
@@ -64,8 +65,15 @@ def generate_follow_up_questions(
     questions: list[FollowUpQuestion] = []
     for score, _, finding in selected:
         cfg = checks_by_id[finding.check_id]
-        template = str(cfg["question_template"])
-        q_text = template.format(vendor=vendor_name, use_case=clean_use_case)
+        if finding.check_id == "C01" and "Self-claimed (unverified)" in finding.detected_items:
+            certs_str = ", ".join(c for c in finding.detected_items if c != "Self-claimed (unverified)")
+            q_text = (
+                f"{vendor_name} references {certs_str} on public web pages without a published certificate PDF; "
+                "please provide the current certificate PDF(s), certifying body/registrar, certificate number, scope statement, and expiry date."
+            )
+        else:
+            template = str(cfg["question_template"])
+            q_text = template.format(vendor=vendor_name, use_case=clean_use_case)
         questions.append(
             FollowUpQuestion(
                 check_id=finding.check_id,

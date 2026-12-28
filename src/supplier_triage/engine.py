@@ -6,8 +6,15 @@ from pathlib import Path
 import time
 from typing import Any
 
-from .collector import collect_vendor_evidence, normalise_vendor_input, now_london_str, slugify
-from .evaluator import evaluate_all_checks
+from .collector import (
+    collect_vendor_evidence,
+    extract_uk_ico_registrations,
+    fetch_url,
+    normalise_vendor_input,
+    now_london_str,
+    slugify,
+)
+from .evaluator import detect_data_sensitivity_signals, evaluate_all_checks
 from .models import FetchedDocument, TriageRequest, TriageResult
 from .questions import generate_follow_up_questions
 from .rubric import compute_tier, load_rubric
@@ -25,7 +32,7 @@ def run_triage(
     nvd_query: str | None = None,
     nvd_product_tokens: list[str] | None = None,
     rubric_path: Path | str | None = None,
-    max_pages: int = 20,
+    max_pages: int = 24,
     timeout: float = 6.0,
     time_budget: float = 20.0,
     include_nvd: bool = True,
@@ -64,10 +71,44 @@ def run_triage(
             include_tls=include_tls,
         )
 
+    # Extract UK ICO registration numbers from verified fetched pages and surface register link
+    uk_ico_regs = extract_uk_ico_registrations(documents)
+    if uk_ico_regs:
+        existing_urls = {d.final_url for d in documents}
+        for reg in uk_ico_regs[:2]:
+            reg_url = reg["register_url"]
+            if reg_url in existing_urls:
+                continue
+            rem = max(0.0, (started + time_budget) - time.monotonic())
+            if prefetched_documents is None and rem >= 2.0:
+                ico_doc = fetch_url(reg_url, timeout=min(4.0, rem), discovery_source="uk_ico_register")
+                ico_doc.category = "Privacy & DPA"
+                ico_doc.platform_tag = f"UK ICO Register ({reg['reference']})"
+                documents.append(ico_doc)
+            else:
+                documents.append(
+                    FetchedDocument(
+                        requested_url=reg_url,
+                        final_url=reg_url,
+                        http_status=None,
+                        outcome="ok" if prefetched_documents is not None else "error",
+                        category="Privacy & DPA",
+                        title=f"UK ICO Register Entry {reg['reference']}",
+                        extracted_text="",
+                        char_count=0,
+                        note=f"UK ICO registration {reg['reference']} cited on {reg['found_on_url']}.",
+                        fetched_at_london=now_london_str(),
+                        platform_tag=f"UK ICO Register ({reg['reference']})",
+                        discovery_source="uk_ico_register",
+                    )
+                )
+
+    sensitivity_signals = detect_data_sensitivity_signals(documents)
     tier = compute_tier(
         sensitive_data=req.sensitive_data,
         autonomous_writes=req.autonomous_writes,
         rubric=rubric,
+        sensitivity_signals=sensitivity_signals,
     )
     findings = evaluate_all_checks(
         rubric=rubric,
@@ -77,7 +118,7 @@ def run_triage(
     questions = generate_follow_up_questions(
         vendor_name=req.vendor_name,
         use_case=req.use_case,
-        sensitive_data=req.sensitive_data,
+        sensitive_data=req.sensitive_data or tier.auto_escalated,
         autonomous_writes=req.autonomous_writes,
         findings=findings,
         rubric=rubric,
@@ -100,4 +141,5 @@ def run_triage(
         documents=documents,
         elapsed_seconds=elapsed,
         tls_posture=tls_posture,
+        uk_ico_registrations=uk_ico_regs,
     )

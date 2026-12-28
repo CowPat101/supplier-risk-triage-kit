@@ -80,6 +80,12 @@ def render_markdown(result: TriageResult) -> str:
             for p in platforms
         )
         lines.append(f"**Detected Trust / Status Platforms:** {plat_links}")
+    if result.uk_ico_registrations:
+        ico_links = " · ".join(
+            f"**{r['reference']}** ([ICO Register]({r['register_url']}), cited on [{_short_link_label(r['found_on_url'])}]({r['found_on_url']}))"
+            for r in result.uk_ico_registrations
+        )
+        lines.append(f"**UK ICO Registration(s):** {ico_links}")
     lines.extend(
         [
             "",
@@ -281,6 +287,14 @@ def render_html(result: TriageResult) -> str:
             for p in platforms
         )
         platforms_html = f'<div style="margin-top:6px;"><strong>Detected Trust / Status Platforms:</strong> {plat_chips}</div>'
+    ico_html = ""
+    if result.uk_ico_registrations:
+        ico_chips = " ".join(
+            f'<a class="src-link" href="{esc(r["register_url"])}" target="_blank" rel="noopener noreferrer">'
+            f'<span class="badge badge-green">ICO {esc(r["reference"])}</span></a>'
+            for r in result.uk_ico_registrations
+        )
+        ico_html = f'<div style="margin-top:6px;"><strong>UK ICO Registration(s):</strong> {ico_chips}</div>'
     tls_line = _tls_summary_line(result)
 
     return f"""<!DOCTYPE html>
@@ -405,6 +419,7 @@ def render_html(result: TriageResult) -> str:
     <strong>Recommended action:</strong> {esc(result.tier.review_action)}<br>
     <strong>Live TLS / HTTPS posture:</strong> {esc(tls_line)}
     {platforms_html}
+    {ico_html}
   </div>
 
   <div class="summary-grid">
