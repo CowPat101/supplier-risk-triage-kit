@@ -10,6 +10,21 @@
 
 <p align="center"><em>Live Web UI run on <code>cal.com</code>: enter a domain, pull the public documentation library, and read the triage brief with its tier, RAG counts, and cited sources.</em></p>
 
+## Project Status
+
+- **Stage:** v1 Shipped
+- **Last updated:** 2026-12-28
+
+**Working now**
+
+- The CLI and local Web UI triage a supplier from a bare domain, using public documents only, and write a brief that cites the source for each finding.
+- The repository includes a Vercel serverless adapter (`api/index.py` and `vercel.json`) for that Web UI.
+- The README records the unit test suite at 39/39 passed.
+
+**Up next**
+
+- No next milestone is recorded in this repository.
+
 ## Why it exists
 
 Before a new supplier is onboarded, someone has to find its trust centre, privacy notice, DPA, subprocessor list, certificates, and status page, then work out what is actually evidenced and what still needs asking. That evidence is scattered across the supplier's own site, hosted documentation portals, and third-party trust centres, and small or little-known suppliers often have no obvious security page at all.
