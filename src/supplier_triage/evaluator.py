@@ -19,17 +19,34 @@ ROADMAP_GUARD_RE = re.compile(
     r"\b(?:coming\s+soon|on\s+(?:our|the)\s+roadmap|planned\s+for|in\s+progress|"
     r"working\s+towards?|pursuing\s+(?:soc\s*2|iso)|targeting\s+q[1-4]|"
     r"expected\s+in\s+20\d{2}|future\s+release|under\s+development|"
-    r"not\s+yet\s+(?:available|supported|certified|completed|audited|implemented))\b",
+    r"not\s+yet\s+(?:available|supported|certified|completed|audited|implemented)|"
+    r"planned|audit\s+(?:is\s+)?(?:underway|ongoing)|certification\s+(?:is\s+)?(?:underway|ongoing))\b",
     re.IGNORECASE,
 )
 
+# Typographic apostrophes (U+2019, U+2018, U+02BC, U+2032) are normalised to ASCII before matching,
+# so "don\u2019t hold" is recognised the same as "don't hold".
+_APOSTROPHES_RE = re.compile("[\u2019\u2018\u02bc\u2032`\u00b4]")
+
+
+def normalise_apostrophes(text: str) -> str:
+    """Replace typographic apostrophes with ASCII apostrophes (1:1, so match offsets are preserved)."""
+    return _APOSTROPHES_RE.sub("'", text)
+
+
+_NEG_VERBS = r"(?:have|hold|maintain|possess|offer|support|provide|sign|undergo|publish|completed?|obtained?)"
+
 NEGATION_GUARD_RE = re.compile(
-    r"\b(?:do\s+not\s+(?:currently\s+)?(?:have|hold|maintain|offer|support|provide|sign|undergo|publish)|"
-    r"does\s+not\s+(?:currently\s+)?(?:have|hold|maintain|offer|support|provide|sign|undergo|publish)|"
-    r"don'?t\s+(?:currently\s+)?(?:have|hold|offer|support|provide|sign)|"
+    r"\b(?:do\s+not\s+(?:currently\s+|yet\s+)?" + _NEG_VERBS + r"|"
+    r"does\s+not\s+(?:currently\s+|yet\s+)?" + _NEG_VERBS + r"|"
+    r"(?:don|doesn)'?t\s+(?:currently\s+|yet\s+)?" + _NEG_VERBS + r"|"
+    r"(?:haven|hasn)'?t\s+(?:yet\s+)?(?:been\s+)?(?:completed|obtained|achieved|undergone|certified)|"
+    r"not\s+(?:yet\s+)?been\s+(?:certified|audited|accredited)|"
     r"not\s+(?:currently\s+)?(?:certified|compliant|supported|available|offered|audited|accredited|"
     r"soc\s*2(?:\s+type\s+(?:i{1,2}|[12]))?|iso\s*27001|hipaa|cyber\s+essentials)|"
     r"no\s+(?:soc\s*2|iso\s*27001|sso|saml|mfa|2fa|baa|dpa|bug\s+bounty|audit\s+logs?|sub[\s-]?processor\s+list)|"
+    r"no\s+(?:current\s+|formal\s+|independent\s+|external\s+)?(?:soc\s*2|iso(?:/iec)?\s*\d{4,5})"
+    r"(?:\s*(?:,|or|and|/)\s*(?:soc\s*2|iso(?:/iec)?\s*\d{4,5}))*\s+(?:certifications?|accreditations?|attestations?|audits?|reports?)|"
     r"without\s+(?:sso|saml|mfa|encryption|audit\s+logs?)|"
     r"cannot\s+(?:sign|offer|provide|support|guarantee)\s+(?:a\s+)?(?:dpa|baa|sso|sla))\b",
     re.IGNORECASE,
@@ -43,7 +60,7 @@ def classify_claim_polarity(sentence: str, match_start: int, match_end: int) -> 
     # Extract local clause window around the match to avoid cross-clause false triggers
     win_start = max(0, match_start - 95)
     win_end = min(len(sentence), match_end + 55)
-    window = sentence[win_start:win_end]
+    window = normalise_apostrophes(sentence[win_start:win_end])
 
     # Split on strong clause boundaries and keep the segment containing the match
     rel_pos = match_start - win_start
@@ -458,6 +475,56 @@ def eval_c01_iso_attestations(check_cfg: dict[str, Any], docs: list[FetchedDocum
 
     if not all_hits:
         return _ask_vendor(check_cfg, check_cfg["criteria"]["ASK_VENDOR"])
+
+    # Honest grading when every matched certification statement is negated or planned:
+    # never describe a public denial ("We don't hold SOC 2 or ISO 27001 certification yet.") as "self-claimed".
+    affirmed_hits = [h for h in all_hits if h.polarity == "affirmed"]
+    if not affirmed_hits:
+        negated_hits = [h for h in all_hits if h.polarity == "negated"]
+        roadmap_hits = [h for h in all_hits if h.polarity == "roadmap"]
+        denial_labels = list(dict.fromkeys(h.tag for h in negated_hits + roadmap_hits))
+        if negated_hits:
+            # Put the explicit denial first so the quoted evidence is the vendor's own statement.
+            ordered = sorted(negated_hits, key=lambda h: h.relevance, reverse=True) + roadmap_hits
+            if roadmap_hits:
+                summary = (
+                    "[Negation guard] Vendor publicly states it does not currently hold "
+                    f"{', '.join(denial_labels)} certification; public text describes it as planned or in progress."
+                )
+            else:
+                summary = (
+                    "[Negation guard] Vendor publicly states it does not hold "
+                    f"{', '.join(denial_labels)} certification or attestation."
+                )
+            finding = _make_finding(
+                check_cfg, "RED", summary, ordered, detected_items=denial_labels + ["Publicly stated: not certified"]
+            )
+            finding.status = "RED"
+            # _make_finding ranks roadmap above negated; quote the vendor's explicit denial instead.
+            denial = max(negated_hits, key=lambda h: h.relevance)
+            finding.evidence_snippet = denial.snippet
+            finding.source_urls = [denial.url] + [u for u in finding.source_urls if u != denial.url]
+            return finding
+        ordered = sorted(roadmap_hits, key=lambda h: h.relevance, reverse=True)
+        finding = _make_finding(
+            check_cfg,
+            "AMBER",
+            "[Roadmap guard] Public text describes "
+            f"{', '.join(denial_labels)} certification as planned or in progress, not currently held.",
+            ordered,
+            detected_items=denial_labels + ["Planned / in progress"],
+        )
+        return finding
+
+    # Only affirmed statements count towards verified / self-claimed assurance.
+    all_hits = affirmed_hits
+    soc2_t2 = [h for h in soc2_t2 if h.polarity == "affirmed"]
+    iso27001 = [h for h in iso27001 if h.polarity == "affirmed"]
+    affirmed_tags = {h.tag for h in affirmed_hits}
+    detected = [
+        d for d in detected
+        if d in affirmed_tags or d.replace("ISO/IEC ", "ISO ") in affirmed_tags or (d == "SOC 2 (type unspecified)" and "SOC 2" in affirmed_tags)
+    ]
 
     matched_urls = {h.url for h in all_hits}
     is_verified, cert_pdfs = _has_verified_cert_evidence(docs, matched_urls)
@@ -1402,6 +1469,9 @@ def _infer_provenance(finding: CheckFinding, source_docs: list[FetchedDocument])
         ):
             return "Verified Primary"
     low_sum = finding.summary.lower()
+    if "vendor publicly states it does not" in low_sum or "as planned or in progress, not currently held" in low_sum:
+        # A public statement of non-certification is the vendor's own stated position, not a self-claim of assurance.
+        return "Stated Policy"
     if "self-claimed" in low_sum or "[roadmap guard]" in low_sum or "[negation guard]" in low_sum:
         return "Self-Claimed"
     return "Stated Policy"
