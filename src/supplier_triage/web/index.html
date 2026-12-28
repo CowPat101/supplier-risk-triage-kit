@@ -210,6 +210,7 @@ h2 .mono{color:var(--muted);font-size:13px;font-weight:600;margin-left:6px}
 .spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--well);border-top-color:var(--primary);animation:spin .7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .banner{margin-top:10px;padding:10px 14px;border-radius:16px;background:var(--red-soft);color:var(--red-ink);font-weight:650;font-size:14px}
+.expbadge{height:24px;padding:0 9px;border-radius:8px;background:var(--amber-soft);color:var(--amber-ink);font-family:var(--mono);font-size:11px;font-weight:750;letter-spacing:.04em;text-transform:uppercase;display:inline-flex;align-items:center;white-space:nowrap;box-shadow:inset 0 1px 0 var(--spec)}
 .escpill{height:28px;padding:0 10px;border-radius:10px;background:var(--amber-soft);color:var(--amber-ink);font-size:12px;font-weight:750;display:inline-flex;align-items:center;white-space:nowrap}
 .rag.has-na{grid-template-columns:repeat(4,minmax(0,1fr)) auto}
 .nachip{align-self:center;height:32px;padding:0 12px;border-radius:12px;background:var(--well);box-shadow:var(--well-shadow);color:var(--muted);font-size:12px;font-weight:700;display:inline-flex;align-items:center;white-space:nowrap}
@@ -254,6 +255,14 @@ button:disabled{opacity:.6;cursor:progress}
 .dom{overflow-wrap:anywhere;min-width:0}
 .q span:last-child{min-width:0;overflow-wrap:anywhere}
 .pchip,.escpill{max-width:100%}
+.intel-src{font-size:13px;color:var(--muted);margin:0 0 8px}
+.intel-src a,.intel-body a,.intel-list a{color:var(--primary);font-weight:650;text-decoration:underline;text-underline-offset:2px}
+.intel-body{font-size:14px;line-height:1.5;margin:0}
+.intel-list{margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.5}
+.intel-note{font-size:12.5px;color:var(--muted);margin:10px 0 0}
+.intel-tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:7px;font-size:11.5px;font-weight:750;margin-right:6px}
+.intel-tag.review{background:var(--amber-soft);color:var(--amber-ink)}
+.intel-tag.ask{background:var(--well);color:var(--muted)}
 .dtitle{white-space:normal;overflow:visible;overflow-wrap:anywhere}
 .dlink{white-space:normal;overflow-wrap:anywhere;min-width:0}
 .dmeta{max-width:100%;flex-wrap:wrap}
@@ -281,7 +290,7 @@ button:disabled{opacity:.6;cursor:progress}
 <body data-mode="light">
 <main class="wrap">
   <header class="head">
-    <div class="brand"><div class="mark" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 28 28"><path d="M14 3.5l8.5 3.2v6.6c0 5.2-3.5 9.3-8.5 11.2-5-1.9-8.5-6-8.5-11.2V6.7L14 3.5z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M9.8 14.2l3 3 5.6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h1>Vendorius</h1><span class="brand-sub">Supplier Risk Triage</span></div>
+    <div class="brand"><div class="mark" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 28 28"><path d="M14 3.5l8.5 3.2v6.6c0 5.2-3.5 9.3-8.5 11.2-5-1.9-8.5-6-8.5-11.2V6.7L14 3.5z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M9.8 14.2l3 3 5.6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h1>Vendorius</h1><span class="brand-sub">Supplier Risk Triage</span></div><span class="expbadge" title="Experimental build: includes Astra exploration changes not on production">Experimental</span>
     <button type="button" class="mode" id="mode" aria-pressed="false" aria-label="Toggle dark mode"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.6" fill="currentColor"/><path d="M10 1.8v2.2M10 16v2.2M1.8 10H4M16 10h2.2M4.2 4.2l1.6 1.6M14.2 14.2l1.6 1.6M4.2 15.8l1.6-1.6M14.2 5.8l1.6-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
   </header>
   <form class="slab assess" id="triage-form" aria-label="Assess a supplier">
@@ -303,6 +312,7 @@ button:disabled{opacity:.6;cursor:progress}
         <button type="button" class="btn btn-tonal" id="copyq"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8.5" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3 10.5V3.8C3 2.8 3.8 2 4.8 2H10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>Copy all</span></button></div>
       <ol class="q-list" id="qlist"></ol>
     </div>
+    <div class="slab panel hidden" id="intel" aria-label="Intelligence"></div>
     <div class="slab panel" id="checks">
       <div class="phead"><h2>Checks</h2><div class="filters" id="filters" role="group" aria-label="Filter checks"></div></div>
       <div class="rows" id="rows"></div>
@@ -480,6 +490,32 @@ button:disabled{opacity:.6;cursor:progress}
     }
   }
 
+  function renderIntel(r) {
+    const h = r.breach_history;
+    const box = $("intel");
+    if (!h) { box.classList.add("hidden"); box.innerHTML = ""; return; }
+    box.classList.remove("hidden");
+    const a = (u, label) => { const href = safeHref(u); return href ? '<a href="' + escapeHtml(href) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(label) + "</a>" : escapeHtml(label); };
+    const src = a(h.provider_url, "Have I Been Pwned") + " · " + a(h.source_url, "catalogue") + " · " + a(h.licence_url, "CC BY 4.0");
+    let body;
+    const matches = h.matches || [];
+    if (matches.length) {
+      body = '<p class="intel-body"><span class="intel-tag review">Review</span> Verified catalogue records for <span class="mono">' + escapeHtml(h.domain || "") + '</span>. Confirm ownership at the time, impact and remediation with the supplier.</p>' +
+        '<ul class="intel-list">' + matches.map((m) => "<li>" + escapeHtml(m.name) + " — breach date " + escapeHtml(m.breach_date) + " (" + a(m.source_url, "source") + ")</li>").join("") + "</ul>";
+    } else {
+      const reasons = {
+        no_verified_match: "No eligible exact domain match in the public catalogue. This cannot rule out incidents.",
+        invalid_domain: "No usable supplier domain.",
+        unavailable: "Catalogue unavailable or unreadable.",
+      };
+      body = '<p class="intel-body"><span class="intel-tag ask">Ask Vendor</span> ' + escapeHtml(reasons[h.reason] || "No breach history available.") + " Request incident history and remediation details.</p>";
+    }
+    box.innerHTML = '<div class="phead"><h2>Intelligence</h2><span class="mono" style="font-size:12px;color:var(--muted)">unscored</span></div>' +
+      '<p class="intel-src"><b>Breach history</b> · ' + src + (h.checked_at ? " · checked " + escapeHtml(String(h.checked_at).slice(0, 10)) : "") + "</p>" +
+      body +
+      '<p class="intel-note">Snapshot comparison with earlier runs is CLI-only (<span class="mono">--previous-dir</span>); the hosted app is stateless and keeps no earlier runs.</p>';
+  }
+
   function renderVerdict(r) {
     const t = tierText(r.tier || {});
     const domain = domainOf(r);
@@ -623,6 +659,7 @@ button:disabled{opacity:.6;cursor:progress}
     renderVerdict(r);
     renderRag(r);
     renderQuestions(r);
+    renderIntel(r);
     renderChecks();
     renderLibrary();
     $("brief").classList.remove("hidden");

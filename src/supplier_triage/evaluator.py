@@ -8,6 +8,7 @@ from typing import Any
 
 from .collector import is_garbled_text_line
 from .discovery import (
+    SUBPROCESSOR_CATALOGUE,
     extract_bug_bounty_links,
     extract_named_subprocessors,
     extract_policy_freshness,
@@ -199,6 +200,21 @@ def _find_hits(
     return hits
 
 
+def _affirmed(hits: list[EvidenceHit]) -> list[EvidenceHit]:
+    return [h for h in hits if h.polarity == "affirmed"]
+
+
+def _supporting_hits(*groups: list[EvidenceHit]) -> list[EvidenceHit]:
+    """Keep the best affirmed source per requirement within the three-URL limit."""
+    selected = []
+    for group in groups:
+        best = next((hit for hit in group if hit.polarity == "affirmed"), None)
+        if best is None:
+            return []
+        selected.append(best)
+    return selected
+
+
 def _unique_urls(hits: list[EvidenceHit], limit: int = 3) -> list[str]:
     ordered = sorted(hits, key=lambda h: h.relevance, reverse=True)
     urls: list[str] = []
@@ -276,7 +292,7 @@ def _make_finding(
                     "[Negation guard] Matched public text indicates this control is not currently in place. "
                     + summary
                 )
-            elif has_roadmap and status == "GREEN":
+            elif has_roadmap:
                 status = "AMBER"
                 summary = (
                     "[Roadmap guard] Matched public text indicates a planned/in-progress capability rather than a verified current control. "
@@ -419,10 +435,12 @@ def _has_verified_cert_evidence(docs: list[FetchedDocument], matched_urls: set[s
 
 def eval_c01_iso_attestations(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> CheckFinding:
     # Do not credit a supplier with its cloud host's certifications (e.g. "hosted on AWS, which maintains SOC 2 Type II")
-    cloud_host_neg = (
+    excluded_claim = (
         r"(?:hosted\s+on|runs?\s+on|built\s+on|infrastructure\s+provided\s+by).{0,55}"
         r"\b(?:amazon\s+web\s+services|aws|google\s+cloud|gcp|microsoft\s+azure|azure|heroku|digitalocean|hetzner)\b"
-        r".{0,40}\b(?:which|that)\s+(?:maintains?|holds?|is|are|has)\b"
+        r".{0,40}\b(?:which|that)\s+(?:maintains?|holds?|is|are|has)\b|"
+        r"\b(?:hosting|cloud|infrastructure)\s+providers?\s+(?:are|is|hold|holds|maintain|maintains)\s+"
+        r"(?:soc\s*2|iso(?:/iec)?\s*27001)\b"
     )
     pref_url = r"iso[\s-]?27001|iso[\s-]?27701|iso[\s-]?22301|iso[\s-]?42001|cyber[\s-]?essentials|soc[\s-]?2|accreditation|certification|security|trust|esg|sustainability|impact|annual[\s-]report|compliance"
     demote_url = r"\bico\b|ico\.org\.uk|information[\s-]commissioner|cookie|accessibility|gender|privacy[\s-]notice"
@@ -430,15 +448,22 @@ def eval_c01_iso_attestations(check_cfg: dict[str, Any], docs: list[FetchedDocum
     # Never cite an ICO registration page as primary evidence for ISO / SOC 2 certifications
     excl_ico = r"(?:/ico(?:/|$)|ico\.org\.uk|information-commissioner)"
 
-    iso27001 = _find_hits(docs, r"\biso(?:/iec)?\s*27001\b", "ISO 27001", negative_pattern=cloud_host_neg, preferred_url_pattern=pref_url, demoted_url_pattern=demote_url, preferred_categories=pref_cats, exclude_url_pattern=excl_ico)
-    iso27701 = _find_hits(docs, r"\biso(?:/iec)?\s*27701\b", "ISO 27701", negative_pattern=cloud_host_neg, preferred_url_pattern=pref_url, demoted_url_pattern=demote_url, preferred_categories=pref_cats, exclude_url_pattern=excl_ico)
-    iso22301 = _find_hits(docs, r"\biso\s*22301\b", "ISO 22301", negative_pattern=cloud_host_neg, preferred_url_pattern=pref_url, demoted_url_pattern=demote_url, preferred_categories=pref_cats, exclude_url_pattern=excl_ico)
-    iso42001 = _find_hits(docs, r"\biso(?:/iec)?\s*42001\b", "ISO 42001", negative_pattern=cloud_host_neg, preferred_url_pattern=pref_url, demoted_url_pattern=demote_url, preferred_categories=pref_cats, exclude_url_pattern=excl_ico)
-    ce_plus = _find_hits(docs, r"\bcyber\s+essentials\s+plus\b", "Cyber Essentials Plus", negative_pattern=cloud_host_neg, preferred_url_pattern=pref_url, demoted_url_pattern=demote_url, preferred_categories=pref_cats, exclude_url_pattern=excl_ico)
-    ce_basic = _find_hits(docs, r"\bcyber\s+essentials\b", "Cyber Essentials", negative_pattern=cloud_host_neg, preferred_url_pattern=pref_url, demoted_url_pattern=demote_url, preferred_categories=pref_cats, exclude_url_pattern=excl_ico)
-    soc2_t2 = _find_hits(docs, r"\bsoc\s*2\s*type\s*(?:ii|2)\b", "SOC 2 Type II", negative_pattern=cloud_host_neg, preferred_url_pattern=pref_url, demoted_url_pattern=demote_url, preferred_categories=pref_cats, exclude_url_pattern=excl_ico)
-    soc2_t1 = _find_hits(docs, r"\bsoc\s*2\s*type\s*(?:i|1)\b", "SOC 2 Type I", negative_pattern=cloud_host_neg, preferred_url_pattern=pref_url, demoted_url_pattern=demote_url, preferred_categories=pref_cats, exclude_url_pattern=excl_ico)
-    soc2_gen = _find_hits(docs, r"\bsoc\s*2\b", "SOC 2", negative_pattern=cloud_host_neg, preferred_url_pattern=pref_url, demoted_url_pattern=demote_url, preferred_categories=pref_cats, exclude_url_pattern=excl_ico)
+    def cert_hits(pattern: str, tag: str) -> list[EvidenceHit]:
+        return _find_hits(
+            docs, pattern, tag, negative_pattern=excluded_claim,
+            preferred_url_pattern=pref_url, demoted_url_pattern=demote_url,
+            preferred_categories=pref_cats, exclude_url_pattern=excl_ico,
+        )
+
+    iso27001 = cert_hits(r"\biso(?:/iec)?\s*27001\b", "ISO 27001")
+    iso27701 = cert_hits(r"\biso(?:/iec)?\s*27701\b", "ISO 27701")
+    iso22301 = cert_hits(r"\biso\s*22301\b", "ISO 22301")
+    iso42001 = cert_hits(r"\biso(?:/iec)?\s*42001\b", "ISO 42001")
+    ce_plus = cert_hits(r"\bcyber\s+essentials\s+plus\b", "Cyber Essentials Plus")
+    ce_basic = cert_hits(r"\bcyber\s+essentials\b", "Cyber Essentials")
+    soc2_t2 = cert_hits(r"\bsoc\s*2\s*type\s*(?:ii|2)\b", "SOC 2 Type II")
+    soc2_t1 = cert_hits(r"\bsoc\s*2\s*type\s*(?:i|1)\b", "SOC 2 Type I")
+    soc2_gen = cert_hits(r"\bsoc\s*2\b", "SOC 2")
     pentest = _find_hits(
         docs,
         r"\b(?:penetration\s+test(?:s|ing)?|pen[\s-]?test(?:s|ing)?|third[\s-]party\s+security\s+(?:audit|assessment))\b",
@@ -473,7 +498,8 @@ def eval_c01_iso_attestations(check_cfg: dict[str, Any], docs: list[FetchedDocum
         detected.append("SOC 2 (type unspecified)")
         all_hits.extend(soc2_gen)
 
-    if not all_hits:
+    # A proposed audit by itself provides no completed independent assurance.
+    if not all_hits or all(h.polarity == "roadmap" for h in all_hits):
         return _ask_vendor(check_cfg, check_cfg["criteria"]["ASK_VENDOR"])
 
     # Honest grading when every matched certification statement is negated or planned:
@@ -528,7 +554,7 @@ def eval_c01_iso_attestations(check_cfg: dict[str, Any], docs: list[FetchedDocum
 
     matched_urls = {h.url for h in all_hits}
     is_verified, cert_pdfs = _has_verified_cert_evidence(docs, matched_urls)
-    has_strong_cert = bool(soc2_t2 or iso27001)
+    has_strong_cert = bool(_affirmed(soc2_t2 + iso27001))
 
     if has_strong_cert and is_verified:
         return _make_finding(
@@ -558,45 +584,55 @@ def eval_c01_iso_attestations(check_cfg: dict[str, Any], docs: list[FetchedDocum
     )
 
 
+# A transfer heading or a cloud platform on its own is not a safeguard or a region.
+_TRANSFER_SAFEGUARD = (
+    r"\b(?:standard\s+contractual\s+clauses|sccs?|uk\s+(?:international\s+data\s+transfer\s+)?addendum|"
+    r"idta|data\s+privacy\s+framework)\b"
+)
+
+
 def eval_c02_data_residency(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> CheckFinding:
     pref_url = r"privacy|dpa|data[\s-]protection|data[\s-]processing|security|trust|gdpr"
     demote_url = r"iso[\s-]?9001|iso[\s-]?14001|iso[\s-]?45001|gas[\s-]safe|accessibility|gender"
     pref_cats = ("Privacy & DPA", "Trust & Security")
+    region = r"(?:united\s+states|european\s+union|europe|eu|eea|us|usa|uk|united\s+kingdom)"
     residency = _find_hits(
         docs,
-        r"\b(?:data\s+residency|region\s+pinning|eu\s+(?:data\s+)?residency|uk\s+(?:data\s+)?residency|"
-        r"hosted\s+in\s+(?:the\s+)?(?:united\s+states|european\s+union|eu|us|uk|united\s+kingdom|aws|gcp)|"
-        r"data\s+cent(?:re|er)s?\s+in\s+(?:the\s+)?(?:us|eu|europe|united\s+states|uk|united\s+kingdom))\b",
+        rf"\b(?:data\s+residency|region\s+pinning|(?:eu|uk)\s+residency|"
+        rf"(?:hosted|stored|data\s+cent(?:re|er)s?)\s+(?:in|within)\s+(?:the\s+)?{region}|"
+        rf"(?:stores?|hosts?)\s+(?:\w+\s+){{0,3}}data\s+(?:in|within)\s+"
+        rf"(?:(?:\w+\s+){{0,3}}servers?\s+located\s+in\s+)?(?:the\s+)?{region})\b",
         "Data Residency",
+        negative_pattern=r"\b(?:not|never|cannot)\s+(?:(?:be|currently)\s+)?(?:store[ds]?|host(?:ed|s)?)\b",
         preferred_url_pattern=pref_url,
         demoted_url_pattern=demote_url,
         preferred_categories=pref_cats,
     )
     transfers = _find_hits(
         docs,
-        r"\b(?:standard\s+contractual\s+clauses|sccs?|uk\s+(?:international\s+data\s+transfer\s+)?addendum|"
-        r"idta|data\s+privacy\s+framework|eu[\s-]u\.?s\.?\s+data\s+privacy\s+framework|"
-        r"cross[\s-]border\s+(?:data\s+)?transfer|international\s+(?:data\s+)?transfers?)\b",
+        _TRANSFER_SAFEGUARD,
         "Cross-Border Transfers",
         preferred_url_pattern=pref_url,
         demoted_url_pattern=demote_url,
         preferred_categories=pref_cats,
     )
-    if residency and transfers:
+    if evidence := _supporting_hits(residency, transfers):
         return _make_finding(
             check_cfg,
             "GREEN",
             "Public pages document hosting/data residency and lawful cross-border transfer mechanisms.",
-            residency + transfers,
+            evidence,
             detected_items=["Hosting/Residency", "Lawful Transfer Safeguards"],
         )
     if residency or transfers:
-        found = "hosting/data residency" if residency else "cross-border transfer mechanisms"
-        missing = "lawful transfer safeguards" if residency else "regional data residency options"
+        if _affirmed(residency) or not transfers:
+            found, missing = "hosting/data residency", "lawful transfer safeguards"
+        else:
+            found, missing = "cross-border transfer mechanisms", "regional data residency options"
         return _make_finding(
             check_cfg,
             "AMBER",
-            f"Public pages confirm {found}, but {missing} were not fully detailed.",
+            f"Public pages reference {found}, but {missing} were not fully detailed.",
             residency + transfers,
         )
     return _ask_vendor(check_cfg, check_cfg["criteria"]["ASK_VENDOR"])
@@ -628,47 +664,33 @@ def eval_c03_dpa_gdpr(check_cfg: dict[str, Any], docs: list[FetchedDocument]) ->
         preferred_categories=pref_cats,
         exclude_url_pattern=excl_non_privacy,
     )
-    uk_gdpr = _find_hits(
+    uk_gdpr = [h for h in gdpr if re.search(r"\buk\s+gdpr\b", h.snippet, re.IGNORECASE)]
+    safeguards = _find_hits(
         docs,
-        r"\b(?:uk\s+gdpr|uk\s+(?:international\s+data\s+transfer\s+)?addendum|data\s+protection\s+act\s+2018|information\s+commissioner'?s\s+office|united\s+kingdom\s+data\s+protection)\b",
-        "UK GDPR",
-        preferred_url_pattern=pref_url,
-        demoted_url_pattern=demote_url,
-        preferred_categories=pref_cats,
-        exclude_url_pattern=excl_non_privacy,
-    )
-    sccs = _find_hits(
-        docs,
-        r"\b(?:standard\s+contractual\s+clauses|sccs?)\b",
-        "SCCs",
+        _TRANSFER_SAFEGUARD,
+        "Transfer safeguards",
         preferred_url_pattern=pref_url,
         demoted_url_pattern=demote_url,
         preferred_categories=pref_cats,
         exclude_url_pattern=excl_non_privacy,
     )
 
-    if dpa and (gdpr or sccs):
-        parts = ["DPA"]
-        if uk_gdpr:
-            parts.append("UK GDPR")
-        elif gdpr:
-            parts.append("GDPR")
-        if sccs:
-            parts.append("SCCs")
+    if evidence := _supporting_hits(dpa, gdpr, safeguards):
+        parts = ["DPA", "UK GDPR" if _affirmed(uk_gdpr) else "GDPR", "Transfer safeguards"]
         return _make_finding(
             check_cfg,
             "GREEN",
             f"Public legal pages confirm {', '.join(parts)} terms.",
-            dpa + uk_gdpr + gdpr + sccs,
+            evidence,
             detected_items=parts,
         )
     if dpa or gdpr:
-        what = "a DPA" if dpa else ("UK GDPR / Data Protection Act 2018 compliance" if uk_gdpr else "GDPR compliance")
+        what = "a DPA" if dpa else "data protection legislation"
         return _make_finding(
             check_cfg,
             "AMBER",
-            f"Public privacy/legal pages reference {what}, but a formal DPA or complete transfer clauses were not confirmed.",
-            dpa + uk_gdpr + gdpr,
+            f"Public pages reference {what}, but the DPA, GDPR coverage and transfer safeguards were not all confirmed.",
+            dpa + gdpr + safeguards,
         )
     return _ask_vendor(check_cfg, check_cfg["criteria"]["ASK_VENDOR"])
 
@@ -753,7 +775,7 @@ def eval_c05_sso_mfa_rbac(check_cfg: dict[str, Any], docs: list[FetchedDocument]
     )
     rbac = _find_hits(
         docs,
-        r"\b(?:role[\s-]based\s+access\s+control|\brbac\b|granular\s+(?:role|permission)s?|scim\s+(?:provisioning)?)\b",
+        r"\b(?:role[\s-]based\s+access\s+controls?|\brbac\b|granular\s+(?:role|permission)s?|scim)\b",
         "RBAC/SCIM",
         preferred_url_pattern=pref_url,
         preferred_categories=pref_cats,
@@ -771,19 +793,19 @@ def eval_c05_sso_mfa_rbac(check_cfg: dict[str, Any], docs: list[FetchedDocument]
         found_labels.append("RBAC/SCIM")
         hits.extend(rbac)
 
-    if len(found_labels) >= 2 and sso:
+    if evidence := _supporting_hits(sso, mfa, rbac):
         return _make_finding(
             check_cfg,
             "GREEN",
             f"Public security pages confirm {', '.join(found_labels)}.",
-            hits,
+            evidence,
             detected_items=found_labels,
         )
     if found_labels:
         return _make_finding(
             check_cfg,
             "AMBER",
-            f"Public pages confirm {', '.join(found_labels)}, but full SSO + MFA + RBAC coverage was not confirmed.",
+            f"Public pages mention {', '.join(found_labels)}, but full SSO + MFA + RBAC coverage was not confirmed.",
             hits,
             detected_items=found_labels,
         )
@@ -793,73 +815,59 @@ def eval_c05_sso_mfa_rbac(check_cfg: dict[str, Any], docs: list[FetchedDocument]
 def eval_c06_encryption(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> CheckFinding:
     pref_url = r"security|trust|dpa|privacy|docs|whitepaper"
     pref_cats = ("Trust & Security", "Privacy & DPA")
-    transit = _find_hits(
-        docs,
-        r"(?:encrypt(?:ed|ion)\s+in\s+transit|\btls\s*1\.[23]\b|\btlsv1\.[23]\b|\bhttps\b.{0,50}encrypt)",
-        "Encryption in Transit",
-        preferred_url_pattern=pref_url,
-        preferred_categories=pref_cats,
-    )
-    tls_probe_hits = [
-        EvidenceHit(
-            url=d.final_url,
-            snippet=clip_snippet(d.extracted_text),
-            tag="Live TLS Inspection",
-            category=d.category,
-            relevance=10,
-        )
-        for d in docs
-        if d.discovery_source == "tls_probe"
-        and any(v in d.extracted_text for v in ("TLSv1.3", "TLSv1.2"))
-    ]
-    at_rest = _find_hits(
-        docs,
-        r"(?:encrypt(?:ed|ion)\s+at\s+rest|\baes[\s-]?256\b|customer[\s-]managed\s+(?:encryption\s+)?keys|\bcmek\b)",
-        "Encryption at Rest",
-        preferred_url_pattern=pref_url,
-        preferred_categories=pref_cats,
-    )
-    both_same = _find_hits(
-        docs,
-        r"encrypt(?:ed|ion)\s+(?:both\s+)?in\s+transit\s+and\s+at\s+rest|at\s+rest\s+and\s+in\s+transit",
-        "Transit & Rest",
-        preferred_url_pattern=pref_url,
-        preferred_categories=pref_cats,
-    )
 
-    transit_hits = transit or tls_probe_hits
-    if both_same or (transit_hits and at_rest):
-        hits = both_same + transit + at_rest + tls_probe_hits
-        items = ["In Transit (TLS)", "At Rest (AES-256/Encrypted)"]
-        if tls_probe_hits:
+    policy_docs = [d for d in docs if d.discovery_source != "tls_probe"]
+
+    def encryption_hits(pattern: str, tag: str) -> list[EvidenceHit]:
+        return _find_hits(
+            policy_docs, pattern, tag, preferred_url_pattern=pref_url, preferred_categories=pref_cats,
+        )
+
+    # Find specifics independently. The first sentence may be generic and an AES
+    # cipher in a TLS handshake does not establish how stored data is protected.
+    tls = encryption_hits(r"\btls\s*v?1\.[23]\b", "TLS 1.2/1.3")
+    storage = r"(?:at[\s-]rest|storage|stored\s+data|databases?)"
+    aes = r"aes[\s-]?256"
+    gap = r"(?:(?!\btls|\bin[\s-]transit\b).){0,80}"
+    strong_rest = encryption_hits(
+        rf"\b(?:{storage}{gap}{aes}|{aes}{gap}{storage})\b", "AES-256 at rest",
+    )
+    # Probe reports include URLs and cipher identifiers which can be dropped
+    # by the prose quality filter. They are always transit-only evidence.
+    verified = [
+        EvidenceHit(d.final_url, clip_snippet(d.extracted_text), "Live TLS Inspection", d.category, 10)
+        for d in docs if d.discovery_source == "tls_probe" and re.search(r"\bTLSv1\.[23]\b", d.extracted_text)
+    ]
+    tls = verified + tls
+    if evidence := _supporting_hits(tls, strong_rest):
+        items = ["In Transit (TLS 1.2/1.3)", "At Rest (AES-256)"]
+        if verified:
             items.append("Live TLS Verified")
         return _make_finding(
-            check_cfg,
-            "GREEN",
-            "Public security pages (and live TLS check where run) confirm encryption both in transit and at rest.",
-            hits,
-            detected_items=items,
+            check_cfg, "GREEN",
+            "Public evidence confirms TLS 1.2 or 1.3 in transit and AES-256 at rest.",
+            evidence, detected_items=items,
         )
-    if transit_hits or at_rest:
-        if transit_hits and not at_rest:
-            msg = (
-                "Live TLS/HTTPS inspection confirms encryption in transit, but encryption at rest was not explicitly stated in fetched public pages."
-                if (tls_probe_hits and not transit)
-                else "Public pages confirm encryption in transit, but encryption at rest was not explicitly stated."
-            )
-            return _make_finding(
-                check_cfg,
-                "AMBER",
-                msg,
-                transit_hits,
-                detected_items=["In Transit (Live TLS Verified)" if tls_probe_hits else "In Transit"],
-            )
+
+    transit = tls or encryption_hits(
+        r"\b(?:encrypt(?:ed|ion).{0,35}in[\s-]transit|https\s+in\s+transit|"
+        r"in[\s-]transit.{0,35}(?:encrypt|tls|https)|https\b.{0,50}encrypt)", "In Transit",
+    )
+    rest = strong_rest or encryption_hits(
+        r"\b(?:encrypt(?:ed|ion).{0,50}at[\s-]rest|at[\s-]rest.{0,35}encrypt(?:ed|ion)|"
+        r"customer[\s-]managed\s+(?:encryption\s+)?keys|cmek)\b", "At Rest",
+    )
+    if transit or rest:
+        labels = []
+        if transit:
+            labels.append("In Transit (Live TLS Verified)" if verified else "In Transit")
+        if rest:
+            labels.append("At Rest")
+        summary = "Encryption is described, but TLS 1.2/1.3 and AES-256 at rest were not both confirmed."
+        if verified and not rest:
+            summary = "Live TLS inspection confirms transit protection, but encryption at rest was not explicitly stated."
         return _make_finding(
-            check_cfg,
-            "AMBER",
-            "Public pages confirm encryption at rest, but in-transit encryption was not explicitly verified.",
-            at_rest,
-            detected_items=["At Rest"],
+            check_cfg, "AMBER", summary, transit + rest, detected_items=labels,
         )
     return _ask_vendor(check_cfg, check_cfg["criteria"]["ASK_VENDOR"])
 
@@ -871,14 +879,16 @@ def eval_c07_bcp_dr_uptime(check_cfg: dict[str, Any], docs: list[FetchedDocument
         docs,
         r"\b(?:business\s+continuity|disaster\s+recovery|\bbcp\b|\bdrp\b|\brto\b|\brpo\b|"
         r"recovery\s+time\s+objective|recovery\s+point\s+objective|"
-        r"multi[\s-]az|automated\s+backups?|point[\s-]in[\s-]time\s+recovery|failover)\b",
+        r"multi[\s-]az|(?:automated|automatic|scheduled|regular|daily|hourly|weekly)\s+"
+        r"(?:(?:daily|hourly|weekly|encrypted)\s+)?backups?|backed\s+up\s+(?:daily|hourly|weekly)|point[\s-]in[\s-]time\s+recovery|failover)\b",
         "BCP/DR",
+        negative_pattern=r"\b(?:no|without|not\s+(?:perform|take|provide))\s+(?:\w+\s+){0,2}backups?\b",
         preferred_url_pattern=pref_url,
         preferred_categories=pref_cats,
     )
     uptime_sla = _find_hits(
         docs,
-        r"(?:\b99\.\d{1,2}%\s*(?:uptime|availability|sla)?|\buptime\s+sla\b|\bservice\s+level\s+agreement\b.{0,80}(?:uptime|availability))",
+        r"(?:\b99\.\d{1,2}%\s*(?:uptime|availability|sla)|\buptime\s+sla\b|\bservice\s+level\s+agreement\b.{0,80}(?:uptime|availability))",
         "Uptime SLA",
         preferred_url_pattern=pref_url,
         preferred_categories=pref_cats,
@@ -897,7 +907,7 @@ def eval_c07_bcp_dr_uptime(check_cfg: dict[str, Any], docs: list[FetchedDocument
     status_pages = status_api_hits + [
         EvidenceHit(
             url=d.final_url,
-            snippet=clip_snippet(f"Live public status page fetched ({d.title or d.final_url}): {d.extracted_text[:180]}"),
+            snippet=clip_snippet(d.extracted_text),
             tag="Status Page",
             category=d.category,
             relevance=18,
@@ -908,9 +918,11 @@ def eval_c07_bcp_dr_uptime(check_cfg: dict[str, Any], docs: list[FetchedDocument
         and any(k in d.final_url.lower() for k in ("status.", "/status", "statuspage", "instatus", "betterstack"))
     ]
 
-    if bcp_dr and (uptime_sla or status_pages):
+    if evidence := _supporting_hits(bcp_dr, status_pages + uptime_sla):
         detected = ["BCP/DR"]
-        if uptime_sla:
+        if slas := _affirmed(uptime_sla):
+            if status_pages:
+                evidence.append(slas[0])
             detected.append("Uptime SLA")
         if status_pages:
             detected.append("Public Status Page")
@@ -918,7 +930,7 @@ def eval_c07_bcp_dr_uptime(check_cfg: dict[str, Any], docs: list[FetchedDocument
             check_cfg,
             "GREEN",
             f"Public pages confirm {', '.join(detected)}.",
-            bcp_dr + uptime_sla + status_pages,
+            evidence,
             detected_items=detected,
         )
     if bcp_dr or uptime_sla or status_pages:
@@ -1088,46 +1100,49 @@ def eval_c10_retention_deletion(check_cfg: dict[str, Any], docs: list[FetchedDoc
     cookie_neg = r"\b(?:cookies?|browser\s+cache|advertising\s+pixels?)\b"
     pref_url = r"privacy|dpa|data[\s-]protection|data[\s-]processing|retention|terms"
     pref_cats = ("Privacy & DPA",)
-    concrete_retention = _find_hits(
-        docs,
-        r"(?:retain(?:ed|s|ing)?|delet(?:e|ed|ion)|eras(?:e|ed|ure)|purge(?:d)?).{0,100}"
-        r"(?:within\s+\d+\s*(?:days?|months?)|for\s+(?:up\s+to\s+)?\d+\s*(?:days?|months?|years?)|"
-        r"upon\s+termination|after\s+(?:account\s+)?deletion|customer\s+(?:request|data))",
-        "Retention & Deletion Schedule",
-        negative_pattern=cookie_neg,
-        preferred_url_pattern=pref_url,
-        preferred_categories=pref_cats,
+
+    def policy_hits(pattern: str, tag: str, exclude: str = cookie_neg) -> list[EvidenceHit]:
+        return _find_hits(
+            docs, pattern, tag, negative_pattern=exclude,
+            preferred_url_pattern=pref_url, preferred_categories=pref_cats,
+        )
+
+    # A right to request deletion or a retention period alone is not a purge SLA.
+    deadline = r"(?:within|after)\s+(?:up\s+to\s+)?\d+\s*(?:days?|months?|years?)\b"
+    deletion = r"(?:delet(?:e|ed|ion)|eras(?:e|ed|ure)|purged?|removed?)"
+    subject = r"(?:data|information|content|accounts?|workspaces?|pages?|files?|backups?)"
+    # Initiating a process within a window is weaker than finishing it.
+    start = r"(?:start(?:s|ed)?|begins?|begun|initiat(?:e[sd]?|ion)|commence[sd]?)"
+    process = r"(?:deletion|erasure|deleting|erasing|purging|removal)"
+    start_only = rf"\b(?:{start}\s+(?:the\s+)?{process}|{process}\s+(?:process\s+)?(?:will\s+|is\s+)?{start})\b"
+    timed = policy_hits(
+        rf"\b(?:{subject}\b.{{0,80}}\b{deletion}\b.{{0,55}}|"
+        rf"{deletion}\b.{{0,45}}\b{subject}\b.{{0,55}}){deadline}",
+        "Deletion deadline",
+        exclude=rf"{cookie_neg}|{start_only}" + r"|\b(?:deletion|erasure)\s+requests?\b|\b(?:not|never)\s+(?:be\s+)?"
+        r"(?:delet(?:e|ed)|eras(?:e|ed)|remov(?:e|ed)|purged?)\b",
     )
-    deletion_right = _find_hits(
-        docs,
+    general = policy_hits(
+        rf"{start_only}.{{0,65}}\b{subject}\b|\b{subject}\b.{{0,65}}{start_only}|"
         r"\b(?:delete\s+your\s+(?:account|data|content|workspace)|right\s+to\s+(?:erasure|deletion)|"
-        r"return\s+or\s+delet(?:e|ion)\s+of\s+(?:customer|personal)\s+data)\b",
-        "Deletion Rights",
-        negative_pattern=cookie_neg,
-        preferred_url_pattern=pref_url,
-        preferred_categories=pref_cats,
+        r"request\s+(?:that\s+\w+\s+)?(?:delet(?:e|ion)|eras(?:e|ure))\b.{0,45}\b(?:data|information)|"
+        r"(?:return\s+or\s+)?delet(?:e|ion\s+of)\s+(?:customer|personal)\s+data|"
+        r"(?:customi[sz]e|configure|set)\s+(?:\w+\s+){0,3}retention\s+(?:settings|periods?|polic(?:y|ies))|"
+        r"retain(?:ed|s|ing)?\b.{0,55}\b(?:data|information|content)\b.{0,30}\bfor\s+"
+        r"(?:up\s+to\s+)?\d+\s*(?:days?|months?|years?))\b",
+        "Deletion rights or retention policy",
     )
 
-    if concrete_retention and deletion_right:
+    if deadlines := _affirmed(timed):
         return _make_finding(
-            check_cfg,
-            "GREEN",
-            "Public policies specify customer data retention periods and deletion/erasure timelines.",
-            concrete_retention + deletion_right,
+            check_cfg, "GREEN", "Public policy specifies a data deletion timeframe.",
+            deadlines + _affirmed(general),
         )
-    if concrete_retention:
+    if general or timed:
         return _make_finding(
-            check_cfg,
-            "GREEN",
-            "Public policies document customer data retention and deletion timelines.",
-            concrete_retention,
-        )
-    if deletion_right:
-        return _make_finding(
-            check_cfg,
-            "AMBER",
-            "Customer deletion rights are stated, but concrete retention schedules and backup purge timelines were not confirmed.",
-            deletion_right,
+            check_cfg, "AMBER",
+            "Retention controls or deletion rights are described, but a deletion deadline was not confirmed.",
+            general + timed,
         )
     return _ask_vendor(check_cfg, check_cfg["criteria"]["ASK_VENDOR"])
 
@@ -1138,10 +1153,20 @@ def eval_c11_subprocessors(check_cfg: dict[str, Any], docs: list[FetchedDocument
     subproc_list = _find_hits(
         docs,
         r"\b(?:sub[\s-]?processors?)\b.{0,120}(?:list|amazon\s+web\s+services|aws|google\s+cloud|cloudflare|stripe|datadog|snowflake|microsoft\s+azure|below|following)|"
-        r"(?:list\s+of|current|our)\s+sub[\s-]?processors?\b",
+        r"(?:list\s+of|current|following|only)\s+sub[\s-]?processors?\b|"
+        r"\bour\s+sub[\s-]?processors?\s+(?:include|are\s+listed)\b|"
+        r"\bsub[\s-]?processors?\s+(?:that\s+)?we\s+use\b",
         "Subprocessor Register",
         preferred_url_pattern=pref_url,
         preferred_categories=pref_cats,
+    )
+    # A table heading can be on a separate line from its rows. Require a
+    # named provider on that same register before treating it as a list.
+    named_sp = extract_named_subprocessors(docs)
+    register_urls = {item["source_url"] for item in named_sp["all"]}
+    subproc_list += _find_hits(
+        [d for d in docs if d.final_url in register_urls],
+        r"\bsub[\s-]?processor\s*\((?:legal\s+entity|name|company)\)", "Subprocessor table",
     )
     change_notice = _find_hits(
         docs,
@@ -1151,7 +1176,14 @@ def eval_c11_subprocessors(check_cfg: dict[str, Any], docs: list[FetchedDocument
         preferred_url_pattern=pref_url,
         preferred_categories=pref_cats,
     )
-    named_sp = extract_named_subprocessors(docs)
+    # A dedicated register can put its notice commitment on a separate line.
+    lists = {h.url for h in _affirmed(subproc_list)}
+    change_notice += _find_hits(
+        [d for d in docs if d.category == "Subprocessors" and d.final_url in lists],
+        r"\b(?:advance|prior)\s+(?:written\s+)?notice\s+(?:of|for)\s+"
+        r"(?:(?:material|significant|any|all|such)\s+)?changes\b",
+        "Advance notice on register",
+    )
     named_names = [x["name"] for x in named_sp.get("all", [])]
     named_note = (
         f" Named subprocessors identified ({len(named_names)}): {', '.join(named_names[:6])}"
@@ -1159,12 +1191,12 @@ def eval_c11_subprocessors(check_cfg: dict[str, Any], docs: list[FetchedDocument
         if named_names
         else ""
     )
-    if subproc_list and change_notice:
+    if evidence := _supporting_hits(subproc_list, change_notice):
         return _make_finding(
             check_cfg,
             "GREEN",
             "Public subprocessor register and advance change-notification / objection process are documented." + named_note,
-            change_notice + subproc_list,
+            evidence,
             detected_items=["Public Register", "Change Notice"] + named_names[:6],
         )
     if subproc_list or change_notice:
@@ -1201,7 +1233,7 @@ def eval_c12_model_training(check_cfg: dict[str, Any], docs: list[FetchedDocumen
     )
     opt_out = _find_hits(
         docs,
-        r"(?:opt[\s-]?out\s+of\s+(?:model\s+)?training|model\s+training\s+opt[\s-]?out|"
+        r"(?:opt(?:ed)?[\s-]?out\s+of\s+(?:(?:model|data|ai)\s+)?training|model\s+training\s+opt[\s-]?out|"
         r"unless\s+you\s+(?:explicitly\s+)?opt[\s-]?in|privacy\s+mode.{0,80}train)",
         "Training Opt-Out / Control",
         negative_pattern=non_ai_neg,
@@ -1244,11 +1276,31 @@ def eval_c12_model_training(check_cfg: dict[str, Any], docs: list[FetchedDocumen
 def eval_c13_zdr(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> CheckFinding:
     pref_url = r"ai|enterprise[\s-]privacy|privacy|trust|subprocessor|security"
     pref_cats = ("AI Governance", "Trust & Security", "Privacy & DPA")
+    zdr = r"(?:zero[\s-](?:data|day)[\s-]retention|zdr|zero\s+retention\s+(?:agreement|policy|mode|option))"
+    # A conditional agreement with a processor is weaker than an option
+    # offered to the customer. A bare acronym or a question proves neither.
+    limitation = (
+        r"\b(?:(?:where|when|if)\b.{0,70}(?:supported|available|possible)|"
+        r"(?:subject\s+to|depend(?:s|ing)\s+on)\s+(?:the\s+)?(?:provider|subprocessor)|"
+        r"(?:provider|model)[\s-]specific)\b"
+    )
+    unavailable = r"\b(?:unavailable|not\s+(?:currently\s+)?(?:available|supported|offered|offer|support|provide))\b"
     zdr_yes = _find_hits(
         docs,
-        r"\b(?:zero[\s-]data[\s-]retention|\bzdr\b|zero\s+retention\s+(?:agreement|policy|mode|option)|"
+        rf"\b(?:{zdr}.{{0,45}}\b(?:available|enabled|supported|offered|applies)|"
+        rf"(?:offers?|provides?|supports?|enables?)\s+(?:a\s+)?{zdr}|"
         r"(?:do\s+not|does\s+not|never)\s+(?:store|retain|log)\s+(?:your\s+)?(?:prompts?|inputs?|outputs?|code|api\s+(?:requests?|data)))\b",
         "ZDR Confirmed",
+        negative_pattern=rf"{limitation}|{unavailable}|\?",
+        preferred_url_pattern=pref_url,
+        preferred_categories=pref_cats,
+    )
+    conditional = _find_hits(
+        docs,
+        rf"\b(?:{zdr}.{{0,110}}{limitation}|{limitation}.{{0,110}}{zdr}|"
+        rf"(?:implemented|enabled|use[sd]?)\s+\S+['’]s\s+{zdr})\b",
+        "Provider-dependent ZDR",
+        negative_pattern=unavailable,
         preferred_url_pattern=pref_url,
         preferred_categories=pref_cats,
     )
@@ -1266,6 +1318,12 @@ def eval_c13_zdr(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> Chec
             "GREEN",
             "Public documentation confirms Zero-Data-Retention (ZDR) or non-persistence of AI prompts/inputs.",
             zdr_yes,
+        )
+    if conditional:
+        return _make_finding(
+            check_cfg, "AMBER",
+            "ZDR is conditional or provider-specific. Confirm coverage for the requested service and model.",
+            conditional,
         )
     if zdr_partial:
         return _make_finding(
@@ -1308,10 +1366,10 @@ def eval_c14_tool_permissions(check_cfg: dict[str, Any], docs: list[FetchedDocum
 
 
 def eval_c15_prompt_injection(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> CheckFinding:
-    aup_neg = r"\byou\s+(?:may|shall|must|agree)\s+not\b|\bnot\s+attempt\s+to\b|\bacceptable\s+use\b"
+    aup_neg = r"\byou\s+(?:may|shall|must|agree)\s+not\b|\bnot\s+attempt\s+to\b|\bacceptable\s+use\b|\b(?:cannot|fail\s+to|not)\s+(?:identify|detect)\b"
     pi_defence = _find_hits(
         docs,
-        r"(?:protect(?:s|ing|ion)?|defend(?:s|ing)?|mitigat(?:e|es|ing|ion)|guard(?:rail)?s?|prevent(?:s|ing)?|isolat(?:e|es|ing|ion))"
+        r"(?:identif(?:y|ies|ying)|detect(?:s|ing)?|protect(?:s|ing|ion)?|defend(?:s|ing)?|mitigat(?:e|es|ing|ion)|guard(?:rail)?s?|prevent(?:s|ing)?|isolat(?:e|es|ing|ion))"
         r".{0,90}\b(?:prompt[\s-]injection|indirect\s+prompt\s+injection)\b|"
         r"\b(?:prompt[\s-]injection|indirect\s+prompt\s+injection)\b.{0,90}"
         r"(?:defen[cs]e|mitigat|protect|guardrail|detect|filter|boundar|sandbox)|"
@@ -1350,9 +1408,10 @@ def eval_c16_hitl(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> Che
 def eval_c17_audit_logs(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> CheckFinding:
     rich_audit = _find_hits(
         docs,
-        r"\b(?:audit\s+logs?|audit\s+logging).{0,120}(?:siem|splunk|datadog|export|stream(?:ing)?|api|immutable|events?|actions?)|"
-        r"(?:siem|splunk|datadog).{0,100}\baudit\s+logs?\b",
+        r"\baudit\s+(?:logs?|logging)\b.{0,120}\b(?:siem|splunk|datadog|exports?|exportable|exported|streams?|streaming|streamed)\b|"
+        r"\b(?:siem|splunk|datadog|export(?:able|ed)?|stream(?:ed|ing)?)\b.{0,100}\baudit\s+logs?\b",
         "Audit Logs + Export/SIEM",
+        negative_pattern=r"\b(?:cannot|can't|not|no|without)\s+(?:be\s+)?(?:export|stream|siem)",
     )
     basic_audit = _find_hits(
         docs,
@@ -1392,22 +1451,28 @@ def eval_c18_llm_chaining(check_cfg: dict[str, Any], docs: list[FetchedDocument]
     )
     generic_third_party = _find_hits(
         docs,
-        r"\b(?:third[\s-]party\s+(?:ai|llm|model)\s+(?:providers?|services?|sub[\s-]?processors?))\b",
+        r"\b(?:third[\s-]party\s+(?:ai(?:\s+model)?|llm|model)\s+(?:providers?|services?|sub[\s-]?processors?)|"
+        r"(?:our|several|multiple|external)\s+(?:ai|llm)\s+sub[\s-]?processors?)\b",
         "Generic Third-Party AI Providers",
     )
 
     named_sp = extract_named_subprocessors(docs)
     ai_sp = named_sp.get("ai", [])
-    ai_table_hits = [
-        EvidenceHit(
-            url=item["source_url"],
-            snippet=f"Named AI/LLM subprocessor disclosed in public subprocessor register: {item['name']}.",
-            tag="Named AI Subprocessor",
-            category="Subprocessors",
-            relevance=22,
-        )
-        for item in ai_sp
-    ]
+    # Catalogue names are normalised labels. Cite the actual register text,
+    # including provider rows that are too short for the sentence filter.
+    ai_table_hits = []
+    if ai_sp:
+        pages = {d.final_url: d.extracted_text for d in docs}
+        patterns = {name: pattern for name, category, pattern in SUBPROCESSOR_CATALOGUE if category == "ai"}
+        for item in ai_sp:
+            url = item["source_url"]
+            text = pages[url]
+            match = re.search(patterns[item["name"]], text, re.IGNORECASE)
+            if match:
+                start = max(text.rfind("\n", 0, match.start()) + 1, match.start() - 70)
+                ai_table_hits.append(EvidenceHit(
+                    url, clip_snippet(text[start:start + 230]), "Named AI Subprocessor", "Subprocessors", 22,
+                ))
     ai_names = [x["name"] for x in ai_sp]
     if named_providers or first_party or ai_table_hits:
         suffix = f" Named AI subprocessors: {', '.join(ai_names[:5])}." if ai_names else ""
