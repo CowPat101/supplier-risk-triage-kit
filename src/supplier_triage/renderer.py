@@ -54,6 +54,20 @@ def _tls_summary_line(result: TriageResult) -> str:
         parts.append("HTTP→HTTPS: No")
     return " · ".join(parts)
 
+def _dns_summary_line(result: TriageResult) -> str:
+    dns = result.dns_posture or {}
+    if not dns:
+        return ""
+    parts = [
+        f"DMARC: {dns.get('dmarc_policy', 'unknown')}",
+        f"SPF: {dns.get('spf_policy', 'unknown')}",
+        f"CAA: {'Yes' if dns.get('caa_present') else 'No'}",
+    ]
+    sigs = dns.get("txt_signals") or []
+    if sigs:
+        parts.append("DNS TXT signals (indicative): " + ", ".join(sigs[:5]))
+    return " · ".join(parts)
+
 
 def render_markdown(result: TriageResult) -> str:
     """Render an executive-ready one-page Triage Brief in UK English Markdown."""
@@ -86,6 +100,47 @@ def render_markdown(result: TriageResult) -> str:
             for r in result.uk_ico_registrations
         )
         lines.append(f"**UK ICO Registration(s):** {ico_links}")
+    dns_line = _dns_summary_line(result)
+    if dns_line:
+        lines.append(f"**Live DNS / Email posture:** {dns_line}")
+    if result.ct_subdomains:
+        src_lbl = f" via {result.ct_source}" if result.ct_source else ""
+        lines.append(
+            f"**CT-discovered subdomains ({len(result.ct_subdomains)}{src_lbl}):** "
+            + ", ".join(f"`{h}`" for h in result.ct_subdomains[:6])
+        )
+    if result.statuspage_info:
+        sp = result.statuspage_info
+        lines.append(
+            f"**Live Statuspage API:** {sp.get('description') or sp.get('indicator')} · "
+            f"{sp.get('component_count', 0)} components · "
+            f"{sp.get('incidents_last_90d', 0)} incident(s) in last 90d "
+            f"([API JSON]({sp.get('api_url', '')}))"
+        )
+    if result.companies_house_entities:
+        ch_links = " · ".join(
+            f"**{e['company_name'] or e['company_number']}** (`{e['company_status'] or 'Verified'}`, "
+            f"[Companies House]({e['companies_house_url']}))"
+            for e in result.companies_house_entities
+        )
+        lines.append(f"**UK Companies House Entity:** {ch_links}")
+    named_sp = (result.named_subprocessors or {}).get("all") or []
+    if named_sp:
+        ai_names = [x["name"] for x in (result.named_subprocessors or {}).get("ai") or []]
+        all_names = [x["name"] for x in named_sp]
+        ai_part = f" (AI/LLM: {', '.join(ai_names[:4])})" if ai_names else ""
+        lines.append(
+            f"**Named Subprocessors ({len(all_names)}):** {', '.join(all_names[:8])}"
+            + ("…" if len(all_names) > 8 else "")
+            + ai_part
+        )
+    stale_policies = [p for p in (result.policy_freshness or []) if p.get("stale")]
+    if stale_policies:
+        st_txt = "; ".join(
+            f"{p['title'][:40]} (updated {p['date_iso']}, {p['age_months']}m ago)"
+            for p in stale_policies[:3]
+        )
+        lines.append(f"**Policy Freshness Warning (>24m):** {st_txt}")
     lines.extend(
         [
             "",
@@ -122,6 +177,13 @@ def render_markdown(result: TriageResult) -> str:
                 continue
             badge = STATUS_LABELS.get(f.status, f.status)
             summary_cell = _md_escape(f.summary)
+            meta_bits: list[str] = []
+            if f.provenance and f.provenance not in ("Ask Vendor", "N/A"):
+                meta_bits.append(f"`{f.provenance}`")
+            if f.freshness_note:
+                meta_bits.append(_md_escape(f.freshness_note))
+            if meta_bits:
+                summary_cell += " <br>" + " · ".join(meta_bits)
             if f.evidence_snippet:
                 summary_cell += f' <br>*"`{_md_escape(f.evidence_snippet)}`"*'
             if f.source_urls:
@@ -216,9 +278,17 @@ def render_html(result: TriageResult) -> str:
                 continue
             badge_label = STATUS_LABELS.get(f.status, f.status)
             badge_cls = _status_css_class(f.status)
-            snippet_html = ""
+            meta_html = ""
+            meta_parts: list[str] = []
+            if f.provenance and f.provenance not in ("Ask Vendor", "N/A"):
+                meta_parts.append(f'<span class="badge badge-na">{esc(f.provenance)}</span>')
+            if f.freshness_note:
+                meta_parts.append(f'<span class="muted">{esc(f.freshness_note)}</span>')
+            if meta_parts:
+                meta_html = f'<div style="margin-top:4px;font-size:11px">{" ".join(meta_parts)}</div>'
+            snippet_html = meta_html
             if f.evidence_snippet:
-                snippet_html = f'<div class="snippet">“{esc(f.evidence_snippet)}”</div>'
+                snippet_html += f'<div class="snippet">“{esc(f.evidence_snippet)}”</div>'
             if f.source_urls:
                 links = "".join(
                     f'<a class="src-link" href="{esc(u)}" target="_blank" rel="noopener noreferrer">'

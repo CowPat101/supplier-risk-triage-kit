@@ -112,6 +112,8 @@ class CheckFinding:
     evidence_snippet: str = ""
     source_urls: list[str] = field(default_factory=list)
     detected_items: list[str] = field(default_factory=list)
+    provenance: str = ""  # Verified Primary | Stated Policy | Self-Claimed | Ask Vendor | N/A
+    freshness_note: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -147,6 +149,14 @@ class TriageResult:
     elapsed_seconds: float = 0.0
     tls_posture: dict[str, Any] = field(default_factory=dict)
     uk_ico_registrations: list[dict[str, Any]] = field(default_factory=list)
+    dns_posture: dict[str, Any] = field(default_factory=dict)
+    ct_subdomains: list[str] = field(default_factory=list)
+    ct_source: str = ""
+    statuspage_info: dict[str, Any] = field(default_factory=dict)
+    companies_house_entities: list[dict[str, Any]] = field(default_factory=list)
+    named_subprocessors: dict[str, Any] = field(default_factory=dict)
+    policy_freshness: list[dict[str, Any]] = field(default_factory=list)
+    bug_bounty_links: list[dict[str, str]] = field(default_factory=list)
 
     def status_counts(self) -> dict[str, int]:
         counts = {s: 0 for s in VALID_STATUSES}
@@ -204,6 +214,14 @@ class TriageResult:
             "rubric_version": self.rubric_version,
             "elapsed_seconds": round(self.elapsed_seconds, 2),
             "tls_posture": self.tls_posture,
+            "dns_posture": self.dns_posture,
+            "ct_subdomains": self.ct_subdomains,
+            "ct_source": self.ct_source,
+            "statuspage_info": self.statuspage_info,
+            "companies_house_entities": self.companies_house_entities,
+            "named_subprocessors": self.named_subprocessors,
+            "policy_freshness": self.policy_freshness,
+            "bug_bounty_links": self.bug_bounty_links,
             "detected_platforms": self.detected_platforms(),
             "uk_ico_registrations": self.uk_ico_registrations,
             "tier": self.tier.to_dict(),

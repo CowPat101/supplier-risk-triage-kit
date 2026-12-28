@@ -1698,8 +1698,23 @@ def collect_vendor_evidence(
     time_budget: float = 20.0,
     include_nvd: bool = True,
     include_tls: bool = True,
+    include_deep: bool = True,
+    signals_out: dict[str, Any] | None = None,
 ) -> tuple[list[FetchedDocument], dict[str, Any]]:
     """Concurrently discover and fetch public TPRM & AI governance pages within a tight time budget."""
+    from .discovery import (
+        discover_ct_subdomains,
+        extract_bug_bounty_links,
+        extract_github_targets,
+        extract_named_subprocessors,
+        extract_policy_freshness,
+        extract_uk_company_numbers,
+        fetch_companies_house_entity,
+        fetch_github_security_policy,
+        inspect_dns_posture,
+        probe_statuspage_api,
+    )
+
     started = time.monotonic()
     deadline = started + max(time_budget, 3.0)
     homepage = request.vendor_url.rstrip("/")
@@ -1711,6 +1726,17 @@ def collect_vendor_evidence(
     documents: list[FetchedDocument] = []
     tls_posture: dict[str, Any] = {}
     tls_doc: FetchedDocument | None = None
+    dns_posture: dict[str, Any] = {}
+    dns_doc: FetchedDocument | None = None
+    ct_subdomains: list[str] = []
+    ct_source: str = ""
+    statuspage_info: dict[str, Any] = {}
+    statuspage_doc: FetchedDocument | None = None
+    companies_house_entities: list[dict[str, Any]] = []
+    companies_house_docs: list[FetchedDocument] = []
+    github_sec_doc: FetchedDocument | None = None
+    uk_ico_regs: list[dict[str, str]] = []
+    ico_docs: list[FetchedDocument] = []
 
     def _remaining() -> float:
         return max(0.0, deadline - time.monotonic())
@@ -1718,7 +1744,7 @@ def collect_vendor_evidence(
     def _req_timeout(cap: float | None = None) -> float:
         rem = _remaining()
         t = min(timeout, cap) if cap is not None else timeout
-        return max(1.5, min(t, rem))
+        return max(1.2, min(t, rem))
 
     def _canonical(u: str) -> str:
         parsed = urllib.parse.urlparse(u.strip())
@@ -1735,7 +1761,7 @@ def collect_vendor_evidence(
                 seen_urls.add(key)
                 target.append((u, src))
 
-    # --- Wave 1 (Concurrent): Homepage + explicit extra URLs + security.txt + subdomain probes + robots/sitemap + TLS + NVD ---
+    # --- Wave 1 (Concurrent, non-blocking): Homepage + extra URLs + security.txt + subdomains + sitemap + TLS + NVD + DoH DNS + CT logs ---
     wave1_urls: list[tuple[str, str]] = []
     _enqueue([(homepage, "homepage")], wave1_urls)
     _enqueue([(u, "extra_url") for u in request.extra_urls], wave1_urls)
@@ -1747,45 +1773,61 @@ def collect_vendor_evidence(
     sitemap_hits: list[tuple[int, str]] = []
     nvd_doc: FetchedDocument | None = None
 
-    with ThreadPoolExecutor(max_workers=10) as pool:
+    pool1 = ThreadPoolExecutor(max_workers=12)
+    try:
         url_futures = {
-            pool.submit(
+            pool1.submit(
                 fetch_url,
                 u,
-                _req_timeout(5.0 if src == "subdomain_probe" else timeout),
+                _req_timeout(2.2 if src == "subdomain_probe" else timeout),
                 ssl_ctx,
                 src,
             ): (u, src)
             for u, src in wave1_urls[:max_pages]
         }
         sitemap_fut = (
-            pool.submit(discover_sitemap_urls, homepage, primary_domain, _req_timeout(5.0), ssl_ctx, 40)
+            pool1.submit(discover_sitemap_urls, homepage, primary_domain, _req_timeout(4.0), ssl_ctx, 40)
             if not is_local
             else None
         )
         tls_fut = (
-            pool.submit(inspect_tls_posture, homepage, _req_timeout(5.0))
+            pool1.submit(inspect_tls_posture, homepage, _req_timeout(4.0))
             if (include_tls and not is_local)
             else None
         )
         nvd_fut = (
-            pool.submit(
+            pool1.submit(
                 fetch_nvd_cves,
                 request.vendor_name,
                 primary_domain,
                 request.nvd_query,
                 request.nvd_product_tokens,
-                _req_timeout(6.0),
+                _req_timeout(5.0),
             )
             if include_nvd
             else None
         )
+        dns_fut = (
+            pool1.submit(inspect_dns_posture, primary_domain, _req_timeout(2.5), ssl_ctx)
+            if (include_deep and not is_local)
+            else None
+        )
+        ct_fut = (
+            pool1.submit(discover_ct_subdomains, primary_domain, _req_timeout(2.8), ssl_ctx)
+            if (include_deep and not is_local)
+            else None
+        )
 
+        w1_wait = max(2.0, min(6.5, _remaining()))
         try:
-            for fut in as_completed(url_futures, timeout=max(2.0, _remaining())):
+            for fut in as_completed(url_futures, timeout=w1_wait):
                 try:
                     doc = fut.result()
-                    if doc.discovery_source == "subdomain_probe" and (doc.http_status is None or doc.http_status == 404) and not doc.platform_tag:
+                    if (
+                        doc.discovery_source == "subdomain_probe"
+                        and (doc.http_status is None or doc.http_status == 404)
+                        and not doc.platform_tag
+                    ):
                         continue
                     documents.append(doc)
                     if doc.final_url:
@@ -1797,40 +1839,63 @@ def collect_vendor_evidence(
 
         if sitemap_fut is not None:
             try:
-                sitemap_hits = sitemap_fut.result(timeout=max(0.5, min(3.0, _remaining())))
+                sitemap_hits = sitemap_fut.result(timeout=max(0.3, min(2.0, _remaining())))
             except Exception:
                 sitemap_hits = []
 
         if tls_fut is not None:
             try:
-                tls_posture, tls_doc = tls_fut.result(timeout=max(0.5, min(3.0, _remaining())))
+                tls_posture, tls_doc = tls_fut.result(timeout=max(0.3, min(2.0, _remaining())))
             except Exception:
                 tls_posture, tls_doc = {}, None
 
+        if dns_fut is not None:
+            try:
+                dns_posture, dns_doc = dns_fut.result(timeout=max(0.2, min(1.2, _remaining())))
+            except Exception:
+                dns_posture, dns_doc = {}, None
+
+        if ct_fut is not None:
+            try:
+                ct_subdomains, ct_source = ct_fut.result(timeout=max(0.2, min(1.5, _remaining())))
+            except Exception:
+                ct_subdomains, ct_source = [], ""
+
         if nvd_fut is not None:
             try:
-                nvd_doc = nvd_fut.result(timeout=max(0.5, min(4.0, _remaining())))
+                nvd_doc = nvd_fut.result(timeout=max(0.3, min(2.5, _remaining())))
             except Exception:
                 nvd_doc = None
+    finally:
+        pool1.shutdown(wait=False, cancel_futures=True)
 
-    # --- Rank discovered links from Wave 1 (nav/footer + body + external docs + PDFs) + prefix-diverse sitemap hits ---
+    # --- Rank discovered links from Wave 1 + CT-discovered subdomains + prefix-diverse sitemap hits ---
     scored_candidates: list[tuple[int, str, str]] = []
     for doc in documents:
         if not doc.discovered_links:
             continue
         hub = is_governance_hub(doc.final_url, doc.title)
         for href, anchor, in_nav_footer in doc.discovered_links:
-            score = _score_discovered_link(href, anchor, primary_domain, in_nav_footer=in_nav_footer, from_governance_hub=hub)
+            score = _score_discovered_link(
+                href, anchor, primary_domain, in_nav_footer=in_nav_footer, from_governance_hub=hub
+            )
             if score >= 4:
-                src_lbl = "pdf_link" if href.lower().split("?")[0].endswith(".pdf") else ("nav/footer" if in_nav_footer else "page_link")
+                src_lbl = (
+                    "pdf_link"
+                    if href.lower().split("?")[0].endswith(".pdf")
+                    else ("nav/footer" if in_nav_footer else "page_link")
+                )
                 scored_candidates.append((score, href, src_lbl))
+
+    for host in ct_subdomains:
+        scored_candidates.append((22, f"https://{host}", "ct_subdomain"))
 
     for sm_score, sm_url in sitemap_hits:
         scored_candidates.append((sm_score + 3, sm_url, "sitemap"))
 
     scored_candidates.sort(key=lambda item: item[0], reverse=True)
 
-    # Reserve slots for Wave 3 (hub accreditation pages + governance PDFs) so hubs can expand cleanly
+    # Reserve slots for Wave 3 (hub accreditation pages + governance PDFs)
     wave3_reserve = min(6, max(3, max_pages // 4))
     w2_budget = max(0, max_pages - len(documents) - wave3_reserve)
     wave2_urls: list[tuple[str, str]] = []
@@ -1842,13 +1907,25 @@ def collect_vendor_evidence(
 
     if wave2_urls and _remaining() > 1.5:
         w2_timeout = _req_timeout(timeout)
-        with ThreadPoolExecutor(max_workers=8) as pool:
-            futs = {pool.submit(fetch_url, u, w2_timeout, ssl_ctx, src): u for u, src in wave2_urls}
+        pool2 = ThreadPoolExecutor(max_workers=10)
+        try:
+            futs = {
+                pool2.submit(
+                    fetch_url,
+                    u,
+                    _req_timeout(2.5 if src == "ct_subdomain" else w2_timeout),
+                    ssl_ctx,
+                    src,
+                ): (u, src)
+                for u, src in wave2_urls
+            }
             try:
                 for fut in as_completed(futs, timeout=max(1.5, _remaining() - 1.5)):
                     try:
                         doc = fut.result()
-                        if doc.discovery_source == "common_path" and doc.http_status == 404:
+                        if doc.discovery_source in ("common_path", "ct_subdomain") and (
+                            doc.http_status is None or doc.http_status == 404
+                        ):
                             continue
                         documents.append(doc)
                         if doc.final_url:
@@ -1857,10 +1934,13 @@ def collect_vendor_evidence(
                         continue
             except TimeoutError:
                 pass
+        finally:
+            pool2.shutdown(wait=False, cancel_futures=True)
 
-    # --- Wave 3 (Governance-hub expansion + PDF certificates/reports): follow hub links & PDFs ---
+    # --- Wave 3 (Concurrent, non-blocking): Hub/PDF expansion + Statuspage API + GitHub SECURITY.md + Companies House + UK ICO ---
     remaining_slots = max(0, max_pages - len(documents))
-    if remaining_slots > 0 and _remaining() > 1.5:
+    wave3_urls: list[tuple[str, str]] = []
+    if remaining_slots > 0 and _remaining() > 1.2:
         hub_candidates: list[tuple[int, str, str]] = []
         for doc in documents:
             if not doc.discovered_links:
@@ -1870,53 +1950,169 @@ def collect_vendor_evidence(
                 is_pdf = href.lower().split("?")[0].endswith(".pdf")
                 if not hub and not is_pdf:
                     continue
-                score = _score_discovered_link(href, anchor, primary_domain, in_nav_footer=in_nav_footer, from_governance_hub=hub)
+                score = _score_discovered_link(
+                    href, anchor, primary_domain, in_nav_footer=in_nav_footer, from_governance_hub=hub
+                )
                 if is_pdf and score >= 8:
                     hub_candidates.append((score + 8, href, "pdf_link"))
                 elif hub and score >= 12:
                     hub_candidates.append((score, href, "hub_link"))
 
         hub_candidates.sort(key=lambda item: item[0], reverse=True)
-        wave3_urls: list[tuple[str, str]] = []
         _enqueue([(u, src) for _, u, src in hub_candidates], wave3_urls)
         wave3_urls = wave3_urls[: min(remaining_slots, 8)]
 
-        if wave3_urls:
-            # Give PDF downloads slightly higher read timeout (within remaining budget)
-            with ThreadPoolExecutor(max_workers=6) as pool:
-                futs = {
-                    pool.submit(
+    # Identify enrichment targets from Waves 1+2
+    status_target_url: str | None = None
+    gh_targets: list[tuple[str, str | None]] = []
+    uk_ch_refs: list[dict[str, str]] = []
+    if include_deep and not is_local and _remaining() > 1.0:
+        for d in documents:
+            u = d.final_url or d.requested_url
+            low_u = u.lower()
+            if (
+                d.category == "Resilience & Status"
+                or "status." in low_u
+                or "statuspage.io" in low_u
+                or "status" in (d.platform_tag or "").lower()
+            ):
+                status_target_url = u
+                break
+        gh_targets = extract_github_targets(documents)
+        uk_ch_refs = extract_uk_company_numbers(documents)
+        uk_ico_regs = extract_uk_ico_registrations(documents)
+
+    if (wave3_urls or status_target_url or gh_targets or uk_ch_refs or uk_ico_regs) and _remaining() > 0.8:
+        pool3 = ThreadPoolExecutor(max_workers=8)
+        try:
+            w3_futs = {
+                pool3.submit(
+                    fetch_url,
+                    u,
+                    _req_timeout(7.0 if src == "pdf_link" else timeout),
+                    ssl_ctx,
+                    src,
+                ): ("web", u)
+                for u, src in wave3_urls
+            }
+            sp_fut = (
+                pool3.submit(probe_statuspage_api, status_target_url, _req_timeout(2.5), ssl_ctx)
+                if status_target_url
+                else None
+            )
+            gh_fut = (
+                pool3.submit(fetch_github_security_policy, gh_targets, _req_timeout(2.5), ssl_ctx)
+                if gh_targets
+                else None
+            )
+            ch_futs = [
+                pool3.submit(
+                    fetch_companies_house_entity,
+                    ref["company_number"],
+                    ref["found_on_url"],
+                    _req_timeout(3.5),
+                    ssl_ctx,
+                )
+                for ref in uk_ch_refs[:2]
+            ]
+            ico_futs = [
+                (
+                    reg,
+                    pool3.submit(
                         fetch_url,
-                        u,
-                        _req_timeout(8.0 if src == "pdf_link" else timeout),
+                        reg["register_url"],
+                        _req_timeout(3.5),
                         ssl_ctx,
-                        src,
-                    ): (u, src)
-                    for u, src in wave3_urls
-                }
+                        "uk_ico_register",
+                    ),
+                )
+                for reg in uk_ico_regs[:2]
+            ]
+
+            try:
+                for fut in as_completed(w3_futs, timeout=max(1.2, _remaining())):
+                    try:
+                        doc = fut.result()
+                        documents.append(doc)
+                        if doc.final_url:
+                            seen_urls.add(_canonical(doc.final_url))
+                    except Exception:
+                        continue
+            except TimeoutError:
+                pass
+
+            if sp_fut is not None:
                 try:
-                    for fut in as_completed(futs, timeout=max(1.5, _remaining())):
-                        try:
-                            doc = fut.result()
-                            documents.append(doc)
-                            if doc.final_url:
-                                seen_urls.add(_canonical(doc.final_url))
-                        except Exception:
-                            continue
-                except TimeoutError:
-                    pass
+                    statuspage_info, statuspage_doc = sp_fut.result(timeout=max(0.2, min(1.5, _remaining())))
+                except Exception:
+                    statuspage_info, statuspage_doc = {}, None
 
-    # Append live TLS observation and NVD lookup doc
-    if tls_doc is not None:
-        documents.append(tls_doc)
-    if include_nvd and nvd_doc is not None:
-        documents.append(nvd_doc)
+            if gh_fut is not None:
+                try:
+                    github_sec_doc = gh_fut.result(timeout=max(0.2, min(1.5, _remaining())))
+                except Exception:
+                    github_sec_doc = None
 
-    # Deduplicate by canonical final_url while preserving distinct tls_probe slot
+            for cf in ch_futs:
+                try:
+                    ent, cdoc = cf.result(timeout=max(0.2, min(2.0, _remaining())))
+                    if ent:
+                        companies_house_entities.append(ent)
+                    if cdoc is not None:
+                        companies_house_docs.append(cdoc)
+                except Exception:
+                    continue
+
+            for reg, ifut in ico_futs:
+                try:
+                    idoc = ifut.result(timeout=max(0.2, min(2.0, _remaining())))
+                    if idoc.usable_for_evidence:
+                        idoc.category = "Privacy & DPA"
+                        idoc.platform_tag = f"UK ICO Register ({reg['reference']})"
+                        ico_docs.append(idoc)
+                    else:
+                        ico_docs.append(
+                            FetchedDocument(
+                                requested_url=reg["register_url"],
+                                final_url=reg["register_url"],
+                                http_status=idoc.http_status,
+                                outcome=idoc.outcome,
+                                category="Privacy & DPA",
+                                title=f"UK ICO Register Entry {reg['reference']}",
+                                extracted_text="",
+                                char_count=0,
+                                note=f"UK ICO registration {reg['reference']} cited on {reg['found_on_url']}.",
+                                fetched_at_london=now_london_str(),
+                                platform_tag=f"UK ICO Register ({reg['reference']})",
+                                discovery_source="uk_ico_register",
+                            )
+                        )
+                except Exception:
+                    continue
+        finally:
+            pool3.shutdown(wait=False, cancel_futures=True)
+
+    # Append primary technical & registry observation docs
+    for extra_doc in (tls_doc, dns_doc, statuspage_doc, github_sec_doc, nvd_doc if include_nvd else None):
+        if extra_doc is not None:
+            documents.append(extra_doc)
+    documents.extend(companies_house_docs)
+    documents.extend(ico_docs)
+
+    # Deduplicate by canonical final_url while preserving distinct primary probe slots
+    distinct_slots = {
+        "tls_probe",
+        "dns_doh",
+        "statuspage_api",
+        "companies_house",
+        "github_security_md",
+        "uk_ico_register",
+        "nvd_api",
+    }
     deduped: list[FetchedDocument] = []
     by_key: dict[tuple[str, str], FetchedDocument] = {}
     for doc in documents:
-        slot = "tls_probe" if doc.discovery_source == "tls_probe" else "web"
+        slot = doc.discovery_source if doc.discovery_source in distinct_slots else "web"
         key = (_canonical(doc.final_url or doc.requested_url), slot)
         existing = by_key.get(key)
         if existing is None:
@@ -1926,5 +2122,16 @@ def collect_vendor_evidence(
             idx = deduped.index(existing)
             deduped[idx] = doc
             by_key[key] = doc
+
+    if signals_out is not None:
+        signals_out["dns_posture"] = dns_posture
+        signals_out["ct_subdomains"] = ct_subdomains
+        signals_out["ct_source"] = ct_source
+        signals_out["statuspage_info"] = statuspage_info
+        signals_out["companies_house_entities"] = companies_house_entities
+        signals_out["uk_ico_registrations"] = uk_ico_regs
+        signals_out["named_subprocessors"] = extract_named_subprocessors(deduped)
+        signals_out["policy_freshness"] = extract_policy_freshness(deduped)
+        signals_out["bug_bounty_links"] = extract_bug_bounty_links(deduped)
 
     return deduped, tls_posture

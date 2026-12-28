@@ -7,7 +7,60 @@ import re
 from typing import Any
 
 from .collector import is_garbled_text_line
+from .discovery import (
+    extract_bug_bounty_links,
+    extract_named_subprocessors,
+    extract_policy_freshness,
+)
 from .models import CheckFinding, FetchedDocument
+
+
+ROADMAP_GUARD_RE = re.compile(
+    r"\b(?:coming\s+soon|on\s+(?:our|the)\s+roadmap|planned\s+for|in\s+progress|"
+    r"working\s+towards?|pursuing\s+(?:soc\s*2|iso)|targeting\s+q[1-4]|"
+    r"expected\s+in\s+20\d{2}|future\s+release|under\s+development|"
+    r"not\s+yet\s+(?:available|supported|certified|completed|audited|implemented))\b",
+    re.IGNORECASE,
+)
+
+NEGATION_GUARD_RE = re.compile(
+    r"\b(?:do\s+not\s+(?:currently\s+)?(?:have|hold|maintain|offer|support|provide|sign|undergo|publish)|"
+    r"does\s+not\s+(?:currently\s+)?(?:have|hold|maintain|offer|support|provide|sign|undergo|publish)|"
+    r"don'?t\s+(?:currently\s+)?(?:have|hold|offer|support|provide|sign)|"
+    r"not\s+(?:currently\s+)?(?:certified|compliant|supported|available|offered|audited|accredited|"
+    r"soc\s*2(?:\s+type\s+(?:i{1,2}|[12]))?|iso\s*27001|hipaa|cyber\s+essentials)|"
+    r"no\s+(?:soc\s*2|iso\s*27001|sso|saml|mfa|2fa|baa|dpa|bug\s+bounty|audit\s+logs?|sub[\s-]?processor\s+list)|"
+    r"without\s+(?:sso|saml|mfa|encryption|audit\s+logs?)|"
+    r"cannot\s+(?:sign|offer|provide|support|guarantee)\s+(?:a\s+)?(?:dpa|baa|sso|sla))\b",
+    re.IGNORECASE,
+)
+
+POLARITY_RANK = {"affirmed": 2, "roadmap": 1, "negated": 0}
+
+
+def classify_claim_polarity(sentence: str, match_start: int, match_end: int) -> str:
+    """Classify whether a matched control claim is affirmed, roadmap/planned, or negated."""
+    # Extract local clause window around the match to avoid cross-clause false triggers
+    win_start = max(0, match_start - 95)
+    win_end = min(len(sentence), match_end + 55)
+    window = sentence[win_start:win_end]
+
+    # Split on strong clause boundaries and keep the segment containing the match
+    rel_pos = match_start - win_start
+    best_seg = window
+    offset = 0
+    for seg in re.split(r"(?:;|\s+—\s+|\s+--\s+)", window):
+        seg_end = offset + len(seg)
+        if offset <= rel_pos <= seg_end + 3:
+            best_seg = seg
+            break
+        offset = seg_end + 1
+
+    if ROADMAP_GUARD_RE.search(best_seg):
+        return "roadmap"
+    if NEGATION_GUARD_RE.search(best_seg):
+        return "negated"
+    return "affirmed"
 
 
 @dataclass
@@ -17,6 +70,7 @@ class EvidenceHit:
     tag: str
     category: str
     relevance: int = 0
+    polarity: str = "affirmed"  # affirmed | roadmap | negated
 
 
 def split_sentences(text: str) -> list[str]:
@@ -100,23 +154,31 @@ def _find_hits(
             demoted_url_pattern=demoted_url_pattern,
             preferred_categories=preferred_categories,
         )
+        best_hit: EvidenceHit | None = None
         for sent in split_sentences(doc.extracted_text):
-            if regex.search(sent):
+            m = regex.search(sent)
+            if m:
                 if neg_regex and neg_regex.search(sent):
                     continue
-                hits.append(
-                    EvidenceHit(
-                        url=doc.final_url,
-                        snippet=clip_snippet(sent),
-                        tag=tag,
-                        category=doc.category,
-                        relevance=rel,
-                    )
+                pol = classify_claim_polarity(sent, m.start(), m.end())
+                cand = EvidenceHit(
+                    url=doc.final_url,
+                    snippet=clip_snippet(sent),
+                    tag=tag,
+                    category=doc.category,
+                    relevance=rel,
+                    polarity=pol,
                 )
-                seen_urls.add(doc.final_url)
-                break
+                if pol == "affirmed":
+                    best_hit = cand
+                    break
+                if best_hit is None or POLARITY_RANK[pol] > POLARITY_RANK[best_hit.polarity]:
+                    best_hit = cand
+        if best_hit is not None:
+            hits.append(best_hit)
+            seen_urls.add(doc.final_url)
 
-    hits.sort(key=lambda h: h.relevance, reverse=True)
+    hits.sort(key=lambda h: (POLARITY_RANK.get(h.polarity, 2), h.relevance), reverse=True)
     return hits
 
 
@@ -142,6 +204,7 @@ def _ask_vendor(check_cfg: dict[str, Any], reason: str) -> CheckFinding:
         summary=reason,
         evidence_snippet="",
         source_urls=[],
+        provenance="Ask Vendor",
     )
 
 
@@ -156,6 +219,7 @@ def _na_finding(check_cfg: dict[str, Any]) -> CheckFinding:
         summary="Not applicable — supplier evaluated as non-AI (--no-ai).",
         evidence_snippet="",
         source_urls=[],
+        provenance="N/A",
     )
 
 
@@ -167,7 +231,11 @@ def _make_finding(
     detected_items: list[str] | None = None,
     extra_urls: list[str] | None = None,
 ) -> CheckFinding:
-    ordered_hits = sorted(hits, key=lambda h: h.relevance, reverse=True)
+    ordered_hits = sorted(
+        hits,
+        key=lambda h: (POLARITY_RANK.get(h.polarity, 2), h.relevance),
+        reverse=True,
+    )
     urls = _unique_urls(ordered_hits, limit=3)
     for eu in extra_urls or []:
         if eu not in urls and len(urls) < 4:
@@ -175,8 +243,31 @@ def _make_finding(
     snippet = ordered_hits[0].snippet if ordered_hits else ""
     if status in ("GREEN", "AMBER", "RED") and (not urls or not snippet):
         return _ask_vendor(check_cfg, check_cfg["criteria"]["ASK_VENDOR"])
+
+    # Negation & roadmap-claim guard: prevent GREEN (or false AMBER) on negated/planned controls.
+    # C12 (model training opt-out) & C13 (ZDR) use positive negation ("do not train") so skip negation guard there,
+    # while still applying the roadmap guard across all checks.
+    cid = check_cfg["id"]
+    if ordered_hits and status in ("GREEN", "AMBER"):
+        has_affirmed = any(h.polarity == "affirmed" for h in ordered_hits)
+        has_roadmap = any(h.polarity == "roadmap" for h in ordered_hits)
+        all_negated = all(h.polarity == "negated" for h in ordered_hits)
+        if not has_affirmed:
+            if all_negated and cid not in ("C12", "C13"):
+                status = "RED"
+                summary = (
+                    "[Negation guard] Matched public text indicates this control is not currently in place. "
+                    + summary
+                )
+            elif has_roadmap and status == "GREEN":
+                status = "AMBER"
+                summary = (
+                    "[Roadmap guard] Matched public text indicates a planned/in-progress capability rather than a verified current control. "
+                    + summary
+                )
+
     return CheckFinding(
-        check_id=check_cfg["id"],
+        check_id=cid,
         number=int(check_cfg["number"]),
         group=check_cfg["group"],
         name=check_cfg["name"],
@@ -725,7 +816,18 @@ def eval_c07_bcp_dr_uptime(check_cfg: dict[str, Any], docs: list[FetchedDocument
         preferred_url_pattern=pref_url,
         preferred_categories=pref_cats,
     )
-    status_pages = [
+    status_api_hits = [
+        EvidenceHit(
+            url=d.final_url,
+            snippet=clip_snippet(d.extracted_text),
+            tag="Live Statuspage API",
+            category=d.category,
+            relevance=26,
+        )
+        for d in docs
+        if d.discovery_source == "statuspage_api"
+    ]
+    status_pages = status_api_hits + [
         EvidenceHit(
             url=d.final_url,
             snippet=clip_snippet(f"Live public status page fetched ({d.title or d.final_url}): {d.extracted_text[:180]}"),
@@ -734,7 +836,8 @@ def eval_c07_bcp_dr_uptime(check_cfg: dict[str, Any], docs: list[FetchedDocument
             relevance=18,
         )
         for d in docs
-        if d.category == "Resilience & Status"
+        if d.discovery_source != "statuspage_api"
+        and d.category == "Resilience & Status"
         and any(k in d.final_url.lower() for k in ("status.", "/status", "statuspage", "instatus", "betterstack"))
     ]
 
@@ -798,12 +901,31 @@ def eval_c08_vdp_security_txt(check_cfg: dict[str, Any], docs: list[FetchedDocum
 
     detected: list[str] = []
     hits: list[EvidenceHit] = []
+    gh_sec_hits = [
+        EvidenceHit(
+            url=d.final_url,
+            snippet=clip_snippet(" | ".join(line for line in d.extracted_text.splitlines()[:4] if line.strip())),
+            tag="GitHub SECURITY.md",
+            category=d.category,
+            relevance=24,
+        )
+        for d in docs
+        if d.discovery_source == "github_security_md"
+    ]
+    bb_links = extract_bug_bounty_links(docs)
     if sec_txt:
         detected.append("RFC 9116 security.txt")
         hits.extend(sec_txt)
+    if gh_sec_hits:
+        detected.append("GitHub SECURITY.md")
+        hits.extend(gh_sec_hits)
     if bounty:
         detected.append("VDP / Bug Bounty")
         hits.extend(bounty)
+    for bb in bb_links[:2]:
+        lbl = f"{bb['platform']} Bug Bounty"
+        if lbl not in detected:
+            detected.append(lbl)
 
     if sec_txt and bounty:
         return _make_finding(
@@ -813,7 +935,7 @@ def eval_c08_vdp_security_txt(check_cfg: dict[str, Any], docs: list[FetchedDocum
             hits,
             detected_items=detected,
         )
-    if sec_txt or bounty:
+    if sec_txt or bounty or gh_sec_hits:
         return _make_finding(
             check_cfg,
             "GREEN",
@@ -962,13 +1084,21 @@ def eval_c11_subprocessors(check_cfg: dict[str, Any], docs: list[FetchedDocument
         preferred_url_pattern=pref_url,
         preferred_categories=pref_cats,
     )
+    named_sp = extract_named_subprocessors(docs)
+    named_names = [x["name"] for x in named_sp.get("all", [])]
+    named_note = (
+        f" Named subprocessors identified ({len(named_names)}): {', '.join(named_names[:6])}"
+        + ("…" if len(named_names) > 6 else ".")
+        if named_names
+        else ""
+    )
     if subproc_list and change_notice:
         return _make_finding(
             check_cfg,
             "GREEN",
-            "Public subprocessor register and advance change-notification / objection process are documented.",
+            "Public subprocessor register and advance change-notification / objection process are documented." + named_note,
             change_notice + subproc_list,
-            detected_items=["Public Register", "Change Notice"],
+            detected_items=["Public Register", "Change Notice"] + named_names[:6],
         )
     if subproc_list or change_notice:
         what = "a public subprocessor list" if subproc_list else "subprocessor change-notice terms"
@@ -976,8 +1106,9 @@ def eval_c11_subprocessors(check_cfg: dict[str, Any], docs: list[FetchedDocument
         return _make_finding(
             check_cfg,
             "AMBER",
-            f"Public pages evidence {what}, but {missing} were not confirmed.",
+            f"Public pages evidence {what}, but {missing} were not confirmed." + named_note,
             subproc_list + change_notice,
+            detected_items=named_names[:6],
         )
     return _ask_vendor(check_cfg, check_cfg["criteria"]["ASK_VENDOR"])
 
@@ -1198,12 +1329,27 @@ def eval_c18_llm_chaining(check_cfg: dict[str, Any], docs: list[FetchedDocument]
         "Generic Third-Party AI Providers",
     )
 
-    if named_providers or first_party:
+    named_sp = extract_named_subprocessors(docs)
+    ai_sp = named_sp.get("ai", [])
+    ai_table_hits = [
+        EvidenceHit(
+            url=item["source_url"],
+            snippet=f"Named AI/LLM subprocessor disclosed in public subprocessor register: {item['name']}.",
+            tag="Named AI Subprocessor",
+            category="Subprocessors",
+            relevance=22,
+        )
+        for item in ai_sp
+    ]
+    ai_names = [x["name"] for x in ai_sp]
+    if named_providers or first_party or ai_table_hits:
+        suffix = f" Named AI subprocessors: {', '.join(ai_names[:5])}." if ai_names else ""
         return _make_finding(
             check_cfg,
             "GREEN",
-            "Public docs explicitly disclose downstream AI/LLM model providers or confirm first-party model hosting.",
-            named_providers + first_party,
+            "Public docs explicitly disclose downstream AI/LLM model providers or confirm first-party model hosting." + suffix,
+            named_providers + first_party + ai_table_hits,
+            detected_items=ai_names[:6],
         )
     if generic_third_party:
         return _make_finding(
@@ -1237,6 +1383,30 @@ EVALUATOR_DISPATCH = {
 }
 
 
+
+PRIMARY_DISCOVERY_SOURCES = frozenset(
+    {"tls_probe", "dns_doh", "statuspage_api", "nvd_api", "uk_ico_register", "companies_house"}
+)
+
+
+def _infer_provenance(finding: CheckFinding, source_docs: list[FetchedDocument]) -> str:
+    """Classify evidence confidence tier: Verified Primary | Stated Policy | Self-Claimed."""
+    for d in source_docs:
+        if d.discovery_source in PRIMARY_DISCOVERY_SOURCES:
+            return "Verified Primary"
+        if d.is_pdf and d.category == "Certifications & ISO":
+            return "Verified Primary"
+        if any(
+            tok in (d.platform_tag or "").lower()
+            for tok in ("trust centre", "ico register", "companies house", "statuspage api")
+        ):
+            return "Verified Primary"
+    low_sum = finding.summary.lower()
+    if "self-claimed" in low_sum or "[roadmap guard]" in low_sum or "[negation guard]" in low_sum:
+        return "Self-Claimed"
+    return "Stated Policy"
+
+
 def evaluate_all_checks(
     rubric: dict[str, Any],
     documents: list[FetchedDocument],
@@ -1244,6 +1414,7 @@ def evaluate_all_checks(
 ) -> list[CheckFinding]:
     """Evaluate all 18 rubric checks strictly from live-fetched HTTP 200 public documents."""
     usable = _usable_docs(documents)
+    freshness_by_url = {f['url']: f for f in extract_policy_freshness(usable)}
     findings: list[CheckFinding] = []
 
     for check_cfg in rubric["checks"]:
@@ -1260,15 +1431,30 @@ def evaluate_all_checks(
         finding = fn(check_cfg, usable)
 
         if finding.status in ("GREEN", "AMBER", "RED"):
-            usable_url_set = {d.final_url for d in usable}
-            verified_urls = [u for u in finding.source_urls if u in usable_url_set]
+            usable_by_url = {d.final_url: d for d in usable}
+            verified_urls = [u for u in finding.source_urls if u in usable_by_url]
             if not verified_urls or not finding.evidence_snippet.strip():
                 finding = _ask_vendor(check_cfg, check_cfg["criteria"]["ASK_VENDOR"])
             else:
                 finding.source_urls = verified_urls
+                finding.provenance = _infer_provenance(finding, [usable_by_url[u] for u in verified_urls])
+                fresh_notes = [freshness_by_url[u] for u in verified_urls if u in freshness_by_url]
+                if fresh_notes:
+                    # Prefer flagging a stale policy if any cited source is stale; else show newest date
+                    stale_one = next((fn for fn in fresh_notes if fn["stale"]), None)
+                    chosen = stale_one or fresh_notes[0]
+                    if chosen["stale"]:
+                        finding.freshness_note = (
+                            f"Stale policy warning: last updated {chosen['date_iso']} ({chosen['age_months']} months ago; >24m)"
+                        )
+                    else:
+                        finding.freshness_note = (
+                            f"Policy dated {chosen['date_iso']} ({chosen['age_months']} mo ago)"
+                        )
         else:
             finding.source_urls = []
             finding.evidence_snippet = ""
+            finding.provenance = "N/A" if finding.status == "N/A" else "Ask Vendor"
 
         findings.append(finding)
 

@@ -9,10 +9,14 @@ from typing import Any
 from .collector import (
     collect_vendor_evidence,
     extract_uk_ico_registrations,
-    fetch_url,
     normalise_vendor_input,
     now_london_str,
     slugify,
+)
+from .discovery import (
+    extract_bug_bounty_links,
+    extract_named_subprocessors,
+    extract_policy_freshness,
 )
 from .evaluator import detect_data_sensitivity_signals, evaluate_all_checks
 from .models import FetchedDocument, TriageRequest, TriageResult
@@ -37,6 +41,7 @@ def run_triage(
     time_budget: float = 20.0,
     include_nvd: bool = True,
     include_tls: bool = True,
+    include_deep: bool = True,
     prefetched_documents: list[FetchedDocument] | None = None,
     prefetched_tls_posture: dict[str, Any] | None = None,
 ) -> TriageResult:
@@ -58,50 +63,26 @@ def run_triage(
         nvd_product_tokens=list(nvd_product_tokens or []),
     )
 
+    deep_signals: dict[str, Any] = {}
     if prefetched_documents is not None:
         documents = list(prefetched_documents)
         tls_posture = dict(prefetched_tls_posture or {})
+        uk_ico_regs = extract_uk_ico_registrations(documents)
+        deep_signals["named_subprocessors"] = extract_named_subprocessors(documents)
+        deep_signals["policy_freshness"] = extract_policy_freshness(documents)
+        deep_signals["bug_bounty_links"] = extract_bug_bounty_links(documents)
     else:
         documents, tls_posture = collect_vendor_evidence(
-            req,
+            request=req,
             max_pages=max_pages,
             timeout=timeout,
             time_budget=time_budget,
             include_nvd=include_nvd,
             include_tls=include_tls,
+            include_deep=include_deep,
+            signals_out=deep_signals,
         )
-
-    # Extract UK ICO registration numbers from verified fetched pages and surface register link
-    uk_ico_regs = extract_uk_ico_registrations(documents)
-    if uk_ico_regs:
-        existing_urls = {d.final_url for d in documents}
-        for reg in uk_ico_regs[:2]:
-            reg_url = reg["register_url"]
-            if reg_url in existing_urls:
-                continue
-            rem = max(0.0, (started + time_budget) - time.monotonic())
-            if prefetched_documents is None and rem >= 2.0:
-                ico_doc = fetch_url(reg_url, timeout=min(4.0, rem), discovery_source="uk_ico_register")
-                ico_doc.category = "Privacy & DPA"
-                ico_doc.platform_tag = f"UK ICO Register ({reg['reference']})"
-                documents.append(ico_doc)
-            else:
-                documents.append(
-                    FetchedDocument(
-                        requested_url=reg_url,
-                        final_url=reg_url,
-                        http_status=None,
-                        outcome="ok" if prefetched_documents is not None else "error",
-                        category="Privacy & DPA",
-                        title=f"UK ICO Register Entry {reg['reference']}",
-                        extracted_text="",
-                        char_count=0,
-                        note=f"UK ICO registration {reg['reference']} cited on {reg['found_on_url']}.",
-                        fetched_at_london=now_london_str(),
-                        platform_tag=f"UK ICO Register ({reg['reference']})",
-                        discovery_source="uk_ico_register",
-                    )
-                )
+        uk_ico_regs = deep_signals.get("uk_ico_registrations") or extract_uk_ico_registrations(documents)
 
     sensitivity_signals = detect_data_sensitivity_signals(documents)
     tier = compute_tier(
@@ -142,4 +123,12 @@ def run_triage(
         elapsed_seconds=elapsed,
         tls_posture=tls_posture,
         uk_ico_registrations=uk_ico_regs,
+        dns_posture=deep_signals.get("dns_posture", {}),
+        ct_subdomains=deep_signals.get("ct_subdomains", []),
+        ct_source=deep_signals.get("ct_source", ""),
+        statuspage_info=deep_signals.get("statuspage_info", {}),
+        companies_house_entities=deep_signals.get("companies_house_entities", []),
+        named_subprocessors=deep_signals.get("named_subprocessors", {}),
+        policy_freshness=deep_signals.get("policy_freshness", []),
+        bug_bounty_links=deep_signals.get("bug_bounty_links", []),
     )
