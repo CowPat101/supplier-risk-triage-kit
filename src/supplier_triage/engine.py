@@ -19,7 +19,9 @@ from .discovery import (
     extract_named_subprocessors,
     extract_policy_freshness,
 )
-from .evaluator import detect_data_sensitivity_signals, evaluate_all_checks
+from .assurance import extract_assurance_profile
+from .evaluator import assurance_rubric, detect_data_sensitivity_signals, evaluate_all_checks
+from .intelligence import collect_intelligence
 from .models import FetchedDocument, TriageRequest, TriageResult
 from .monitoring import compare_snapshot
 from .questions import generate_follow_up_questions
@@ -46,14 +48,19 @@ def run_triage(
     include_deep: bool = True,
     breach_catalogue: BreachCatalogue | None = None,
     previous_dir: Path | None = None,
+    include_intelligence: bool = True,
+    include_assurance_checks: bool = False,
     prefetched_documents: list[FetchedDocument] | None = None,
     prefetched_tls_posture: dict[str, Any] | None = None,
+    prefetched_intelligence: dict[str, Any] | None = None,
 ) -> TriageResult:
     """Execute end-to-end public-evidence supplier risk triage."""
     started = time.monotonic()
     inferred_name, homepage_url = normalise_vendor_input(vendor)
     display_name = (vendor_name or inferred_name).strip()
     rubric: dict[str, Any] = load_rubric(rubric_path)
+    if include_assurance_checks:
+        rubric = assurance_rubric(rubric)
 
     req = TriageRequest(
         vendor_name=display_name,
@@ -69,6 +76,8 @@ def run_triage(
 
     deep_signals: dict[str, Any] = {}
     breach_history = None
+    intelligence: dict[str, Any] = {}
+    total_budget = max(float(time_budget), 1.0)
     if prefetched_documents is not None:
         documents = list(prefetched_documents)
         tls_posture = dict(prefetched_tls_posture or {})
@@ -80,17 +89,42 @@ def run_triage(
         if breach_catalogue is not None:
             breach_history = breach_catalogue.lookup(vendor, timeout=min(timeout, 4.0, time_budget))
             time_budget -= time.monotonic() - started
+        crawl_budget = max(time_budget - 4.5, time_budget * 0.72) if include_intelligence else time_budget
         documents, tls_posture = collect_vendor_evidence(
             request=req,
             max_pages=max_pages,
             timeout=timeout,
-            time_budget=time_budget,
+            time_budget=crawl_budget,
             include_nvd=include_nvd,
             include_tls=include_tls,
             include_deep=include_deep,
             signals_out=deep_signals,
         )
         uk_ico_regs = deep_signals.get("uk_ico_registrations") or extract_uk_ico_registrations(documents)
+
+    assurance_documents, trust_centre = extract_assurance_profile(
+        documents,
+        vendor_name=req.vendor_name,
+        vendor_url=req.vendor_url,
+    )
+    if prefetched_intelligence is not None:
+        intelligence = dict(prefetched_intelligence)
+    elif prefetched_documents is None and include_intelligence:
+        remaining = max(2.5, min(5.5, total_budget - (time.monotonic() - started)))
+        try:
+            intelligence = collect_intelligence(
+                vendor_name=req.vendor_name,
+                vendor_url=req.vendor_url,
+                documents=documents,
+                tls_posture=tls_posture,
+                dns_posture=deep_signals.get("dns_posture", {}),
+                statuspage_info=deep_signals.get("statuspage_info", {}),
+                breach_history=breach_history,
+                timeout=min(timeout, 3.5),
+                time_budget=remaining,
+            )
+        except Exception:
+            intelligence = {}
 
     sensitivity_signals = detect_data_sensitivity_signals(documents)
     tier = compute_tier(
@@ -138,6 +172,9 @@ def run_triage(
         named_subprocessors=deep_signals.get("named_subprocessors", {}),
         policy_freshness=deep_signals.get("policy_freshness", []),
         bug_bounty_links=deep_signals.get("bug_bounty_links", []),
+        assurance_documents=assurance_documents,
+        trust_centre=trust_centre,
+        intelligence=intelligence,
     )
     if previous_dir is not None:
         result.snapshot_diff = compare_snapshot(result, previous_dir)

@@ -1,4 +1,4 @@
-"""High-precision, evidence-backed evaluator for the 18 TPRM & AI/Agentic checks."""
+"""High-precision, evidence-backed evaluator for the TPRM & AI/Agentic checks."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ from dataclasses import dataclass
 import re
 from typing import Any
 
+from .assurance import Evidence, evidence
 from .collector import is_garbled_text_line
 from .discovery import (
     SUBPROCESSOR_CATALOGUE,
@@ -1493,6 +1494,87 @@ def eval_c18_llm_chaining(check_cfg: dict[str, Any], docs: list[FetchedDocument]
     return _ask_vendor(check_cfg, check_cfg["criteria"]["ASK_VENDOR"])
 
 
+_ASSURANCE_IDS = {
+    "C19": "cyber_insurance", "C20": "dlp_controls",
+    "C21": "pen_test", "C22": "incident_response",
+}
+
+
+def assurance_rubric(rubric: dict[str, Any]) -> dict[str, Any]:
+    """Return the extended rubric for both evaluation and follow-up generation."""
+    existing = {c["id"] for c in rubric["checks"]}
+    extra = [c for c in rubric.get("assurance_checks", []) if c["id"] not in existing]
+    return {**rubric, "checks": rubric["checks"] + extra}
+
+
+def _grade_assurance(hit: Evidence) -> tuple[str, list[str]]:
+    text = hit.text
+    def has(pattern):
+        return bool(re.search(pattern, text, re.I))
+
+    if hit.denied:
+        return "RED", []
+    if hit.gate or (not hit.doc.is_pdf and not has(
+        r"\b(?:we|our|maintain\w*|conduct\w*|undergo\w*|implement\w*|annual\w*|regular\w*|"
+        r"insured|insurer|cover\w*|use[sd]?|deploy\w*|enforce\w*|monitor\w*|block\w*|"
+        r"documented|tested|tabletop|breach notification|third.party|independent|crest|performed)\b"
+    )):
+        return "ASK_VENDOR", []
+    facts = hit.item(False)
+    details = [v for v in (facts["issuer"], facts["issued"], facts["expires"]) if v]
+    if hit.kind == "cyber_insurance":
+        amount = re.search(r"(?:[£€$]|\b(?:GBP|USD|EUR) )\s*\d[\d,.]*(?: ?(?:million|m|k)\b)?", text, re.I)
+        if amount:
+            details.append(amount[0].rstrip("."))
+        certificate = hit.doc.is_pdf and has(r"\b(?:certificate|evidence of insurance|policy schedule)\b")
+        complete = certificate and facts["issuer"] and amount and facts["freshness"] == "current"
+    elif hit.kind == "pen_test":
+        independent = has(r"\b(?:independent|external|third[ -]party|crest)\b")
+        report = hit.doc.is_pdf and has(r"\b(?:report|attestation|letter of (?:assurance|completion))\b")
+        scope = has(r"\bscope[: ]+\w+|\b(?:web application|api|infrastructure|network|mobile app)\b")
+        if independent:
+            details.append("CREST mentioned" if has(r"\bcrest\b") else "Independent tester")
+        complete = report and independent and scope and facts["issued"] and facts["freshness"] == "current"
+    elif hit.kind == "dlp_controls":
+        channels = [name for name, pattern in (("Endpoint", r"\bendpoints?\b"), ("Email", r"\be-?mails?\b"),
+                    ("SaaS", r"\bsaas\b")) if has(pattern)]
+        blocking = has(r"\bblock(?:s|ing|ed)?\b") and not has(r"\b(?:monitor(?:ing)?[ -]only|no blocking|non-blocking)\b")
+        details = channels + (["Blocking"] if blocking else [])
+        if has(r"\bmonitor(?:ing|s|ed)?\b"):
+            details.append("Monitoring")
+        complete = blocking and len(channels) >= 2
+    else:
+        plan = has(r"\b(?:incident[ -]response|ir) (?:plan|policy|playbook)\b")
+        tested = has(r"\b(?:table[ -]?top|drills?|exercises?|tested|testing|rehears\w+)\b")
+        notice = has(r"\b(?:(?:breach|incident) notifications?|notif(?:y|ies|ied) (?:affected )?(?:customers|clients))\b")
+        details = [label for label, present in (("Plan", plan), ("Exercises", tested), ("Notification", notice)) if present]
+        complete = plan and tested and notice
+    if hit.kind in ("cyber_insurance", "pen_test") and facts["freshness"] == "expired":
+        return "RED", details
+    return ("GREEN" if complete else "AMBER"), details
+
+
+def _evaluate_assurance(cfg, candidates):
+    best = None
+    for hit in candidates:
+        if hit.kind != _ASSURANCE_IDS[cfg["id"]]:
+            continue
+        grade, details = _grade_assurance(hit)
+        if grade == "ASK_VENDOR":
+            continue
+        # Prefer explicit denials, then complete current evidence over an old report.
+        priority = (hit.denied, grade == "GREEN", grade == "RED", len(details))
+        if best is None or priority > best[0]:
+            best = priority, hit, grade, details
+    if not best:
+        return _ask_vendor(cfg, cfg["criteria"]["ASK_VENDOR"])
+    _, hit, grade, details = best
+    source = EvidenceHit(hit.doc.final_url, hit.text, hit.kind, hit.doc.category)
+    finding = _make_finding(cfg, grade, cfg["criteria"][grade], [source], detected_items=details)
+    finding.provenance = "Stated Policy" if hit.doc.is_pdf else "Self-Claimed"
+    return finding
+
+
 EVALUATOR_DISPATCH = {
     "C01": eval_c01_iso_attestations,
     "C02": eval_c02_data_residency,
@@ -1547,15 +1629,22 @@ def evaluate_all_checks(
     documents: list[FetchedDocument],
     ai_applicable: bool = True,
 ) -> list[CheckFinding]:
-    """Evaluate all 18 rubric checks strictly from live-fetched HTTP 200 public documents."""
+    """Evaluate the configured rubric checks strictly from live-fetched HTTP 200 public documents."""
     usable = _usable_docs(documents)
     freshness_by_url = {f['url']: f for f in extract_policy_freshness(usable)}
     findings: list[CheckFinding] = []
 
+    candidates = None
     for check_cfg in rubric["checks"]:
         cid = check_cfg["id"]
         if bool(check_cfg.get("ai_only", False)) and not ai_applicable:
             findings.append(_na_finding(check_cfg))
+            continue
+
+        if cid in _ASSURANCE_IDS:
+            if candidates is None:
+                candidates = [hit for doc in usable for hit in evidence(doc) if hit.kind in _ASSURANCE_IDS.values()]
+            findings.append(_evaluate_assurance(check_cfg, candidates))
             continue
 
         fn = EVALUATOR_DISPATCH.get(cid)

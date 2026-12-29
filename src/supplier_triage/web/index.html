@@ -41,7 +41,7 @@ html{-webkit-text-size-adjust:100%}
 body{margin:0;font-family:var(--sans);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;font-size:15px;line-height:1.45;transition:background 260ms var(--spring),color 260ms var(--spring)}
 button,input,textarea{font-family:inherit;color:inherit}
 button{border:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
-button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 a{color:var(--secondary);text-decoration:none}
 a:hover{text-decoration:underline;text-underline-offset:3px}
 .mono{font-family:var(--mono);font-variant-numeric:tabular-nums;font-feature-settings:'tnum' 1}
@@ -267,13 +267,107 @@ button:disabled{opacity:.6;cursor:progress}
 .dlink{white-space:normal;overflow-wrap:anywhere;min-width:0}
 .dmeta{max-width:100%;flex-wrap:wrap}
 
+/* v3 reviewer panels */
+.phead-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.phead-right{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.qsplit{font-size:11.5px;color:var(--muted);font-weight:600}
+.q{align-items:flex-start;padding:8px 12px 8px 8px;gap:10px}
+.qnum{padding-top:3px}
+.qbody{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:4px}
+.qmeta{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.qtag{display:inline-flex;align-items:center;height:21px;padding:0 8px;border-radius:8px;font-size:11px;font-weight:750;letter-spacing:.01em;white-space:nowrap}
+.qtag.gap{background:var(--secondary-soft);color:var(--on-secondary-soft)}
+.qtag.gated{background:var(--amber-soft);color:var(--amber-ink)}
+.qtext{font-size:13.5px;line-height:19px;font-weight:550;color:var(--ink);overflow-wrap:anywhere}
+.qid{height:21px;padding:0 7px;border-radius:7px;font-size:11px}
+
+.tc-badge{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 11px;border-radius:13px;background:var(--primary-soft);color:var(--on-primary-soft);font-size:12px;font-weight:700;white-space:nowrap;box-shadow:inset 0 1px 0 var(--spec)}
+.tc-badge:hover{text-decoration:none;filter:brightness(1.03)}
+.tc-dot{width:7px;height:7px;border-radius:4px;background:var(--primary);flex:0 0 auto}
+.unscored-chip{background:var(--well);color:var(--muted);box-shadow:var(--well-shadow);font-family:var(--mono);font-size:11px;font-weight:700}
+.intel-checked{font-size:11.5px;color:var(--muted);font-weight:600}
+
+.conf{gap:5px}
+.conf::before{content:"";width:6px;height:6px;border-radius:3px;background:currentColor;flex:0 0 auto}
+.conf-high{background:var(--primary-soft);color:var(--on-primary-soft)}
+.conf-medium{background:var(--secondary-soft);color:var(--on-secondary-soft)}
+.conf-low{background:var(--well);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+
+/* Assurance Documents table (desktop) -> cards (mobile) */
+.adoc-wrap{width:100%;overflow-x:auto}
+.adoc-table{width:100%;border-collapse:separate;border-spacing:0 5px;font-size:13px}
+.adoc-table thead th{text-align:left;font-size:11px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:2px 10px 6px;white-space:nowrap}
+.adoc-table tbody tr{background:var(--raised);box-shadow:var(--raised-shadow);border-radius:14px}
+.adoc-table tbody td{padding:9px 10px;vertical-align:middle;border:0}
+.adoc-table tbody td:first-child{border-radius:14px 0 0 14px;padding-left:12px}
+.adoc-table tbody td:last-child{border-radius:0 14px 14px 0;padding-right:12px}
+.adoc-label{font-weight:700;font-size:13.5px;color:var(--ink);line-height:18px}
+.adoc-sub{font-size:12px;color:var(--muted);line-height:16px;margin-top:1px;overflow-wrap:anywhere}
+.adoc-id{display:inline-block;margin-top:3px;font-size:11px;color:var(--muted);background:var(--well);padding:1px 6px;border-radius:6px}
+.adoc-issuer{font-size:12.5px;font-weight:600;color:var(--ink);line-height:17px}
+.adoc-dates{font-size:11px;color:var(--muted);margin-top:2px;line-height:15px}
+.adoc-sum{margin:0;font-size:12.5px;line-height:17px;color:var(--ink);overflow-wrap:anywhere}
+.adoc-sum.muted{color:var(--muted)}
+.adoc-src{margin-top:4px;display:flex;flex-wrap:wrap;gap:4px}
+.ast{height:24px;padding:0 10px 0 8px;border-radius:12px;font-size:11.5px;font-weight:750;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.ast i{width:7px;height:7px;border-radius:4px;background:currentColor}
+.ast-verified{background:var(--primary-soft);color:var(--on-primary-soft)}
+.ast-found{background:var(--primary-soft);color:var(--on-primary-soft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--primary) 30%,transparent)}
+.ast-self-claimed{background:var(--amber-soft);color:var(--amber-ink)}
+.ast-gated{background:var(--secondary-soft);color:var(--on-secondary-soft)}
+.ast-missing{background:var(--well);color:var(--muted)}
+.afresh{margin-top:4px}
+.afresh-current{background:var(--primary-soft);color:var(--on-primary-soft)}
+.afresh-expiring_soon{background:var(--amber-soft);color:var(--amber-ink)}
+.afresh-expired{background:var(--red-soft);color:var(--red-ink)}
+.afresh-undated,.afresh-unknown{background:var(--well);color:var(--muted)}
+.prov-registry{background:var(--primary-soft);color:var(--on-primary-soft)}
+.prov-pdf{background:var(--primary-soft);color:var(--on-primary-soft)}
+.prov-trust{background:var(--secondary-soft);color:var(--on-secondary-soft)}
+.prov-web{background:var(--amber-soft);color:var(--amber-ink)}
+.prov-missing{background:var(--well);color:var(--muted)}
+
+/* Intelligence signal rows */
+.intel-rows{display:flex;flex-direction:column;gap:6px}
+.intel-row{display:grid;grid-template-columns:185px 104px 128px minmax(0,1fr) 96px 210px;grid-template-areas:"label status conf summary checked source";gap:10px;align-items:center;padding:9px 12px;border-radius:14px;min-width:0}
+.intel-label{grid-area:label;font-weight:700;font-size:13.5px;line-height:18px;color:var(--ink)}
+.intel-status{grid-area:status;justify-self:start}
+.intel-conf{grid-area:conf;justify-self:start}
+.intel-summary{grid-area:summary;margin:0;font-size:13px;line-height:18px;color:var(--ink);overflow-wrap:anywhere}
+.intel-row[data-ist="ask_vendor"] .intel-summary{color:var(--muted)}
+.intel-time{grid-area:checked;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.intel-link{grid-area:source;justify-self:end;display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;min-width:0;max-width:100%}
+.ist{height:24px;padding:0 10px 0 8px;border-radius:12px;font-size:11.5px;font-weight:750;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.ist i{width:7px;height:7px;border-radius:4px;background:currentColor}
+.ist-clear{background:var(--primary-soft);color:var(--on-primary-soft)}
+.ist-info{background:var(--secondary-soft);color:var(--on-secondary-soft)}
+.ist-watch{background:var(--amber-soft);color:var(--amber-ink)}
+.ist-alert{background:var(--red-soft);color:var(--red-ink)}
+.ist-ask_vendor{background:var(--well);color:var(--muted)}
+
 @media (max-width:1200px){
  .row{grid-template-columns:34px minmax(0,1fr) auto;grid-template-areas:"id name status" "evidence evidence sources";gap:8px 10px}
  .check-meta{max-width:330px}
+ .intel-row{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"label status conf" "summary summary summary" "checked source source";gap:6px 10px}
+ .intel-link{justify-self:end}
 }
 @media (max-width:900px){
  .row{grid-template-areas:"id name status" "evidence evidence evidence" "sources sources sources"}
  .check-meta{max-width:none;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 8px}
+ .adoc-wrap{overflow-x:visible}
+ .adoc-table,.adoc-table tbody{display:block;width:100%}
+ .adoc-table thead{display:none}
+ .adoc-table tbody{display:flex;flex-direction:column;gap:8px}
+ .adoc-table tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"doc status" "issuer issuer" "prov prov" "sum sum";gap:6px 10px;padding:11px 12px;border-radius:14px}
+ .adoc-table tbody td,.adoc-table tbody td:first-child,.adoc-table tbody td:last-child{padding:0;border-radius:0;display:block}
+ .adoc-table td.ac-doc{grid-area:doc}
+ .adoc-table td.ac-status{grid-area:status;justify-self:end}
+ .adoc-table td.ac-issuer{grid-area:issuer;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+ .adoc-table td.ac-prov{grid-area:prov;display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+ .adoc-table td.ac-sum{grid-area:sum}
+ .afresh{margin-top:0}
+ .intel-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"label status" "conf checked" "summary summary" "source source";gap:6px 8px;padding:10px}
+ .intel-link{justify-self:start;justify-content:flex-start}
 }
 @media (max-width:700px){
  .row{grid-template-columns:32px minmax(0,1fr) auto;gap:7px 8px;padding:10px}
@@ -290,7 +384,7 @@ button:disabled{opacity:.6;cursor:progress}
 <body data-mode="light">
 <main class="wrap">
   <header class="head">
-    <div class="brand"><div class="mark" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 28 28"><path d="M14 3.5l8.5 3.2v6.6c0 5.2-3.5 9.3-8.5 11.2-5-1.9-8.5-6-8.5-11.2V6.7L14 3.5z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M9.8 14.2l3 3 5.6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h1>Vendorius</h1><span class="brand-sub">Supplier Risk Triage</span></div><span class="expbadge" title="Experimental build: includes Astra exploration changes not on production">Experimental</span>
+    <div class="brand"><div class="mark" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 28 28"><path d="M14 3.5l8.5 3.2v6.6c0 5.2-3.5 9.3-8.5 11.2-5-1.9-8.5-6-8.5-11.2V6.7L14 3.5z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M9.8 14.2l3 3 5.6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h1>Vendorius</h1><span class="brand-sub">Supplier Risk Triage</span></div><span class="expbadge" title="Experimental v3 reviewer build">Experimental</span>
     <button type="button" class="mode" id="mode" aria-pressed="false" aria-label="Toggle dark mode"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.6" fill="currentColor"/><path d="M10 1.8v2.2M10 16v2.2M1.8 10H4M16 10h2.2M4.2 4.2l1.6 1.6M14.2 14.2l1.6 1.6M4.2 15.8l1.6-1.6M14.2 5.8l1.6-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
   </header>
   <form class="slab assess" id="triage-form" aria-label="Assess a supplier">
@@ -307,13 +401,23 @@ button:disabled{opacity:.6;cursor:progress}
   <section id="brief" class="hidden" aria-label="Triage Brief">
     <div class="verdict" id="verdict"></div>
     <div class="rag" id="rag" aria-label="Check status"></div>
-    <div class="slab panel" id="ask">
-      <div class="phead"><h2>Ask Vendor<span class="mono" id="qcount">0</span></h2>
-        <button type="button" class="btn btn-tonal" id="copyq"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8.5" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3 10.5V3.8C3 2.8 3.8 2 4.8 2H10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>Copy all</span></button></div>
+    <div class="slab panel" id="ask" aria-label="Ask Vendor Pack">
+      <div class="phead">
+        <div class="phead-left"><h2>Ask Vendor<span class="mono" id="qcount">0</span></h2><span class="qsplit mono" id="qsplit"></span></div>
+        <button type="button" class="btn btn-tonal" id="copyq"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8.5" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3 10.5V3.8C3 2.8 3.8 2 4.8 2H10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>Copy all</span></button>
+      </div>
       <ol class="q-list" id="qlist"></ol>
+      <div class="empty hidden" id="qempty">No open Ask Vendor gaps or gated document requests for this run.</div>
     </div>
-    <div class="slab panel hidden" id="intel" aria-label="Intelligence"></div>
-    <div class="slab panel" id="checks">
+    <div class="slab panel" id="assurance" aria-label="Assurance Documents">
+      <div class="phead">
+        <div class="phead-left"><h2>Assurance Documents<span class="mono" id="acount">0</span></h2></div>
+        <div class="phead-right" id="tc-slot"></div>
+      </div>
+      <div id="adoc-body"></div>
+    </div>
+    <div class="slab panel" id="intel" aria-label="Intelligence"></div>
+    <div class="slab panel" id="checks" aria-label="Checks">
       <div class="phead"><h2>Checks</h2><div class="filters" id="filters" role="group" aria-label="Filter checks"></div></div>
       <div class="rows" id="rows"></div>
     </div>
@@ -328,6 +432,44 @@ button:disabled{opacity:.6;cursor:progress}
   const $ = (id) => document.getElementById(id);
   const escapeHtml = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const LABEL = {GREEN:"Green", AMBER:"Amber", RED:"Red", ASK_VENDOR:"Ask Vendor", "N/A":"N/A"};
+  const CONF_LABEL = {high:"High confidence", medium:"Medium confidence", low:"Low confidence"};
+  const FRESH_LABEL = {current:"Current", expiring_soon:"Expiring soon", expired:"Expired", undated:"Undated", unknown:"Unknown"};
+  const INTEL_STATUS_LABEL = {clear:"Clear", info:"Info", watch:"Watch", alert:"Alert", ask_vendor:"Ask Vendor"};
+  const DOC_TYPE_LABEL = {
+    iso27001:"ISO 27001",
+    iso27701:"ISO 27701",
+    iso22301:"ISO 22301",
+    iso9001:"ISO 9001",
+    soc2:"SOC 2",
+    soc3:"SOC 3",
+    cyber_essentials:"Cyber Essentials",
+    csa_star:"CSA STAR",
+    pci_dss:"PCI DSS",
+    pen_test:"Pen Test",
+    cyber_insurance:"Cyber Insurance",
+    dlp_controls:"DLP Controls",
+    incident_response:"Incident Response",
+    bcp_dr:"BCP / DR",
+    vuln_disclosure:"Vuln Disclosure",
+    acceptable_use:"Acceptable Use",
+    encryption_kms:"Encryption & KMS",
+    access_control:"Access Control",
+    secure_sdlc:"Secure SDLC",
+    privacy_dpa:"Privacy / DPA",
+    modern_slavery_esg:"Modern Slavery / ESG"
+  };
+  const SIGNAL_LABEL = {
+    kev_exposure:"CISA KEV Exposure",
+    osv_advisories:"OSV Advisories",
+    security_txt:"security.txt",
+    lookalike_domains:"Lookalike Domains",
+    email_security:"Email Security",
+    tls_hygiene:"TLS Hygiene",
+    status_incidents:"Status Incidents",
+    ics_advisories:"ICS Advisories",
+    hibp_breaches:"HIBP Breaches",
+    regulatory_actions:"Regulatory Actions"
+  };
   const SHORT = {
     C01:"Certifications & Attestations",
     C02:"Data Residency & Transfers",
@@ -364,8 +506,10 @@ button:disabled{opacity:.6;cursor:progress}
   let cat = "All";
 
   const safeHref = (url) => {
+    const raw = String(url ?? "").trim();
+    if (!raw || !/^https?:\/\//i.test(raw)) return "";
     try {
-      const u = new URL(String(url), location.href);
+      const u = new URL(raw);
       if (u.protocol === "http:" || u.protocol === "https:") return u.href;
     } catch {}
     return "";
@@ -416,17 +560,38 @@ button:disabled{opacity:.6;cursor:progress}
     return { level: tier.level, name };
   };
 
-  const phrase = (f) => {
-    const s = String(f.summary || "").replace(/\s+/g, " ").trim();
-    if (!s) return f.status === "ASK_VENDOR" ? "Not publicly stated" : "—";
-    if (s.length <= 92) return s;
-    return s.slice(0, 90).replace(/\s+\S*$/, "") + "…";
+  const normConfidence = (val) => {
+    const s = String(val || "").trim().toLowerCase();
+    return (s === "high" || s === "medium" || s === "low") ? s : "";
+  };
+
+  const deriveFindingConfidence = (f) => {
+    const explicit = normConfidence(f && f.confidence);
+    if (explicit) return explicit;
+    if (!f || f.status === "N/A") return "";
+    const prov = String(f.provenance || "").trim().toLowerCase();
+    if (prov === "verified primary" || prov === "registry verified") return "high";
+    if (prov === "stated policy" || prov === "public pdf") return "medium";
+    if (prov === "self-claimed" || prov === "trust centre listing" || prov === "vendor web page" || prov === "ask vendor") return "low";
+    return f.status === "ASK_VENDOR" ? "low" : "medium";
+  };
+
+  const confidenceChip = (level) => {
+    const c = normConfidence(level);
+    if (!c) return "";
+    return '<span class="chip conf conf-' + c + '" data-confidence="' + c + '">' + CONF_LABEL[c] + "</span>";
+  };
+
+  const shortChecked = (ts) => {
+    const s = String(ts || "").trim();
+    if (!s) return "—";
+    return s.length > 16 ? s.slice(0, 16).replace("T", " ") : s;
   };
 
   const linkHtml = (url, label) => {
     const href = safeHref(url);
     if (!href) return '<span class="src none">—</span>';
-    return '<a class="src" href="' + escapeHtml(href) + '" target="_blank" rel="noopener noreferrer" title="' + escapeHtml(label) + '">' + escapeHtml(label) + ' <span aria-hidden="true">↗</span></a>';
+    return '<a class="src" href="' + escapeHtml(href) + '" target="_blank" rel="noopener noreferrer" title="' + escapeHtml(url) + '">' + escapeHtml(label) + ' <span aria-hidden="true">↗</span></a>';
   };
 
   const pill = (s) => {
@@ -434,6 +599,50 @@ button:disabled{opacity:.6;cursor:progress}
     const cls = s === "N/A" ? "NA" : key;
     return '<span class="st ' + escapeHtml(cls) + '"><i></i>' + escapeHtml(LABEL[s] || s) + '</span>';
   };
+
+  function buildAskVendorPack(r) {
+    const items = [];
+    const qs = Array.isArray(r.follow_up_questions) ? r.follow_up_questions : [];
+    for (const q of qs) {
+      if (!q || !q.question) continue;
+      items.push({
+        kind: "gap",
+        tag: "Check Gap",
+        code: String(q.check_id || "GAP"),
+        question: String(q.question).trim(),
+        url: "",
+        title: String(q.check_name || "")
+      });
+    }
+    const tc = (r.trust_centre && typeof r.trust_centre === "object") ? r.trust_centre : {};
+    const gated = Array.isArray(tc.gated_documents) ? tc.gated_documents : [];
+    for (const g of gated) {
+      if (!g) continue;
+      const typeCode = DOC_TYPE_LABEL[g.type] || String(g.type || "Gated");
+      const title = String(g.title || typeCode).trim();
+      const qText = String(g.ask_question || "").trim() || ("Please provide access to the gated document: " + title + ".");
+      items.push({
+        kind: "gated",
+        tag: "Gated Doc Request",
+        code: typeCode,
+        question: qText,
+        url: String(g.url || "").trim(),
+        title
+      });
+    }
+    return items;
+  }
+
+  function formatAskPackForCopy(r, items) {
+    const vendor = r.vendor_name || domainOf(r) || "Supplier";
+    const url = r.vendor_url ? " (" + r.vendor_url + ")" : "";
+    const lines = ["Ask Vendor Pack — " + vendor + url, ""];
+    items.forEach((item, idx) => {
+      const gatePart = item.url ? " (Gate: " + item.url + ")" : "";
+      lines.push((idx + 1) + ". [" + item.tag + " | " + item.code + "] " + item.question + gatePart);
+    });
+    return lines.join("\n");
+  }
 
   function downloadBlob(name, blob) {
     const a = document.createElement("a");
@@ -490,30 +699,176 @@ button:disabled{opacity:.6;cursor:progress}
     }
   }
 
-  function renderIntel(r) {
-    const h = r.breach_history;
-    const box = $("intel");
-    if (!h) { box.classList.add("hidden"); box.innerHTML = ""; return; }
-    box.classList.remove("hidden");
-    const a = (u, label) => { const href = safeHref(u); return href ? '<a href="' + escapeHtml(href) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(label) + "</a>" : escapeHtml(label); };
-    const src = a(h.provider_url, "Have I Been Pwned") + " · " + a(h.source_url, "catalogue") + " · " + a(h.licence_url, "CC BY 4.0");
-    let body;
-    const matches = h.matches || [];
-    if (matches.length) {
-      body = '<p class="intel-body"><span class="intel-tag review">Review</span> Verified catalogue records for <span class="mono">' + escapeHtml(h.domain || "") + '</span>. Confirm ownership at the time, impact and remediation with the supplier.</p>' +
-        '<ul class="intel-list">' + matches.map((m) => "<li>" + escapeHtml(m.name) + " — breach date " + escapeHtml(m.breach_date) + " (" + a(m.source_url, "source") + ")</li>").join("") + "</ul>";
-    } else {
-      const reasons = {
-        no_verified_match: "No eligible exact domain match in the public catalogue. This cannot rule out incidents.",
-        invalid_domain: "No usable supplier domain.",
-        unavailable: "Catalogue unavailable or unreadable.",
-      };
-      body = '<p class="intel-body"><span class="intel-tag ask">Ask Vendor</span> ' + escapeHtml(reasons[h.reason] || "No breach history available.") + " Request incident history and remediation details.</p>";
+  function renderAssurance(r) {
+    const docs = Array.isArray(r.assurance_documents) ? r.assurance_documents : [];
+    const tc = (r.trust_centre && typeof r.trust_centre === "object") ? r.trust_centre : {};
+    const gatedCount = Array.isArray(tc.gated_documents) ? tc.gated_documents.length : 0;
+    $("acount").textContent = String(docs.length);
+
+    const tcSlot = $("tc-slot");
+    const tcBits = [];
+    const tcHref = safeHref(tc.url);
+    if (tc.platform || tcHref) {
+      const label = tc.platform ? "Trust Centre · " + tc.platform : "Trust Centre";
+      if (tcHref) {
+        tcBits.push('<a class="tc-badge" href="' + escapeHtml(tcHref) + '" target="_blank" rel="noopener noreferrer" title="' + escapeHtml(tc.url) + '"><span class="tc-dot" aria-hidden="true"></span><span>' + escapeHtml(label) + '</span><span aria-hidden="true">↗</span></a>');
+      } else {
+        tcBits.push('<span class="tc-badge"><span class="tc-dot" aria-hidden="true"></span><span>' + escapeHtml(label) + '</span></span>');
+      }
     }
-    box.innerHTML = '<div class="phead"><h2>Intelligence</h2><span class="mono" style="font-size:12px;color:var(--muted)">unscored</span></div>' +
-      '<p class="intel-src"><b>Breach history</b> · ' + src + (h.checked_at ? " · checked " + escapeHtml(String(h.checked_at).slice(0, 10)) : "") + "</p>" +
-      body +
-      '<p class="intel-note">Snapshot comparison with earlier runs is CLI-only (<span class="mono">--previous-dir</span>); the hosted app is stateless and keeps no earlier runs.</p>';
+    if (gatedCount > 0) {
+      tcBits.push('<span class="chip">' + escapeHtml(gatedCount) + " gated</span>");
+    }
+    tcSlot.innerHTML = tcBits.join("");
+
+    const body = $("adoc-body");
+    if (!docs.length) {
+      body.innerHTML = '<div class="empty">No public assurance documents catalogued — <strong>Ask Vendor</strong> for current certificates, audit reports and policies.</div>';
+      return;
+    }
+
+    const statusSlug = (s) => {
+      const v = String(s || "Missing").trim().toLowerCase().replace(/\s+/g, "-");
+      return ["verified","found","self-claimed","gated","missing"].includes(v) ? v : "missing";
+    };
+    const provSlug = (p) => {
+      const v = String(p || "").trim().toLowerCase();
+      if (v === "registry verified") return "prov-registry";
+      if (v === "public pdf") return "prov-pdf";
+      if (v === "trust centre listing") return "prov-trust";
+      if (v === "vendor web page") return "prov-web";
+      return "prov-missing";
+    };
+
+    const rowsHtml = docs.map((d) => {
+      const label = String(d.label || DOC_TYPE_LABEL[d.type] || d.type || "Assurance document").trim();
+      const title = String(d.title || "").trim();
+      const status = String(d.status || "Missing").trim();
+      const stCls = statusSlug(status);
+      const issuer = String(d.issuer || "").trim();
+      const identifier = String(d.identifier || "").trim();
+      const issued = String(d.issued || "").trim();
+      const expires = String(d.expires || "").trim();
+      const freshKey = String(d.freshness || "unknown").trim().toLowerCase();
+      const freshLbl = FRESH_LABEL[freshKey] || "Unknown";
+      const prov = String(d.provenance || "Missing").trim();
+      const summary = String(d.summary || "").replace(/\s+/g, " ").trim();
+      const url = String(d.url || "").trim();
+      const gated = Boolean(d.gated) || status === "Gated";
+
+      const dateBits = [];
+      if (issued) dateBits.push("Issued " + issued);
+      if (expires) dateBits.push("Expires " + expires);
+      const linkLabel = url ? (gated ? "Gate · " + shortSource(url) : shortSource(url)) : "";
+
+      return '<tr data-doc-type="' + escapeHtml(d.type || "") + '" data-doc-status="' + escapeHtml(status) + '">' +
+        '<td class="ac-doc"><div class="adoc-label">' + escapeHtml(label) + "</div>" +
+          (title && title.toLowerCase() !== label.toLowerCase() ? '<div class="adoc-sub">' + escapeHtml(title) + "</div>" : "") +
+          (identifier ? '<span class="adoc-id mono">' + escapeHtml(identifier) + "</span>" : "") +
+        "</td>" +
+        '<td class="ac-status"><span class="ast ast-' + stCls + '"><i></i>' + escapeHtml(status) + "</span></td>" +
+        '<td class="ac-issuer"><div class="adoc-issuer">' + escapeHtml(issuer || "—") + "</div>" +
+          (dateBits.length ? '<div class="adoc-dates mono">' + escapeHtml(dateBits.join(" · ")) + "</div>" : "") +
+          '<span class="chip afresh afresh-' + escapeHtml(FRESH_LABEL[freshKey] ? freshKey : "unknown") + '">' + escapeHtml(freshLbl) + "</span>" +
+        "</td>" +
+        '<td class="ac-prov"><div class="chips"><span class="chip prov ' + provSlug(prov) + '">' + escapeHtml(prov) + "</span>" +
+          confidenceChip(d.confidence) +
+        "</div></td>" +
+        '<td class="ac-sum"><p class="adoc-sum' + (status === "Missing" ? " muted" : "") + '">' +
+          escapeHtml(summary || (status === "Missing" ? "No public evidence found — Ask Vendor." : "—")) +
+        "</p>" +
+          '<div class="adoc-src">' + (url ? linkHtml(url, linkLabel) : '<span class="src none">' + (status === "Missing" ? "Ask Vendor" : "—") + "</span>") + "</div>" +
+        "</td>" +
+      "</tr>";
+    }).join("");
+
+    body.innerHTML =
+      '<div class="adoc-wrap"><table class="adoc-table">' +
+      "<thead><tr><th>Document</th><th>Status</th><th>Issuer &amp; Freshness</th><th>Provenance</th><th>Summary &amp; Public Link</th></tr></thead>" +
+      "<tbody>" + rowsHtml + "</tbody></table></div>";
+  }
+
+  function renderIntel(r) {
+    const box = $("intel");
+    box.classList.remove("hidden");
+    const intel = (r.intelligence && typeof r.intelligence === "object") ? r.intelligence : null;
+    const signals = (intel && Array.isArray(intel.signals)) ? intel.signals : [];
+    const h = r.breach_history;
+    const a = (u, label) => {
+      const href = safeHref(u);
+      return href ? '<a href="' + escapeHtml(href) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(label) + "</a>" : escapeHtml(label);
+    };
+
+    const checkedHeader = (intel && intel.checked_at) || (h && h.checked_at) || "";
+    const headHtml =
+      '<div class="phead">' +
+        '<div class="phead-left"><h2>Intelligence<span class="mono" id="icount">' + escapeHtml(signals.length || (h ? 1 : 0)) + "</span></h2></div>" +
+        '<div class="phead-right"><span class="chip unscored-chip">Unscored by default</span>' +
+        (checkedHeader ? '<span class="mono intel-checked">Checked ' + escapeHtml(shortChecked(checkedHeader)) + "</span>" : "") +
+        "</div>" +
+      "</div>";
+
+    if (signals.length > 0) {
+      const rowsHtml = signals.map((s) => {
+        const stRaw = String(s.status || "ask_vendor").trim().toLowerCase();
+        const stKey = INTEL_STATUS_LABEL[stRaw] ? stRaw : "ask_vendor";
+        const label = String(s.label || SIGNAL_LABEL[s.id] || s.id || "Signal").trim();
+        const summary = String(s.summary || "").replace(/\s+/g, " ").trim() || "No details returned — Ask Vendor.";
+        const checked = shortChecked(s.checked_at || (intel && intel.checked_at));
+        const url = String(s.url || "").trim();
+        return '<article class="intel-row raised" data-signal="' + escapeHtml(s.id || "") + '" data-ist="' + stKey + '">' +
+          '<div class="intel-label">' + escapeHtml(label) + "</div>" +
+          '<div class="intel-status"><span class="ist ist-' + stKey + '"><i></i>' + escapeHtml(INTEL_STATUS_LABEL[stKey]) + "</span></div>" +
+          '<div class="intel-conf">' + (confidenceChip(s.confidence) || '<span class="chip conf conf-low">Low confidence</span>') + "</div>" +
+          '<p class="intel-summary">' + escapeHtml(summary) + "</p>" +
+          '<span class="intel-time mono" title="' + escapeHtml(s.checked_at || (intel && intel.checked_at) || "") + '">' + escapeHtml(checked) + "</span>" +
+          '<div class="intel-link">' + (url ? linkHtml(url, shortSource(url)) : '<span class="src none">—</span>') + "</div>" +
+        "</article>";
+      }).join("");
+
+      let noteHtml = '<p class="intel-note">Unscored by default — informs manual review without changing the rubric score or tier.</p>';
+      if (h && h.provider_url) {
+        const src = a(h.provider_url, "Have I Been Pwned") + " · " + a(h.source_url, "catalogue") + " · " + a(h.licence_url, "CC BY 4.0");
+        noteHtml += '<p class="intel-note">Breach catalogue attribution: ' + src + ".</p>";
+      }
+      box.innerHTML = headHtml + '<div class="intel-rows">' + rowsHtml + "</div>" + noteHtml;
+      return;
+    }
+
+    if (h) {
+      const src = a(h.provider_url, "Have I Been Pwned") + " · " + a(h.source_url, "catalogue") + " · " + a(h.licence_url, "CC BY 4.0");
+      const matches = h.matches || [];
+      const stKey = matches.length ? "watch" : "ask_vendor";
+      const conf = matches.length ? "high" : "low";
+      let summaryText;
+      let matchList = "";
+      if (matches.length) {
+        summaryText = "Verified catalogue records for " + (h.domain || "domain") + " (" + matches.length + "). Confirm historical ownership, impact and remediation with the supplier.";
+        matchList = '<ul class="intel-list">' + matches.map((m) => "<li>" + escapeHtml(m.name) + " — breach date " + escapeHtml(m.breach_date) + " (" + a(m.source_url, "source") + ")</li>").join("") + "</ul>";
+      } else {
+        const reasons = {
+          no_verified_match: "No eligible exact domain match in the public catalogue. This cannot rule out incidents.",
+          invalid_domain: "No usable supplier domain.",
+          unavailable: "Catalogue unavailable or unreadable."
+        };
+        summaryText = (reasons[h.reason] || "No breach history available.") + " Request incident history and remediation details.";
+      }
+      const rowHtml =
+        '<article class="intel-row raised" data-signal="hibp_breaches" data-ist="' + stKey + '">' +
+          '<div class="intel-label">HIBP Breaches</div>' +
+          '<div class="intel-status"><span class="ist ist-' + stKey + '"><i></i>' + escapeHtml(INTEL_STATUS_LABEL[stKey]) + "</span></div>" +
+          '<div class="intel-conf">' + confidenceChip(conf) + "</div>" +
+          '<p class="intel-summary">' + escapeHtml(summaryText) + "</p>" +
+          '<span class="intel-time mono">' + escapeHtml(shortChecked(h.checked_at)) + "</span>" +
+          '<div class="intel-link">' + linkHtml(h.source_url, shortSource(h.source_url)) + "</div>" +
+        "</article>";
+      box.innerHTML = headHtml + '<div class="intel-rows">' + rowHtml + "</div>" + matchList +
+        '<p class="intel-note">Source: ' + src + " · Unscored by default; informs review without changing the rubric score.</p>";
+      return;
+    }
+
+    box.innerHTML = headHtml +
+      '<div class="empty">No public intelligence signals captured for this run — <strong>Ask Vendor</strong> for incident history and external security posture disclosures.</div>';
   }
 
   function renderVerdict(r) {
@@ -549,10 +904,27 @@ button:disabled{opacity:.6;cursor:progress}
   }
 
   function renderQuestions(r) {
-    const qs = r.follow_up_questions || [];
-    $("qcount").textContent = String(qs.length);
-    $("ask").classList.toggle("hidden", qs.length === 0);
-    $("qlist").innerHTML = qs.map((q, i) => '<li class="q raised"><span class="qnum mono">' + (i + 1) + '</span><span class="qid">' + escapeHtml(q.check_id) + "</span><span>" + escapeHtml(q.question) + "</span></li>").join("");
+    const items = buildAskVendorPack(r);
+    const gapCount = items.filter((i) => i.kind === "gap").length;
+    const gatedCount = items.filter((i) => i.kind === "gated").length;
+    $("qcount").textContent = String(items.length);
+    const splitBits = [];
+    if (gapCount) splitBits.push(gapCount + " gap" + (gapCount === 1 ? "" : "s"));
+    if (gatedCount) splitBits.push(gatedCount + " gated");
+    $("qsplit").textContent = splitBits.join(" · ");
+    $("copyq").disabled = items.length === 0;
+    $("qempty").classList.toggle("hidden", items.length > 0);
+    $("qlist").classList.toggle("hidden", items.length === 0);
+    $("qlist").innerHTML = items.map((item, i) => {
+      const gateLink = item.url ? linkHtml(item.url, "Gate") : "";
+      return '<li class="q raised" data-qkind="' + item.kind + '">' +
+        '<span class="qnum mono">' + (i + 1) + "</span>" +
+        '<div class="qbody">' +
+          '<div class="qmeta"><span class="qtag ' + item.kind + '">' + escapeHtml(item.tag) + '</span><span class="qid">' + escapeHtml(item.code) + "</span>" + gateLink + "</div>" +
+          '<span class="qtext">' + escapeHtml(item.question) + "</span>" +
+        "</div>" +
+      "</li>";
+    }).join("");
   }
 
   function renderChecks() {
@@ -581,6 +953,7 @@ button:disabled{opacity:.6;cursor:progress}
       const question = c.status === "ASK_VENDOR" ? (c.question || questions.get(c.check_id) || "") : "";
       const provenance = c.provenance || (c.status === "ASK_VENDOR" ? "Ask Vendor" : "");
       const provClass = {"Verified Primary":"verified","Stated Policy":"stated","Self-Claimed":"claimed"}[provenance] || "";
+      const conf = deriveFindingConfidence(c);
       let fresh = "";
       const matching = (r.policy_freshness || []).filter((f) => srcs.includes(f.url));
       const policy = matching.find((f) => f.stale) || matching[0];
@@ -614,7 +987,8 @@ button:disabled{opacity:.6;cursor:progress}
         (question ? '<p class="check-question"><b>Ask:</b> ' + escapeHtml(question) + '</p>' : '') +
         '</div>' +
         '<div class="check-meta"><div class="chips">' +
-        (provenance ? '<span class="chip prov ' + provClass + '">' + escapeHtml(provenance) + '</span>' : '') + fresh +
+        (provenance ? '<span class="chip prov ' + provClass + '">' + escapeHtml(provenance) + '</span>' : '') +
+        confidenceChip(conf) + fresh +
         '</div>' + (links ? '<div class="links">' + links + '</div>' : '') + '</div>' +
         '</article>';
     }).join("") : '<div class="empty">No checks</div>';
@@ -659,6 +1033,7 @@ button:disabled{opacity:.6;cursor:progress}
     renderVerdict(r);
     renderRag(r);
     renderQuestions(r);
+    renderAssurance(r);
     renderIntel(r);
     renderChecks();
     renderLibrary();
@@ -684,9 +1059,28 @@ button:disabled{opacity:.6;cursor:progress}
   };
   $("copyq").onclick = async (e) => {
     const b = e.currentTarget.querySelector("span");
-    const qs = (payload && payload.result && payload.result.follow_up_questions) || [];
-    const text = qs.map((q, i) => (i + 1) + ". [" + q.check_id + "] " + q.question).join("\n");
-    try { await navigator.clipboard.writeText(text); } catch {}
+    const r = (payload && payload.result) || {};
+    const items = buildAskVendorPack(r);
+    if (!items.length) return;
+    const text = formatAskPackForCopy(r, items);
+    let ok = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      }
+    } catch {}
+    if (!ok && document.execCommand) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); } catch {}
+      ta.remove();
+    }
     b.textContent = "Copied";
     setTimeout(() => { b.textContent = "Copy all"; }, 1400);
   };

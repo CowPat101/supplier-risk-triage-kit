@@ -18,6 +18,7 @@ from typing import Any
 from .collector import normalise_vendor_input, ssrf_block_reason
 from .breaches import BreachCatalogue
 from .engine import run_triage
+from .evaluator import assurance_rubric
 from .models import TriageResult
 from .renderer import build_document_bundle_zip, render_html, render_markdown
 from .questions import questions_for_missing_evidence
@@ -155,6 +156,7 @@ class TriageWebApp:
 
             def web_triage(*args: Any, **kwargs: Any) -> TriageResult:
                 kwargs.setdefault("breach_catalogue", catalogue)
+                kwargs.setdefault("include_assurance_checks", True)
                 return run_triage(*args, **kwargs)
 
             self.execute_triage = web_triage
@@ -353,9 +355,10 @@ class TriageWebApp:
 
         run_id = self.store.put(result)
         result_data = result.to_dict(include_preview=True)
+        active_rubric = assurance_rubric(self.rubric_cache) if len(result_data["findings"]) > len(self.rubric_cache.get("checks", [])) else self.rubric_cache
         payload: dict[str, Any] = {
             "check_questions": questions_for_missing_evidence(
-                result.vendor_name, result.use_case, result_data["findings"], self.rubric_cache
+                result.vendor_name, result.use_case, result_data["findings"], active_rubric
             ),
             "run_id": run_id,
             "benchmark_slug": None,

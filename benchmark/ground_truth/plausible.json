@@ -83,23 +83,75 @@
     }
   ],
   "labels": {
-    "C01": ["ASK_VENDOR", "assurance"],
-    "C02": ["AMBER", "location"],
-    "C03": ["AMBER", "terms"],
-    "C04": ["GREEN", "breach"],
-    "C05": ["AMBER", "sso", "auth"],
-    "C06": ["AMBER", "transport", "purge"],
-    "C07": ["GREEN", "recovery", "status"],
-    "C08": ["AMBER", "channel"],
-    "C09": ["ASK_VENDOR", "channel"],
-    "C10": ["GREEN", "removal", "purge"],
-    "C11": ["AMBER", "hosting", "suppliers"],
-    "C12": ["N/A"],
-    "C13": ["N/A"],
-    "C14": ["N/A"],
-    "C15": ["N/A"],
-    "C16": ["N/A"],
-    "C17": ["N/A"],
-    "C18": ["N/A"]
+    "C01": [
+      "RED",
+      "assurance"
+    ],
+    "C02": [
+      "AMBER",
+      "location"
+    ],
+    "C03": [
+      "AMBER",
+      "terms"
+    ],
+    "C04": [
+      "GREEN",
+      "breach"
+    ],
+    "C05": [
+      "AMBER",
+      "sso",
+      "auth"
+    ],
+    "C06": [
+      "AMBER",
+      "transport",
+      "purge"
+    ],
+    "C07": [
+      "GREEN",
+      "recovery",
+      "status"
+    ],
+    "C08": [
+      "AMBER",
+      "channel"
+    ],
+    "C09": [
+      "ASK_VENDOR",
+      "channel"
+    ],
+    "C10": [
+      "GREEN",
+      "removal",
+      "purge"
+    ],
+    "C11": [
+      "AMBER",
+      "hosting",
+      "suppliers"
+    ],
+    "C12": [
+      "N/A"
+    ],
+    "C13": [
+      "N/A"
+    ],
+    "C14": [
+      "N/A"
+    ],
+    "C15": [
+      "N/A"
+    ],
+    "C16": [
+      "N/A"
+    ],
+    "C17": [
+      "N/A"
+    ],
+    "C18": [
+      "N/A"
+    ]
   }
 }

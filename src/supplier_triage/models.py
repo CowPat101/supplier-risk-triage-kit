@@ -160,6 +160,9 @@ class TriageResult:
     # Class defaults keep older cached reports readable after an upgrade.
     breach_history: dict[str, Any] | None = None
     snapshot_diff: dict[str, Any] | None = None
+    assurance_documents: list[dict[str, Any]] = field(default_factory=list)
+    trust_centre: dict[str, Any] = field(default_factory=dict)
+    intelligence: dict[str, Any] = field(default_factory=dict)
 
     def status_counts(self) -> dict[str, int]:
         counts = {s: 0 for s in VALID_STATUSES}
@@ -232,6 +235,9 @@ class TriageResult:
             "tier": self.tier.to_dict(),
             "status_counts": self.status_counts(),
             "fetch_counts": self.fetch_counts(),
+            "assurance_documents": self.assurance_documents,
+            "trust_centre": self.trust_centre,
+            "intelligence": self.intelligence,
             "findings": [f.to_dict() for f in self.findings],
             "follow_up_questions": [q.to_dict() for q in self.follow_up_questions],
             "documents": [d.to_public_dict(include_preview=include_preview) for d in self.documents],
