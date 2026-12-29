@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import re
 from typing import Any
 
+from . import attribution
 from .collector import is_garbled_text_line
 from .discovery import (
     extract_bug_bounty_links,
@@ -137,6 +138,50 @@ def _score_doc_relevance(
     return score
 
 
+def _own_claim_candidates(doc: FetchedDocument, regex: re.Pattern, neg_regex: re.Pattern | None) -> list[tuple[str, str]]:
+    """Certification mentions that are about the supplier itself."""
+    context = attribution.page_context(doc.final_url)
+    names = attribution.names_from_url(doc.final_url)
+    sents = attribution.sentences(doc.extracted_text)
+    found: list[tuple[str, str]] = []
+    for i, sent in enumerate(sents):
+        if len(sent) < 15 or is_garbled_text_line(sent):
+            continue
+        matches = [m for m in regex.finditer(sent) if not attribution.foreign_claim(sent, m.start(), m.end())]
+        if not matches or (neg_regex and neg_regex.search(sent)):
+            continue
+        if context == "register":
+            continue
+        m = matches[0]
+        following = sents[i + 1] if i + 1 < len(sents) else ""
+        if attribution.is_question(sent):
+            pol = attribution.answer_polarity(sent, following) if context != "editorial" else ""
+            if not pol:
+                continue
+            found.append((f"{sent} {following}", pol))
+        else:
+            if context == "editorial" and not attribution.own_voice(sent, m.start(), names):
+                continue
+            found.append((sent, classify_claim_polarity(sent, m.start(), m.end())))
+        if found[-1][1] == "affirmed":
+            break
+    return found
+
+
+def _without_foreign_claims(docs: list[FetchedDocument]) -> list[FetchedDocument]:
+    """Drop mentions of other companies' certificates so they cannot verify the supplier's."""
+    any_cert = re.compile(r"\b(?:iso(?:/iec)?\s*\d{4,5}|soc\s*[123]|cyber\s+essentials)\b", re.IGNORECASE)
+    cleaned = []
+    for doc in docs:
+        if not doc.extracted_text or not any_cert.search(doc.extracted_text):
+            cleaned.append(doc)
+            continue
+        sents = attribution.sentences(doc.extracted_text)
+        kept = [s for s in sents if not ((m := any_cert.search(s)) and attribution.foreign_claim(s, m.start(), m.end()))]
+        cleaned.append(doc if len(kept) == len(sents) else replace(doc, extracted_text="\n".join(kept)))
+    return cleaned
+
+
 def _find_hits(
     docs: list[FetchedDocument],
     pattern: str,
@@ -148,6 +193,7 @@ def _find_hits(
     preferred_categories: tuple[str, ...] = (),
     exclude_url_pattern: str | None = None,
     flags: int = re.IGNORECASE,
+    own_claims: bool = False,
 ) -> list[EvidenceHit]:
     regex = re.compile(pattern, flags)
     neg_regex = re.compile(negative_pattern, flags) if negative_pattern else None
@@ -172,25 +218,32 @@ def _find_hits(
             preferred_categories=preferred_categories,
         )
         best_hit: EvidenceHit | None = None
-        for sent in split_sentences(doc.extracted_text):
-            m = regex.search(sent)
-            if m:
-                if neg_regex and neg_regex.search(sent):
-                    continue
-                pol = classify_claim_polarity(sent, m.start(), m.end())
-                cand = EvidenceHit(
-                    url=doc.final_url,
-                    snippet=clip_snippet(sent),
-                    tag=tag,
-                    category=doc.category,
-                    relevance=rel,
-                    polarity=pol,
-                )
-                if pol == "affirmed":
-                    best_hit = cand
-                    break
-                if best_hit is None or POLARITY_RANK[pol] > POLARITY_RANK[best_hit.polarity]:
-                    best_hit = cand
+        if own_claims:
+            candidates = _own_claim_candidates(doc, regex, neg_regex)
+        else:
+            candidates = []
+            for sent in split_sentences(doc.extracted_text):
+                m = regex.search(sent)
+                if m:
+                    if neg_regex and neg_regex.search(sent):
+                        continue
+                    candidates.append((sent, classify_claim_polarity(sent, m.start(), m.end())))
+                    if candidates[-1][1] == "affirmed":
+                        break
+        for sent, pol in candidates:
+            cand = EvidenceHit(
+                url=doc.final_url,
+                snippet=clip_snippet(sent),
+                tag=tag,
+                category=doc.category,
+                relevance=rel,
+                polarity=pol,
+            )
+            if pol == "affirmed":
+                best_hit = cand
+                break
+            if best_hit is None or POLARITY_RANK[pol] > POLARITY_RANK[best_hit.polarity]:
+                best_hit = cand
         if best_hit is not None:
             hits.append(best_hit)
             seen_urls.add(doc.final_url)
@@ -430,19 +483,20 @@ def eval_c01_iso_attestations(check_cfg: dict[str, Any], docs: list[FetchedDocum
     # Never cite an ICO registration page as primary evidence for ISO / SOC 2 certifications
     excl_ico = r"(?:/ico(?:/|$)|ico\.org\.uk|information-commissioner)"
 
-    iso27001 = _find_hits(docs, r"\biso(?:/iec)?\s*27001\b", "ISO 27001", negative_pattern=cloud_host_neg, preferred_url_pattern=pref_url, demoted_url_pattern=demote_url, preferred_categories=pref_cats, exclude_url_pattern=excl_ico)
-    iso27701 = _find_hits(docs, r"\biso(?:/iec)?\s*27701\b", "ISO 27701", negative_pattern=cloud_host_neg, preferred_url_pattern=pref_url, demoted_url_pattern=demote_url, preferred_categories=pref_cats, exclude_url_pattern=excl_ico)
-    iso22301 = _find_hits(docs, r"\biso\s*22301\b", "ISO 22301", negative_pattern=cloud_host_neg, preferred_url_pattern=pref_url, demoted_url_pattern=demote_url, preferred_categories=pref_cats, exclude_url_pattern=excl_ico)
-    iso42001 = _find_hits(docs, r"\biso(?:/iec)?\s*42001\b", "ISO 42001", negative_pattern=cloud_host_neg, preferred_url_pattern=pref_url, demoted_url_pattern=demote_url, preferred_categories=pref_cats, exclude_url_pattern=excl_ico)
-    ce_plus = _find_hits(docs, r"\bcyber\s+essentials\s+plus\b", "Cyber Essentials Plus", negative_pattern=cloud_host_neg, preferred_url_pattern=pref_url, demoted_url_pattern=demote_url, preferred_categories=pref_cats, exclude_url_pattern=excl_ico)
-    ce_basic = _find_hits(docs, r"\bcyber\s+essentials\b", "Cyber Essentials", negative_pattern=cloud_host_neg, preferred_url_pattern=pref_url, demoted_url_pattern=demote_url, preferred_categories=pref_cats, exclude_url_pattern=excl_ico)
-    soc2_t2 = _find_hits(docs, r"\bsoc\s*2\s*type\s*(?:ii|2)\b", "SOC 2 Type II", negative_pattern=cloud_host_neg, preferred_url_pattern=pref_url, demoted_url_pattern=demote_url, preferred_categories=pref_cats, exclude_url_pattern=excl_ico)
-    soc2_t1 = _find_hits(docs, r"\bsoc\s*2\s*type\s*(?:i|1)\b", "SOC 2 Type I", negative_pattern=cloud_host_neg, preferred_url_pattern=pref_url, demoted_url_pattern=demote_url, preferred_categories=pref_cats, exclude_url_pattern=excl_ico)
-    soc2_gen = _find_hits(docs, r"\bsoc\s*2\b", "SOC 2", negative_pattern=cloud_host_neg, preferred_url_pattern=pref_url, demoted_url_pattern=demote_url, preferred_categories=pref_cats, exclude_url_pattern=excl_ico)
+    iso27001 = _find_hits(docs, r"\biso(?:/iec)?\s*27001\b", "ISO 27001", own_claims=True, negative_pattern=cloud_host_neg, preferred_url_pattern=pref_url, demoted_url_pattern=demote_url, preferred_categories=pref_cats, exclude_url_pattern=excl_ico)
+    iso27701 = _find_hits(docs, r"\biso(?:/iec)?\s*27701\b", "ISO 27701", own_claims=True, negative_pattern=cloud_host_neg, preferred_url_pattern=pref_url, demoted_url_pattern=demote_url, preferred_categories=pref_cats, exclude_url_pattern=excl_ico)
+    iso22301 = _find_hits(docs, r"\biso\s*22301\b", "ISO 22301", own_claims=True, negative_pattern=cloud_host_neg, preferred_url_pattern=pref_url, demoted_url_pattern=demote_url, preferred_categories=pref_cats, exclude_url_pattern=excl_ico)
+    iso42001 = _find_hits(docs, r"\biso(?:/iec)?\s*42001\b", "ISO 42001", own_claims=True, negative_pattern=cloud_host_neg, preferred_url_pattern=pref_url, demoted_url_pattern=demote_url, preferred_categories=pref_cats, exclude_url_pattern=excl_ico)
+    ce_plus = _find_hits(docs, r"\bcyber\s+essentials\s+plus\b", "Cyber Essentials Plus", own_claims=True, negative_pattern=cloud_host_neg, preferred_url_pattern=pref_url, demoted_url_pattern=demote_url, preferred_categories=pref_cats, exclude_url_pattern=excl_ico)
+    ce_basic = _find_hits(docs, r"\bcyber\s+essentials\b", "Cyber Essentials", own_claims=True, negative_pattern=cloud_host_neg, preferred_url_pattern=pref_url, demoted_url_pattern=demote_url, preferred_categories=pref_cats, exclude_url_pattern=excl_ico)
+    soc2_t2 = _find_hits(docs, r"\bsoc\s*2\s*type\s*(?:ii|2)\b", "SOC 2 Type II", own_claims=True, negative_pattern=cloud_host_neg, preferred_url_pattern=pref_url, demoted_url_pattern=demote_url, preferred_categories=pref_cats, exclude_url_pattern=excl_ico)
+    soc2_t1 = _find_hits(docs, r"\bsoc\s*2\s*type\s*(?:i|1)\b", "SOC 2 Type I", own_claims=True, negative_pattern=cloud_host_neg, preferred_url_pattern=pref_url, demoted_url_pattern=demote_url, preferred_categories=pref_cats, exclude_url_pattern=excl_ico)
+    soc2_gen = _find_hits(docs, r"\bsoc\s*2\b", "SOC 2", own_claims=True, negative_pattern=cloud_host_neg, preferred_url_pattern=pref_url, demoted_url_pattern=demote_url, preferred_categories=pref_cats, exclude_url_pattern=excl_ico)
     pentest = _find_hits(
         docs,
         r"\b(?:penetration\s+test(?:s|ing)?|pen[\s-]?test(?:s|ing)?|third[\s-]party\s+security\s+(?:audit|assessment))\b",
         "Penetration Testing",
+        negative_pattern=attribution.TEST_PROHIBITION.pattern,
         preferred_url_pattern=pref_url,
         demoted_url_pattern=demote_url,
         preferred_categories=pref_cats,
@@ -527,7 +581,7 @@ def eval_c01_iso_attestations(check_cfg: dict[str, Any], docs: list[FetchedDocum
     ]
 
     matched_urls = {h.url for h in all_hits}
-    is_verified, cert_pdfs = _has_verified_cert_evidence(docs, matched_urls)
+    is_verified, cert_pdfs = _has_verified_cert_evidence(_without_foreign_claims(docs), matched_urls)
     has_strong_cert = bool(soc2_t2 or iso27001)
 
     if has_strong_cert and is_verified:
