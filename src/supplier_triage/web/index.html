@@ -919,6 +919,31 @@ button,a,label{touch-action:manipulation}
     $("adoc-body").innerHTML = html;
   }
 
+  function lookupNotesHtml(r) {
+    const ls = (r && r.lookup_status && typeof r.lookup_status === "object") ? r.lookup_status : {};
+    const notes = [];
+    const sub = (ls.subdomains && typeof ls.subdomains === "object") ? ls.subdomains : null;
+    const subHosts = Array.isArray(r.discovered_subdomains) ? r.discovered_subdomains.filter(Boolean) : [];
+    const subSrc = String((sub && sub.source) || r.subdomain_source || "").trim();
+    if (sub && sub.status === "unavailable") {
+      const d = String(sub.detail || "Subdomain DNS lookup unavailable, not checked").replace(/\.$/, "");
+      notes.push(d + ".");
+    } else if (subHosts.length) {
+      notes.push("Subdomain discovery" + (subSrc ? " (" + subSrc + ")" : "") + ": checked, " + subHosts.length + " subdomain(s) found (" + subHosts.slice(0, 4).join(", ") + (subHosts.length > 4 ? "…" : "") + ").");
+    } else if ((sub && sub.status === "none") || subSrc) {
+      const d = String((sub && sub.detail) || ("Checked" + (subSrc ? " via " + subSrc : "") + "; none found")).replace(/\.$/, "");
+      notes.push("Subdomain discovery: " + d.charAt(0).toLowerCase() + d.slice(1) + ".");
+    }
+    for (const k of ["dns", "nvd", "enrichment", "intelligence"]) {
+      const entry = (ls[k] && typeof ls[k] === "object") ? ls[k] : null;
+      if (entry && entry.status === "unavailable") {
+        const d = String(entry.detail || "").trim().replace(/\.$/, "");
+        if (d) notes.push(d + ".");
+      }
+    }
+    return notes.map((n) => '<p class="intel-note">' + escapeHtml(n) + "</p>").join("");
+  }
+
   function renderIntel(r) {
     const box = $("intel");
     box.classList.remove("hidden");
@@ -962,6 +987,7 @@ button,a,label{touch-action:manipulation}
         const src = a(h.provider_url, "Have I Been Pwned") + " · " + a(h.source_url, "catalogue") + " · " + a(h.licence_url, "CC BY 4.0");
         noteHtml += '<p class="intel-note">Breach catalogue attribution: ' + src + ".</p>";
       }
+      noteHtml += lookupNotesHtml(r);
       box.innerHTML = headHtml + '<div class="intel-rows">' + rowsHtml + "</div>" + noteHtml;
       return;
     }
@@ -994,12 +1020,16 @@ button,a,label{touch-action:manipulation}
           '<div class="intel-link">' + linkHtml(h.source_url, shortSource(h.source_url)) + "</div>" +
         "</article>";
       box.innerHTML = headHtml + '<div class="intel-rows">' + rowHtml + "</div>" + matchList +
-        '<p class="intel-note">Source: ' + src + " · Unscored by default; informs review without changing the rubric score.</p>";
+        '<p class="intel-note">Source: ' + src + " · Unscored by default; informs review without changing the rubric score.</p>" +
+        lookupNotesHtml(r);
       return;
     }
 
+    const extraNotes = lookupNotesHtml(r);
+    const intelDown = r && r.lookup_status && r.lookup_status.intelligence && r.lookup_status.intelligence.status === "unavailable";
     box.innerHTML = headHtml +
-      '<div class="empty">No public intelligence signals captured for this run — <strong>Ask Vendor</strong> for incident history and external security posture disclosures.</div>';
+      (intelDown ? "" : '<div class="empty">No public intelligence signals captured for this run — <strong>Ask Vendor</strong> for incident history and external security posture disclosures.</div>') +
+      extraNotes;
   }
 
   function renderVerdict(r) {

@@ -107,6 +107,14 @@ def _cmd_triage(args: argparse.Namespace) -> int:
         print(f"  Could not read: {u['title']} <{u['url']}> - {u['reason']}")
     for st in (getattr(result, "trust_centre", None) or {}).get("skipped", []):
         print(f"  Skipped: {st}")
+    ls = getattr(result, "lookup_status", None) or {}
+    sub_entry = ls.get("subdomains") if isinstance(ls, dict) else None
+    if isinstance(sub_entry, dict) and sub_entry.get("detail"):
+        print(f"  Subdomain discovery: {sub_entry['detail']}")
+    for key in ("dns", "nvd", "enrichment", "intelligence"):
+        entry = ls.get(key) if isinstance(ls, dict) else None
+        if isinstance(entry, dict) and entry.get("status") == "unavailable" and entry.get("detail"):
+            print(f"  Optional lookup: {entry['detail']}")
     for fmt, p in written.items():
         print(f"  -> {fmt}: {p}")
     return 0

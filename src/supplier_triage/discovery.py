@@ -8,11 +8,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+import ipaddress
 import json
 import re
+import secrets
 import ssl
+import time
 from typing import Any
 import urllib.error
 import urllib.parse
@@ -27,10 +30,15 @@ USER_AGENT = (
 
 DOH_ENDPOINT = "https://cloudflare-dns.com/dns-query"
 
-# High-signal subdomain prefixes to keep from Certificate Transparency logs
-CT_HIGH_SIGNAL_PREFIXES: tuple[str, ...] = (
+# High-signal subdomain labels checked directly via DNS and matched against TLS SANs / links
+HIGH_SIGNAL_SUBDOMAIN_LABELS: tuple[str, ...] = (
     "trust",
+    "trust-center",
+    "trustcenter",
+    "trustcentre",
+    "trust-centre",
     "security",
+    "assurance",
     "status",
     "privacy",
     "legal",
@@ -155,7 +163,12 @@ def _http_get_bytes(
 # ---------------------------------------------------------------------------
 
 
-def _query_doh(name: str, rrtype: str, timeout: float, ssl_ctx: ssl.SSLContext | None = None) -> list[str]:
+def _query_doh_records(
+    name: str,
+    rrtype: str,
+    timeout: float,
+    ssl_ctx: ssl.SSLContext | None = None,
+) -> tuple[bool, list[tuple[int, str]]]:
     url = f"{DOH_ENDPOINT}?name={urllib.parse.quote(name)}&type={urllib.parse.quote(rrtype)}"
     status, raw, _ = _http_get_bytes(
         url,
@@ -165,20 +178,46 @@ def _query_doh(name: str, rrtype: str, timeout: float, ssl_ctx: ssl.SSLContext |
         ssl_ctx=ssl_ctx,
     )
     if status != 200 or not raw:
-        return []
+        return False, []
     try:
         payload = json.loads(raw.decode("utf-8", errors="replace"))
     except Exception:
-        return []
+        return False, []
+    if not isinstance(payload, dict):
+        return False, []
+    rcode = payload.get("Status")
+    if rcode is not None and rcode not in (0, 3):
+        return False, []
     answers = payload.get("Answer") or []
-    out: list[str] = []
+    out: list[tuple[int, str]] = []
     for ans in answers:
+        if not isinstance(ans, dict):
+            continue
         data = str(ans.get("data", "")).strip()
         if data:
             # Strip outer TXT quotes and join multi-string chunks
             cleaned = re.sub(r'"\s+"', "", data).strip('"')
-            out.append(cleaned)
-    return out
+            try:
+                atype = int(ans.get("type", 0))
+            except (TypeError, ValueError):
+                atype = 0
+            out.append((atype, cleaned))
+    return True, out
+
+
+def _query_doh_checked(
+    name: str,
+    rrtype: str,
+    timeout: float,
+    ssl_ctx: ssl.SSLContext | None = None,
+) -> tuple[bool, list[str]]:
+    ok, records = _query_doh_records(name, rrtype, timeout, ssl_ctx)
+    return ok, [data for _, data in records]
+
+
+def _query_doh(name: str, rrtype: str, timeout: float, ssl_ctx: ssl.SSLContext | None = None) -> list[str]:
+    _, answers = _query_doh_checked(name, rrtype, timeout, ssl_ctx)
+    return answers
 
 
 def parse_dns_posture(
@@ -256,28 +295,46 @@ def inspect_dns_posture(
     domain: str,
     timeout: float = 2.5,
     ssl_ctx: ssl.SSLContext | None = None,
+    status_out: dict[str, str] | None = None,
 ) -> tuple[dict[str, Any], FetchedDocument | None]:
     """Query Cloudflare DoH concurrently for TXT, _dmarc, CAA, and MX records."""
     if not domain or "." not in domain:
         return {}, None
     ctx = ssl_ctx or ssl.create_default_context()
     pool = ThreadPoolExecutor(max_workers=4)
+    ok_txt = ok_dmarc = ok_caa = ok_mx = False
+    txt: list[str] = []
+    dmarc: list[str] = []
+    caa: list[str] = []
+    mx: list[str] = []
     try:
-        f_txt = pool.submit(_query_doh, domain, "TXT", timeout, ctx)
-        f_dmarc = pool.submit(_query_doh, f"_dmarc.{domain}", "TXT", timeout, ctx)
-        f_caa = pool.submit(_query_doh, domain, "CAA", timeout, ctx)
-        f_mx = pool.submit(_query_doh, domain, "MX", timeout, ctx)
-        txt = f_txt.result(timeout=timeout + 0.5)
-        dmarc = f_dmarc.result(timeout=timeout + 0.5)
-        caa = f_caa.result(timeout=timeout + 0.5)
-        mx = f_mx.result(timeout=timeout + 0.5)
-    except Exception:
-        txt, dmarc, caa, mx = [], [], [], []
+        f_txt = pool.submit(_query_doh_checked, domain, "TXT", timeout, ctx)
+        f_dmarc = pool.submit(_query_doh_checked, f"_dmarc.{domain}", "TXT", timeout, ctx)
+        f_caa = pool.submit(_query_doh_checked, domain, "CAA", timeout, ctx)
+        f_mx = pool.submit(_query_doh_checked, domain, "MX", timeout, ctx)
+        for key, fut in (("txt", f_txt), ("dmarc", f_dmarc), ("caa", f_caa), ("mx", f_mx)):
+            try:
+                ok, recs = fut.result(timeout=timeout + 0.5)
+            except Exception:
+                ok, recs = False, []
+            if key == "txt":
+                ok_txt, txt = ok, recs
+            elif key == "dmarc":
+                ok_dmarc, dmarc = ok, recs
+            elif key == "caa":
+                ok_caa, caa = ok, recs
+            else:
+                ok_mx, mx = ok, recs
     finally:
         pool.shutdown(wait=False, cancel_futures=True)
 
+    all_ok = ok_txt and ok_dmarc and ok_caa and ok_mx
     if not any((txt, dmarc, caa, mx)):
+        if status_out is not None:
+            status_out["status"] = "none" if all_ok else "unavailable"
         return {}, None
+    if status_out is not None:
+        status_out["status"] = "ok"
 
     posture = parse_dns_posture(domain, txt, dmarc, caa, mx)
     lines = [
@@ -317,16 +374,16 @@ def inspect_dns_posture(
 
 
 # ---------------------------------------------------------------------------
-# 2. Certificate Transparency Subdomain Discovery (CertSpotter primary, crt.sh fallback)
+# 2. Direct Public Subdomain Discovery (DNS-over-HTTPS + Wildcard Detection)
 # ---------------------------------------------------------------------------
 
 
-def filter_ct_subdomains(dns_names: list[str], primary_domain: str, limit: int = 8) -> list[str]:
-    """Filter raw CT log DNS names down to high-signal security/compliance/governance subdomains."""
+def filter_high_signal_subdomains(dns_names: list[str], primary_domain: str, limit: int = 8) -> list[str]:
+    """Filter candidate DNS names down to high-signal security/compliance/governance subdomains."""
     dom = primary_domain.lower().strip(".")
     suffix = "." + dom
     scored: dict[str, int] = {}
-    prefix_rank = {p: len(CT_HIGH_SIGNAL_PREFIXES) - idx for idx, p in enumerate(CT_HIGH_SIGNAL_PREFIXES)}
+    prefix_rank = {p: len(HIGH_SIGNAL_SUBDOMAIN_LABELS) - idx for idx, p in enumerate(HIGH_SIGNAL_SUBDOMAIN_LABELS)}
 
     for raw in dns_names:
         name = raw.strip().lower().lstrip("*.").rstrip(".")
@@ -349,72 +406,157 @@ def filter_ct_subdomains(dns_names: list[str], primary_domain: str, limit: int =
     return [host for host, _ in ranked[:limit]]
 
 
-def discover_ct_subdomains(
+def _parse_dns_targets(
+    records: list[tuple[int, str]],
+) -> tuple[set[str], set[ipaddress.IPv4Address | ipaddress.IPv6Address]]:
+    """Split DoH Answer records into CNAME hostnames and IPv4/IPv6 addresses."""
+    cnames: set[str] = set()
+    ips: set[ipaddress.IPv4Address | ipaddress.IPv6Address] = set()
+    for rtype, data in records:
+        val = data.strip().rstrip(".")
+        if not val:
+            continue
+        if rtype == 5:
+            cnames.add(val.lower())
+            continue
+        try:
+            ips.add(ipaddress.ip_address(val))
+            continue
+        except ValueError:
+            pass
+        if "." in val and rtype in (0, 5):
+            cnames.add(val.lower())
+    return cnames, ips
+
+
+def discover_subdomains(
     primary_domain: str,
-    timeout: float = 3.0,
+    timeout: float = 3.5,
     ssl_ctx: ssl.SSLContext | None = None,
-) -> tuple[list[str], str]:
-    """Discover high-signal subdomains from public Certificate Transparency logs.
+    *,
+    labels: tuple[str, ...] = HIGH_SIGNAL_SUBDOMAIN_LABELS,
+    limit: int = 8,
+    status_out: dict[str, Any] | None = None,
+) -> list[str]:
+    """Resolve a bounded, generic list of high-signal subdomains directly via DoH.
 
-    Uses CertSpotter public API first (fast, reliable) with crt.sh JSON as fallback.
-    Returns (hostnames, source_label).
+    Detects wildcard DNS using two random non-existent canary labels so catch-all
+    zones do not create false hosts, refuses non-public/private IP targets (SSRF),
+    and records any CNAME pointing to a barred trust-centre platform so the caller
+    can flag it without opening the site.
     """
-    if not primary_domain or "." not in primary_domain:
-        return [], ""
+    from . import browser
+    from .collector import _ip_is_non_public, is_ip_or_localhost, ssrf_block_reason
+
+    dom = (primary_domain or "").lower().strip(".")
+    if not dom or "." not in dom or is_ip_or_localhost(dom) or ssrf_block_reason(f"https://{dom}", resolve=False):
+        if status_out is not None:
+            status_out.update({"status": "unavailable", "source": "", "wildcard": False, "barred_cnames": {}})
+        return []
+
     ctx = ssl_ctx or ssl.create_default_context()
+    budget = max(float(timeout), 1.0)
+    per_req = min(2.0, max(0.8, budget * 0.65))
+    deadline = time.monotonic() + budget
 
-    # Primary: CertSpotter public CT issuances API
-    cs_url = (
-        f"https://api.certspotter.com/v1/issuances?domain={urllib.parse.quote(primary_domain)}"
-        "&include_subdomains=true&expand=dns_names"
-    )
-    status, raw, _ = _http_get_bytes(
-        cs_url,
-        headers={"Accept": "application/json"},
-        timeout=min(timeout, 2.8),
-        max_bytes=400_000,
-        ssl_ctx=ctx,
-    )
-    if status == 200 and raw:
-        try:
-            items = json.loads(raw.decode("utf-8", errors="replace"))
-            if isinstance(items, list):
-                names: list[str] = []
-                for item in items:
-                    dns_list = item.get("dns_names") if isinstance(item, dict) else None
-                    if isinstance(dns_list, list):
-                        names.extend(str(n) for n in dns_list)
-                filtered = filter_ct_subdomains(names, primary_domain)
-                if filtered:
-                    return filtered, "certspotter"
-        except Exception:
-            pass
+    wc1 = f"srtk-wc-{secrets.token_hex(6)}.{dom}"
+    wc2 = f"srtk-wc-{secrets.token_hex(6)}.{dom}"
+    candidates = [f"{lbl}.{dom}" for lbl in labels]
 
-    # Fallback: crt.sh JSON API
-    crt_url = f"https://crt.sh/?q=%25.{urllib.parse.quote(primary_domain)}&output=json"
-    status, raw, _ = _http_get_bytes(
-        crt_url,
-        headers={"Accept": "application/json"},
-        timeout=min(timeout, 3.0),
-        max_bytes=500_000,
-        ssl_ctx=ctx,
-    )
-    if status == 200 and raw:
-        try:
-            items = json.loads(raw.decode("utf-8", errors="replace"))
-            if isinstance(items, list):
-                names = []
-                for item in items:
-                    nv = item.get("name_value", "") if isinstance(item, dict) else ""
-                    if nv:
-                        names.extend(str(nv).splitlines())
-                filtered = filter_ct_subdomains(names, primary_domain)
-                if filtered:
-                    return filtered, "crt.sh"
-        except Exception:
-            pass
+    pool = ThreadPoolExecutor(max_workers=12)
+    results: dict[str, tuple[bool, list[tuple[int, str]]]] = {}
+    try:
+        futs = {host: pool.submit(_query_doh_records, host, "A", per_req, ctx) for host in (wc1, wc2, *candidates)}
+        for host, fut in futs.items():
+            rem = max(0.05, deadline - time.monotonic())
+            try:
+                results[host] = fut.result(timeout=rem)
+            except Exception:
+                results[host] = (False, [])
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
 
-    return [], ""
+    wc1_ok, wc1_recs = results.get(wc1, (False, []))
+    wc2_ok, wc2_recs = results.get(wc2, (False, []))
+    if not (wc1_ok or wc2_ok):
+        if status_out is not None:
+            status_out.update({"status": "unavailable", "source": "", "wildcard": False, "barred_cnames": {}})
+        return []
+
+    wc1_cnames, wc1_ips = _parse_dns_targets(wc1_recs)
+    wc2_cnames, wc2_ips = _parse_dns_targets(wc2_recs)
+    wildcard_cnames = wc1_cnames | wc2_cnames
+    wildcard_ips = wc1_ips | wc2_ips
+    wildcard_detected = bool(wildcard_cnames or wildcard_ips)
+    wildcard_rotating = bool(
+        wc1_ips and wc2_ips and wc1_ips.isdisjoint(wc2_ips) and not (wc1_cnames & wc2_cnames)
+    )
+
+    found: list[str] = []
+    barred_cnames: dict[str, str] = {}
+    ok_count = 0
+    fail_count = 0
+    for host in candidates:
+        ok, recs = results.get(host, (False, []))
+        if ok:
+            ok_count += 1
+        else:
+            fail_count += 1
+            continue
+        if not recs:
+            continue
+        cnames, ips = _parse_dns_targets(recs)
+        if not cnames and not ips:
+            continue
+        # Wildcard DNS suppression: only keep hosts whose DNS target differs from the wildcard canary.
+        if wildcard_detected:
+            distinct_cnames = cnames - wildcard_cnames
+            if not distinct_cnames:
+                if wildcard_rotating:
+                    continue
+                if ips and (ips & wildcard_ips):
+                    continue
+                if not ips and cnames:
+                    continue
+        # SSRF protection: refuse any candidate resolving to a private/loopback/link-local/reserved IP
+        # or a blocked local/metadata CNAME target.
+        if any(_ip_is_non_public(ip) for ip in ips):
+            continue
+        if any(ssrf_block_reason(f"https://{c}", resolve=False) for c in cnames):
+            continue
+        if ssrf_block_reason(f"https://{host}", resolve=False):
+            continue
+        # Flag CNAMEs pointing into barred trust-centre platforms so the caller withholds them without fetching.
+        for cname in cnames:
+            on = browser.platform_domain(cname)
+            if on and on[0] in browser.NO_FETCH_PLATFORMS:
+                barred_cnames[host] = on[0]
+                break
+        found.append(host)
+
+    ranked = filter_high_signal_subdomains(found, dom, limit=limit)
+    barred_filtered = {h: barred_cnames[h] for h in ranked if h in barred_cnames}
+
+    if ranked:
+        st = "ok"
+        src = "dns"
+    elif fail_count == 0 and ok_count > 0:
+        st = "none"
+        src = "dns"
+    else:
+        st = "unavailable"
+        src = ""
+
+    if status_out is not None:
+        status_out.update(
+            {
+                "status": st,
+                "source": src,
+                "wildcard": wildcard_detected,
+                "barred_cnames": barred_filtered,
+            }
+        )
+    return ranked
 
 
 # ---------------------------------------------------------------------------

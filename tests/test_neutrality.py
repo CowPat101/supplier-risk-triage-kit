@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # trust-centre, status, documentation and bug-bounty platforms. Adding a supplier here is not allowed.
 SHARED = set("""
 github.com githubusercontent.com npmjs.com pypi.org osv.dev nist.gov cisa.gov haveibeenpwned.com creativecommons.org
-europa.eu ico.org.uk service.gov.uk cloudsecurityalliance.org certspotter.com cloudflare-dns.com letsencrypt.org
+europa.eu ico.org.uk service.gov.uk cloudsecurityalliance.org cloudflare-dns.com letsencrypt.org
 vanta.com drata.com safebase.io secureframe.com sprinto.com whistic.com conveyor.com wolfia.com onetrust.com
 statuspage.io instatus.com betterstack.com betteruptime.com betterstackdata.com cachethq.io
 notion.site notion.so gitbook.io helpscoutdocs.com intercom.help zendesk.com readme.io

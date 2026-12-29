@@ -220,9 +220,44 @@ def _tls_summary_line(result: TriageResult) -> str:
         parts.append("HTTP→HTTPS: No")
     return " · ".join(parts)
 
+def _lookup_status(result: TriageResult) -> dict[str, dict[str, str]]:
+    raw = getattr(result, "lookup_status", None)
+    return raw if isinstance(raw, dict) else {}
+
+
+def _subdomain_summary_line(result: TriageResult) -> tuple[str, str]:
+    """Return (label, text) for direct subdomain discovery, distinguishing found / checked-none / unavailable."""
+    sub = _lookup_status(result).get("subdomains") or {}
+    status = str(sub.get("status") or "").lower()
+    src = str(sub.get("source") or result.subdomain_source or "").strip()
+    if status == "unavailable":
+        detail = str(sub.get("detail") or "Subdomain DNS lookup unavailable, not checked").rstrip(".")
+        if result.discovered_subdomains:
+            return ("Subdomain discovery", f"{detail} ({', '.join(result.discovered_subdomains[:6])}).")
+        return ("Subdomain discovery", f"{detail}.")
+    if result.discovered_subdomains:
+        src_lbl = f" via {src}" if src else ""
+        return (
+            f"Discovered subdomains ({len(result.discovered_subdomains)}{src_lbl})",
+            ", ".join(result.discovered_subdomains[:6]),
+        )
+    if status == "none" or src:
+        detail = str(sub.get("detail") or f"Checked{f' via {src}' if src else ''}; none found").rstrip(".")
+        return ("Subdomain discovery", f"{detail}.")
+    return ("", "")
+
+
 def _dns_summary_line(result: TriageResult) -> str:
     dns = result.dns_posture or {}
     if not dns:
+        entry = _lookup_status(result).get("dns") or {}
+        st = str(entry.get("status") or "").lower()
+        if st == "unavailable":
+            detail = str(entry.get("detail") or "DNS posture lookup unavailable, not checked").rstrip(".")
+            return f"{detail}."
+        if st == "none":
+            detail = str(entry.get("detail") or "Checked via DNS-over-HTTPS; no records published").rstrip(".")
+            return f"{detail}."
         return ""
     parts = [
         f"DMARC: {dns.get('dmarc_policy', 'unknown')}",
@@ -233,6 +268,21 @@ def _dns_summary_line(result: TriageResult) -> str:
     if sigs:
         parts.append("DNS TXT signals (indicative): " + ", ".join(sigs[:5]))
     return " · ".join(parts)
+
+
+def _unavailable_optional_notes(result: TriageResult) -> list[tuple[str, str]]:
+    """Quiet honest notes for optional enrichment lookups (excluding subdomains & DNS, shown in their own lines)."""
+    ls = _lookup_status(result)
+    out: list[tuple[str, str]] = []
+    for key, label, fallback in (
+        ("nvd", "NVD CVE lookup", "NVD CVE lookup unavailable, not checked"),
+        ("enrichment", "Optional registry / status lookups", "Optional registry and status lookups unavailable, not checked"),
+    ):
+        entry = ls.get(key)
+        if isinstance(entry, dict) and str(entry.get("status") or "").lower() == "unavailable":
+            detail = str(entry.get("detail") or fallback).rstrip(".")
+            out.append((label, f"{detail}."))
+    return out
 
 
 def _md_link(url: str) -> str:
@@ -350,6 +400,11 @@ def _intelligence_lines(result: TriageResult) -> list[str]:
             if diff["ask_vendor"]:
                 lines.append("- **Ask Vendor** — incomplete coverage for " + ", ".join(diff["ask_vendor"]) + ".")
             lines.append("")
+    if not lines:
+        intel_entry = _lookup_status(result).get("intelligence") or {}
+        if str(intel_entry.get("status") or "").lower() == "unavailable":
+            detail = str(intel_entry.get("detail") or "Threat intelligence unavailable, not checked").rstrip(".")
+            lines.extend([f"*{detail}.*", ""])
     return ["## Public intelligence (unscored)", "", *lines] if lines else []
 
 
@@ -387,12 +442,15 @@ def render_markdown(result: TriageResult) -> str:
     dns_line = _dns_summary_line(result)
     if dns_line:
         lines.append(f"**Live DNS / Email posture:** {dns_line}")
-    if result.ct_subdomains:
-        src_lbl = f" via {result.ct_source}" if result.ct_source else ""
-        lines.append(
-            f"**CT-discovered subdomains ({len(result.ct_subdomains)}{src_lbl}):** "
-            + ", ".join(f"`{h}`" for h in result.ct_subdomains[:6])
-        )
+    sub_label, sub_val = _subdomain_summary_line(result)
+    if sub_label:
+        sub_st = str((_lookup_status(result).get("subdomains") or {}).get("status") or "").lower()
+        if result.discovered_subdomains and sub_st != "unavailable":
+            lines.append(f"**{sub_label}:** " + ", ".join(f"`{h}`" for h in result.discovered_subdomains[:6]))
+        else:
+            lines.append(f"**{sub_label}:** {sub_val}")
+    for opt_label, opt_val in _unavailable_optional_notes(result):
+        lines.append(f"**{opt_label}:** {opt_val}")
     if result.statuspage_info:
         sp = result.statuspage_info
         lines.append(
@@ -712,6 +770,11 @@ def _intelligence_html(result: TriageResult) -> str:
             + "the hosted web app is stateless and keeps no earlier runs.</em></p>"
         )
 
+    intel_entry = _lookup_status(result).get("intelligence") or {}
+    if str(intel_entry.get("status") or "").lower() == "unavailable":
+        detail = str(intel_entry.get("detail") or "Threat intelligence unavailable, not checked").rstrip(".")
+        return heading + f'<p class="muted">{esc(detail)}.</p>'
+
     return (
         heading
         + '<p class="muted"><strong>Ask Vendor</strong> — No public threat intelligence signals captured for this run.</p>'
@@ -851,6 +914,14 @@ def render_html(result: TriageResult) -> str:
         )
         ico_html = f'<div style="margin-top:6px;"><strong>UK ICO Registration(s):</strong> {ico_chips}</div>'
     tls_line = _tls_summary_line(result)
+    dns_line = _dns_summary_line(result)
+    dns_html = f'<div style="margin-top:4px;"><strong>Live DNS / Email posture:</strong> {esc(dns_line)}</div>' if dns_line else ""
+    sub_label, sub_val = _subdomain_summary_line(result)
+    sub_html = f'<div style="margin-top:4px;"><strong>{esc(sub_label)}:</strong> {esc(sub_val)}</div>' if sub_label else ""
+    opt_html = "".join(
+        f'<div style="margin-top:4px;"><strong>{esc(lbl)}:</strong> {esc(val)}</div>'
+        for lbl, val in _unavailable_optional_notes(result)
+    )
 
     return f"""<!DOCTYPE html>
 <html lang="en-GB">
@@ -974,6 +1045,9 @@ def render_html(result: TriageResult) -> str:
     <strong>Tiering rationale:</strong> {esc(result.tier.rationale)}<br>
     <strong>Recommended action:</strong> {esc(result.tier.review_action)}<br>
     <strong>Live TLS / HTTPS posture:</strong> {esc(tls_line)}
+    {dns_html}
+    {sub_html}
+    {opt_html}
     {platforms_html}
     {ico_html}
   </div>

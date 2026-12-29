@@ -59,7 +59,7 @@ def crawl_site(pages, sitemaps=None, deep=False):
     with patch.object(collector, "fetch_url", side_effect=fetch), \
             patch.object(collector, "discover_sitemap_urls", side_effect=lambda url, *x, **k: (sitemaps or {}).get(url.rstrip("/"), [])), \
             patch.object(discovery, "inspect_dns_posture", return_value=({}, None)), \
-            patch.object(discovery, "discover_ct_subdomains", return_value=([], "")), \
+            patch.object(discovery, "discover_subdomains", return_value=[]), \
             patch.object(browser, "available", return_value=False):
         docs, _ = collector.collect_vendor_evidence(TriageRequest(vendor_name="Quillmere", vendor_url=SITE), max_pages=16, timeout=2,
                                                     time_budget=14, include_nvd=False, include_tls=False, include_deep=deep)

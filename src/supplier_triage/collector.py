@@ -334,12 +334,12 @@ _CENTRE_HOST = re.compile(r"^(?:trust|trust-?cent(?:er|re)|security|compliance|a
 
 
 def cname_platform(host: str, timeout: float = 1.5, ssl_context: ssl.SSLContext | None = None) -> str:
-    """The barred platform a supplier's trust subdomain points to in DNS, without opening the site."""
+    """The barred platform a supplier's subdomain points to in DNS, without opening the site."""
     host = (host or "").lower()
-    if not _CENTRE_HOST.match(host) or host.count(".") < 2 or is_ip_or_localhost(host) or browser.platform_domain(host):
-        return ""
     if host in _CNAME_CACHE:
         return _CNAME_CACHE[host]
+    if not _CENTRE_HOST.match(host) or host.count(".") < 2 or is_ip_or_localhost(host) or browser.platform_domain(host):
+        return ""
     from .discovery import _query_doh
     found = ""
     try:
@@ -1607,6 +1607,13 @@ def inspect_tls_posture(vendor_url: str, timeout: float = 5.0) -> tuple[dict[str
                 if cipher_info:
                     posture["cipher"] = cipher_info[0]
                 cert = tls_sock.getpeercert() or {}
+                san_names = [
+                    str(val).strip()
+                    for kind, val in cert.get("subjectAltName", ())
+                    if kind == "DNS" and val
+                ]
+                if san_names:
+                    posture["san_names"] = san_names[:64]
                 issuer_parts = []
                 for rdn in cert.get("issuer", ()):
                     for k, v in rdn:
@@ -1801,7 +1808,7 @@ def text_links(doc: FetchedDocument) -> list[tuple[str, str, bool]]:
 
 def catch_all_redirect(doc, primary_domain: str) -> bool:
     """A guessed subdomain bounced to app.example.com/<guess>/ is a catch-all route, not that service."""
-    if doc.discovery_source != "subdomain_probe" or doc.platform_tag or doc.outcome != "js_shell":
+    if doc.discovery_source not in ("subdomain_probe", "subdomain_discovery") or doc.platform_tag or doc.outcome != "js_shell":
         return False
     a, b = urllib.parse.urlsplit(doc.requested_url), urllib.parse.urlsplit(doc.final_url or "")
     src, dst = (a.hostname or ""), (b.hostname or "").removeprefix("www.")
@@ -1974,7 +1981,7 @@ def collect_vendor_evidence(
 ) -> tuple[list[FetchedDocument], dict[str, Any]]:
     """Concurrently discover and fetch public TPRM & AI governance pages within a tight time budget."""
     from .discovery import (
-        discover_ct_subdomains,
+        discover_subdomains,
         extract_bug_bounty_links,
         extract_github_targets,
         extract_named_subprocessors,
@@ -1982,6 +1989,7 @@ def collect_vendor_evidence(
         extract_uk_company_numbers,
         fetch_companies_house_entity,
         fetch_github_security_policy,
+        filter_high_signal_subdomains,
         inspect_dns_posture,
         probe_statuspage_api,
     )
@@ -1999,8 +2007,8 @@ def collect_vendor_evidence(
     tls_doc: FetchedDocument | None = None
     dns_posture: dict[str, Any] = {}
     dns_doc: FetchedDocument | None = None
-    ct_subdomains: list[str] = []
-    ct_source: str = ""
+    dns_subdomains: list[str] = []
+    sub_status_box: dict[str, Any] = {}
     statuspage_info: dict[str, Any] = {}
     statuspage_doc: FetchedDocument | None = None
     companies_house_entities: list[dict[str, Any]] = []
@@ -2029,7 +2037,7 @@ def collect_vendor_evidence(
                 seen_urls.add(key)
                 target.append((u, src))
 
-    # --- Wave 1 (Concurrent, non-blocking): Homepage + extra URLs + security.txt + subdomains + sitemap + TLS + NVD + DoH DNS + CT logs ---
+    # --- Wave 1 (Concurrent, non-blocking): Homepage + extra URLs + security.txt + subdomains + sitemap + TLS + NVD + DoH DNS + direct subdomain DNS ---
     wave1_urls: list[tuple[str, str]] = []
     _enqueue([(homepage, "homepage")], wave1_urls)
     _enqueue([(u, "extra_url") for u in request.extra_urls], wave1_urls)
@@ -2079,7 +2087,7 @@ def collect_vendor_evidence(
             or "Trust" in (doc.platform_tag or "")
         if not wanted:
             return
-        if doc.discovery_source in ("common_path", "ct_subdomain") and not doc.title:
+        if doc.discovery_source in ("common_path", "subdomain_discovery") and not doc.title:
             return
         target = urllib.parse.urlparse(doc.final_url)
         if re.search(r"(?i)(?:^|/)(?:log-?in|sign-?in|sign-?up|oauth2?|auth|authorize|sso|settings)(?:/|$)", target.path) \
@@ -2095,6 +2103,9 @@ def collect_vendor_evidence(
             renders[_canonical(doc.requested_url)] = render_pool.submit(_render, doc)
 
     nvd_doc: FetchedDocument | None = None
+    enrichment_unavailable = False
+    dns_status_box: dict[str, str] = {}
+    bg_pool = ThreadPoolExecutor(max_workers=2) if ((include_deep and not is_local) or include_nvd) else None
 
     pool1 = ThreadPoolExecutor(max_workers=12)
     try:
@@ -2130,7 +2141,7 @@ def collect_vendor_evidence(
             else None
         )
         nvd_fut = (
-            pool1.submit(
+            bg_pool.submit(
                 fetch_nvd_cves,
                 request.vendor_name,
                 primary_domain,
@@ -2138,17 +2149,24 @@ def collect_vendor_evidence(
                 request.nvd_product_tokens,
                 _req_timeout(5.0),
             )
-            if include_nvd
+            if (include_nvd and bg_pool is not None)
             else None
         )
         dns_fut = (
-            pool1.submit(inspect_dns_posture, primary_domain, _req_timeout(2.5), ssl_ctx)
+            pool1.submit(inspect_dns_posture, primary_domain, _req_timeout(2.5), ssl_ctx, dns_status_box)
             if (include_deep and not is_local)
             else None
         )
-        ct_fut = (
-            pool1.submit(discover_ct_subdomains, primary_domain, _req_timeout(2.8), ssl_ctx)
-            if (include_deep and not is_local)
+        sub_budget = max(1.5, min(3.5, _remaining() * 0.4))
+        sub_fut = (
+            bg_pool.submit(
+                discover_subdomains,
+                primary_domain,
+                sub_budget,
+                ssl_ctx,
+                status_out=sub_status_box,
+            )
+            if (include_deep and not is_local and bg_pool is not None)
             else None
         )
 
@@ -2240,24 +2258,31 @@ def collect_vendor_evidence(
 
         if dns_fut is not None:
             try:
-                dns_posture, dns_doc = dns_fut.result(timeout=max(0.2, min(1.2, _remaining())))
+                dns_posture, dns_doc = dns_fut.result(timeout=max(0.2, min(1.5, _remaining())))
             except Exception:
                 dns_posture, dns_doc = {}, None
-                skipped_stages.append("DNS posture")
+                dns_status_box["status"] = "unavailable"
 
-        if ct_fut is not None:
+        if sub_fut is not None:
             try:
-                ct_subdomains, ct_source = ct_fut.result(timeout=max(0.2, min(1.5, _remaining())))
+                dns_subdomains = sub_fut.result(timeout=max(0.2, min(1.8, _remaining())))
+                sub_fut = None
+            except TimeoutError:
+                pass  # keep running in parallel while the page crawl proceeds
             except Exception:
-                ct_subdomains, ct_source = [], ""
-                skipped_stages.append("Certificate transparency lookup")
+                dns_subdomains = []
+                sub_status_box["status"] = "unavailable"
+                sub_fut = None
 
         if nvd_fut is not None:
             try:
-                nvd_doc = nvd_fut.result(timeout=max(0.3, min(2.5, _remaining())))
+                nvd_doc = nvd_fut.result(timeout=0.1)
+                nvd_fut = None
+            except TimeoutError:
+                pass  # keep running in parallel and collect before finalising
             except Exception:
                 nvd_doc = None
-                skipped_stages.append("NVD CVE lookup")
+                nvd_fut = None
     finally:
         pool1.shutdown(wait=False, cancel_futures=True)
 
@@ -2289,6 +2314,17 @@ def collect_vendor_evidence(
     role_by_key: dict[str, str] = {}
     missed_guesses: dict[str, str] = {}
     home_doc = next((d for d in documents if d.discovery_source == "homepage"), None)
+    if home_doc is not None and home_doc.outcome == "ok" and home_doc.extracted_text:
+        home_head = home_doc.extracted_text[:3000]
+        documents[:] = [
+            d for d in documents
+            if not (
+                d.discovery_source == "subdomain_probe"
+                and d.outcome == "ok"
+                and not d.platform_tag
+                and d.extracted_text[:3000] == home_head
+            )
+        ]
     site_domain = registrable_domain(home_doc.final_url) if home_doc and home_doc.final_url else primary_domain
     origin = f"{urllib.parse.urlparse(homepage).scheme}://{urllib.parse.urlparse(homepage).netloc}"
     if home_doc and home_doc.outcome == "ok":
@@ -2353,9 +2389,12 @@ def collect_vendor_evidence(
         home_doc = next((d for d in documents if d.discovery_source == "homepage"), home_doc)
     for d in documents:
         _harvest(d, False)
-    for host in ct_subdomains:
+    for host, plat in (sub_status_box.get("barred_cnames") or {}).items():
+        _CNAME_CACHE[host] = plat
+    tls_san_hosts = filter_high_signal_subdomains(tls_posture.get("san_names") or [], primary_domain)
+    for host in dict.fromkeys((*dns_subdomains, *tls_san_hosts)):
         r, score = crawl.classify(f"https://{host}")
-        _offer(f"https://{host}", score if score else 30, r or "other_host", "ct_subdomain")
+        _offer(f"https://{host}", score if score else 30, r or "other_host", "subdomain_discovery")
     for score, u in sitemap_hits:
         _offer(u, score - 2, crawl.classify(u)[0], "sitemap")
     # Documentation sites often keep the compliance page that the main site omits.
@@ -2379,7 +2418,7 @@ def collect_vendor_evidence(
                 _offer(f"{origin}{p}", 58 - i, r, "common_path")
 
     budget = max(0, max_pages - len(documents))
-    guess_sources = ("common_path", "ct_subdomain")
+    guess_sources = ("common_path", "subdomain_discovery")
 
     def _accept(key: str, doc: FetchedDocument, probed: bool) -> bool:
         doc.link_title = labels.get(key, "")
@@ -2400,7 +2439,9 @@ def collect_vendor_evidence(
                 return False
             if doc.outcome == "ok" and re.search(r"(?i)\b(?:404|not found|page (?:can't|cannot|doesn't)|suspended|sample page)\b", doc.title):
                 return False
-            if doc.discovery_source == "ct_subdomain" and doc.outcome == "ok" and not role_ok(doc):
+            if doc.discovery_source == "subdomain_discovery" and catch_all_redirect(doc, primary_domain):
+                return False
+            if doc.discovery_source == "subdomain_discovery" and doc.outcome == "ok" and not role_ok(doc):
                 return False
             fresh_role = crawl.role_of(doc.title.split("|")[0].split(" - ")[0])[0]
             if doc.discovery_source == "common_path" and doc.outcome == "ok" and not doc.platform_tag and not fresh_role \
@@ -2505,6 +2546,20 @@ def collect_vendor_evidence(
             if s not in guess_sources and role_by_key[k] in crawl.CORE:
                 documents.append(FetchedDocument(u, u, None, "skipped", classify_document(u), note="Not opened before time ran out.", discovery_source=s))
 
+    if sub_fut is not None:
+        try:
+            sub_wait = max(0.2, min(2.0, _remaining() - 1.0)) if _remaining() > 1.2 else 0.2
+            dns_subdomains = sub_fut.result(timeout=sub_wait)
+            for host, plat in (sub_status_box.get("barred_cnames") or {}).items():
+                _CNAME_CACHE[host] = plat
+            for host in dns_subdomains:
+                r, score = crawl.classify(f"https://{host}")
+                _offer(f"https://{host}", score if score else 30, r or "other_host", "subdomain_discovery")
+        except Exception:
+            dns_subdomains = []
+            sub_status_box["status"] = "unavailable"
+        sub_fut = None
+
     wave3_batch = _take(min(max(0, budget), 8), 30) if budget > 0 or any(v[3] == "pdf_link" and k not in seen_urls for k, v in plan.items()) else []
     wave3_urls = [(u, s) for _, u, s in wave3_batch]
 
@@ -2527,6 +2582,8 @@ def collect_vendor_evidence(
         gh_targets = extract_github_targets(documents)
         uk_ch_refs = extract_uk_company_numbers(documents)
         uk_ico_regs = extract_uk_ico_registrations(documents)
+    elif include_deep and not is_local:
+        enrichment_unavailable = True
 
     ran3 = False
     if (wave3_urls or status_target_url or gh_targets or uk_ch_refs or uk_ico_regs) and _remaining() > 0.8:
@@ -2635,8 +2692,17 @@ def collect_vendor_evidence(
 
     if wave3_batch and not ran3:
         skipped_stages.append("Linked documents")
-    if include_deep and not is_local and _remaining() <= 1.0 and not (status_target_url or gh_targets):
-        skipped_stages.append("Registry and enrichment lookups")
+    if (status_target_url or gh_targets or uk_ch_refs or uk_ico_regs) and not ran3:
+        enrichment_unavailable = True
+
+    if nvd_fut is not None:
+        try:
+            nvd_doc = nvd_fut.result(timeout=max(0.2, min(2.0, _remaining())))
+        except Exception:
+            nvd_doc = None
+        nvd_fut = None
+    if bg_pool is not None:
+        bg_pool.shutdown(wait=False, cancel_futures=True)
 
     _settle(max(0.5, _remaining() + 4.0))
     for key in renders:
@@ -2680,11 +2746,123 @@ def collect_vendor_evidence(
             deduped[idx] = doc
             by_key[key] = doc
 
+    # Combine direct DNS subdomains, TLS certificate SANs, and high-signal hosts seen in links/sitemaps.
+    seen_link_hosts: list[str] = []
+    for doc in deduped:
+        for u in (doc.final_url, doc.requested_url):
+            if u:
+                h = (urllib.parse.urlparse(u).hostname or "").lower()
+                if h and (doc.outcome == "ok" or doc.platform_tag or doc.terms_url):
+                    seen_link_hosts.append(h)
+        for href, _, _ in doc.discovered_links:
+            try:
+                h = (urllib.parse.urlparse(href).hostname or "").lower()
+            except ValueError:
+                continue
+            if h:
+                seen_link_hosts.append(h)
+    for _, u in sitemap_hits:
+        try:
+            h = (urllib.parse.urlparse(u).hostname or "").lower()
+        except ValueError:
+            continue
+        if h:
+            seen_link_hosts.append(h)
+    extra_seen_hosts = filter_high_signal_subdomains(seen_link_hosts, primary_domain)
+    discovered_subdomains = filter_high_signal_subdomains(
+        [*dns_subdomains, *tls_san_hosts, *extra_seen_hosts], primary_domain
+    )
+    sub_dns_st = str(sub_status_box.get("status") or ("ok" if dns_subdomains else ""))
+    sub_wildcard = bool(sub_status_box.get("wildcard"))
+    sub_sources: list[str] = []
+    if sub_dns_st in ("ok", "none"):
+        sub_sources.append("DNS")
+    if any(h not in dns_subdomains for h in tls_san_hosts):
+        sub_sources.append("TLS certificate")
+    if any(h not in dns_subdomains and h not in tls_san_hosts for h in extra_seen_hosts):
+        sub_sources.append("site links")
+    subdomain_source = " + ".join(sub_sources)
+
+    lookup_status: dict[str, dict[str, str]] = {}
+    if include_deep and not is_local:
+        if sub_dns_st in ("ok", "none"):
+            if discovered_subdomains:
+                lookup_status["subdomains"] = {
+                    "status": "ok",
+                    "source": subdomain_source or "DNS",
+                    "detail": f"Checked via {subdomain_source or 'DNS'}; {len(discovered_subdomains)} subdomain(s) found",
+                }
+            elif sub_wildcard:
+                lookup_status["subdomains"] = {
+                    "status": "none",
+                    "source": subdomain_source or "DNS",
+                    "detail": "Checked via DNS (wildcard DNS detected); no distinct subdomains found",
+                }
+            else:
+                lookup_status["subdomains"] = {
+                    "status": "none",
+                    "source": subdomain_source or "DNS",
+                    "detail": "Checked via DNS; none found",
+                }
+        elif discovered_subdomains:
+            lookup_status["subdomains"] = {
+                "status": "unavailable",
+                "source": subdomain_source,
+                "detail": (
+                    f"Subdomain DNS lookup unavailable, not checked; "
+                    f"{len(discovered_subdomains)} host(s) seen via {subdomain_source or 'site'}"
+                ),
+            }
+        else:
+            lookup_status["subdomains"] = {
+                "status": "unavailable",
+                "source": "",
+                "detail": "Subdomain DNS lookup unavailable, not checked",
+            }
+        if dns_posture:
+            lookup_status["dns"] = {
+                "status": "ok",
+                "source": "cloudflare-dns.com",
+                "detail": "Checked via DNS-over-HTTPS",
+            }
+        elif dns_status_box.get("status") == "none":
+            lookup_status["dns"] = {
+                "status": "none",
+                "source": "cloudflare-dns.com",
+                "detail": "Checked via DNS-over-HTTPS; no TXT, DMARC, CAA or MX records published",
+            }
+        else:
+            lookup_status["dns"] = {
+                "status": "unavailable",
+                "source": "",
+                "detail": "DNS posture lookup unavailable, not checked",
+            }
+        if enrichment_unavailable:
+            lookup_status["enrichment"] = {
+                "status": "unavailable",
+                "source": "",
+                "detail": "Optional registry and status lookups unavailable, not checked",
+            }
+    if include_nvd:
+        if nvd_doc is not None and nvd_doc.outcome == "ok":
+            lookup_status["nvd"] = {
+                "status": "ok",
+                "source": "nvd",
+                "detail": "Checked via NVD CVE API v2.0",
+            }
+        else:
+            lookup_status["nvd"] = {
+                "status": "unavailable",
+                "source": "",
+                "detail": "NVD CVE lookup unavailable, not checked",
+            }
+
     if signals_out is not None:
         signals_out["skipped_stages"] = skipped_stages
+        signals_out["lookup_status"] = lookup_status
         signals_out["dns_posture"] = dns_posture
-        signals_out["ct_subdomains"] = ct_subdomains
-        signals_out["ct_source"] = ct_source
+        signals_out["discovered_subdomains"] = discovered_subdomains
+        signals_out["subdomain_source"] = subdomain_source
         signals_out["statuspage_info"] = statuspage_info
         signals_out["companies_house_entities"] = companies_house_entities
         signals_out["uk_ico_registrations"] = uk_ico_regs

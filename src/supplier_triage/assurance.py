@@ -1103,7 +1103,7 @@ def _nothing_found(web, home, vendor_url, domains):
     if not url or not _public(url):
         return None
     ok = [d for d in web if d.outcome == "ok" and d.extracted_text.strip()]
-    failed = [d for d in web if d.outcome != "ok" and d.discovery_source not in ("common_path", "ct_subdomain", "subdomain_probe", "well_known")]
+    failed = [d for d in web if d.outcome != "ok" and d.discovery_source not in ("common_path", "subdomain_discovery", "subdomain_probe", "well_known")]
     opened = {canonical(d.requested_url) for d in web} | {canonical(d.final_url) for d in web if d.final_url}
     helps = []
     for d in ok:
@@ -1139,7 +1139,7 @@ def extract_assurance_profile(documents, *, vendor_name="", vendor_url="", timeo
             plat = ""
         cat = getattr(d, "catalogue", None) or {}
         if (plat or is_centre(d, d.title) or (cat.get("documents") and cat.get("source") == "embedded data")) and d.outcome != "http_error" \
-                and not (d.discovery_source in ("subdomain_probe", "common_path", "ct_subdomain") and d.http_status is None and not getattr(d, "terms_url", "")):
+                and not (d.discovery_source in ("subdomain_probe", "common_path", "subdomain_discovery") and d.http_status is None and not getattr(d, "terms_url", "")):
             centres.append((d, plat))
     # A barred or login-gated centre linked from any opened page counts even if the crawl never reached it.
     have_hosts = {(urlsplit(c.final_url).hostname or "").lower() for c, _ in centres}
@@ -1220,7 +1220,7 @@ def extract_assurance_profile(documents, *, vendor_name="", vendor_url="", timeo
         if reason:
             important = d.is_pdf or "PDF" in (d.note or "") or (role in ("trust", "legal", "dpa", "privacy", "subprocessors", "security", "certificate", "compliance") and score >= 60) \
                 or d.discovery_source == "homepage"
-            speculative = d.discovery_source in ("common_path", "ct_subdomain", "subdomain_probe", "well_known") and d.outcome != "js_shell" and not d.platform_tag
+            speculative = d.discovery_source in ("common_path", "subdomain_discovery", "subdomain_probe", "well_known") and d.outcome != "js_shell" and not d.platform_tag
             if url and ".well-known" in url:
                 important = False
             same_centre = trust["status"] == UNREAD and urlsplit(trust["url"]).netloc == urlsplit(url).netloc and (id(d) in centre_ids or not segments(trust["url"]))

@@ -12,7 +12,7 @@ from supplier_triage.discovery import (
     extract_named_subprocessors,
     extract_policy_freshness,
     extract_uk_company_numbers,
-    filter_ct_subdomains,
+    filter_high_signal_subdomains,
     parse_companies_house_html,
     parse_dns_posture,
     parse_policy_date_from_text,
@@ -90,7 +90,7 @@ class TestDeepDiscoveryParsers(unittest.TestCase):
         self.assertIn("Microsoft 365 (DNS TXT)", posture["txt_signals"])
         self.assertIn("Stripe (DNS TXT)", posture["txt_signals"])
 
-    def test_filter_ct_subdomains_keeps_high_signal_only(self) -> None:
+    def test_filter_high_signal_subdomains_keeps_high_signal_only(self) -> None:
         raw_names = [
             "example.io",
             "www.example.io",
@@ -104,7 +104,7 @@ class TestDeepDiscoveryParsers(unittest.TestCase):
             "otherdomain.com",
             "*.compliance.example.io",
         ]
-        filtered = filter_ct_subdomains(raw_names, "example.io")
+        filtered = filter_high_signal_subdomains(raw_names, "example.io")
         self.assertIn("trust.example.io", filtered)
         self.assertIn("security.example.io", filtered)
         self.assertIn("status.example.io", filtered)

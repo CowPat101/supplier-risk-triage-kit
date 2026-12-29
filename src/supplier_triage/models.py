@@ -158,8 +158,8 @@ class TriageResult:
     tls_posture: dict[str, Any] = field(default_factory=dict)
     uk_ico_registrations: list[dict[str, Any]] = field(default_factory=list)
     dns_posture: dict[str, Any] = field(default_factory=dict)
-    ct_subdomains: list[str] = field(default_factory=list)
-    ct_source: str = ""
+    discovered_subdomains: list[str] = field(default_factory=list)
+    subdomain_source: str = ""
     statuspage_info: dict[str, Any] = field(default_factory=dict)
     companies_house_entities: list[dict[str, Any]] = field(default_factory=list)
     named_subprocessors: dict[str, Any] = field(default_factory=dict)
@@ -171,6 +171,7 @@ class TriageResult:
     assurance_documents: list[dict[str, Any]] = field(default_factory=list)
     trust_centre: dict[str, Any] = field(default_factory=dict)
     intelligence: dict[str, Any] = field(default_factory=dict)
+    lookup_status: dict[str, dict[str, str]] = field(default_factory=dict)
 
     def status_counts(self) -> dict[str, int]:
         counts = {s: 0 for s in VALID_STATUSES}
@@ -229,8 +230,9 @@ class TriageResult:
             "elapsed_seconds": round(self.elapsed_seconds, 2),
             "tls_posture": self.tls_posture,
             "dns_posture": self.dns_posture,
-            "ct_subdomains": self.ct_subdomains,
-            "ct_source": self.ct_source,
+            "discovered_subdomains": self.discovered_subdomains,
+            "subdomain_source": self.subdomain_source,
+            **({"lookup_status": self.lookup_status} if self.lookup_status else {}),
             "statuspage_info": self.statuspage_info,
             "companies_house_entities": self.companies_house_entities,
             "named_subprocessors": self.named_subprocessors,

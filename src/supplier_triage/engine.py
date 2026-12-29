@@ -125,7 +125,11 @@ def run_triage(
             )
         except Exception:
             intelligence = {}
-            deep_signals.setdefault("skipped_stages", []).append("Threat intelligence (failed)")
+            deep_signals.setdefault("lookup_status", {})["intelligence"] = {
+                "status": "unavailable",
+                "source": "",
+                "detail": "Threat intelligence unavailable, not checked",
+            }
 
     sensitivity_signals = detect_data_sensitivity_signals(documents)
     tier = compute_tier(
@@ -167,8 +171,8 @@ def run_triage(
         tls_posture=tls_posture,
         uk_ico_registrations=uk_ico_regs,
         dns_posture=deep_signals.get("dns_posture", {}),
-        ct_subdomains=deep_signals.get("ct_subdomains", []),
-        ct_source=deep_signals.get("ct_source", ""),
+        discovered_subdomains=deep_signals.get("discovered_subdomains", []),
+        subdomain_source=deep_signals.get("subdomain_source", ""),
         statuspage_info=deep_signals.get("statuspage_info", {}),
         companies_house_entities=deep_signals.get("companies_house_entities", []),
         named_subprocessors=deep_signals.get("named_subprocessors", {}),
@@ -177,6 +181,7 @@ def run_triage(
         assurance_documents=assurance_documents,
         trust_centre={**{k: v for k, v in trust_centre.items() if k != "foreign"}, "skipped": deep_signals.get("skipped_stages", [])},
         intelligence=intelligence,
+        lookup_status=deep_signals.get("lookup_status", {}),
     )
     if previous_dir is not None:
         result.snapshot_diff = compare_snapshot(result, previous_dir)
