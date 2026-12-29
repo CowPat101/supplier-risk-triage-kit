@@ -116,7 +116,7 @@ class TestBreachCatalogue(unittest.TestCase):
             self.assertEqual(two["breach_history"]["status"], "ASK_VENDOR")
             self.assertEqual(one["snapshot_diff"]["status"], "ASK_VENDOR")
             self.assertEqual(one["findings"], two["findings"])
-            self.assertEqual(len(one["findings"]), 18)
+            self.assertEqual(len(one["findings"]), 22)
             self.assertEqual(one["tier"], two["tier"])
             md = (root / "one.md").read_text()
             self.assertIn(CATALOGUE, md)
@@ -405,9 +405,11 @@ class TestKevExposure(unittest.TestCase):
         self.assertEqual(len(cve_matches), 1)
         self.assertEqual(cve_matches[0]["match_reason"], "documented_cve_match")
 
-        # Ambiguous word "Linear" must not match "Linear Systems Corp" without domain/CVE link
-        no_fp = match_kev_catalogue(_FIXTURE_KEV, "Linear", "linear.app")
-        self.assertEqual(no_fp, [])
+        # A match that needed a descriptive word removed is only ever a loose one, for every name
+        loose = match_kev_catalogue(_FIXTURE_KEV, "Linear", "linear.app")
+        self.assertEqual([m["match_reason"] for m in loose], ["vendor_project_token"])
+        other = {"vulnerabilities": [{"cveID": "CVE-2026-55555", "vendorProject": "Northwind Holdings Group", "product": "Box"}]}
+        self.assertEqual(match_kev_catalogue(other, "Northwind", "northwind.example")[0]["match_reason"], "vendor_project_token")
 
 
 class TestOsvAndGithubAdvisories(unittest.TestCase):
@@ -422,15 +424,15 @@ class TestOsvAndGithubAdvisories(unittest.TestCase):
         self.assertEqual(repos, [("acmecorp", "acme-sdk")])
         self.assertEqual(pkgs, [("npm", "@acmecorp/client"), ("PyPI", "acmecorp-py")])
 
-    def test_ambiguous_org_only_returns_ask_vendor_not_clear(self) -> None:
+    def test_bare_org_only_returns_ask_vendor_not_clear(self) -> None:
         from supplier_triage.intelligence import _check_osv_advisories
 
-        html = '<a href="https://github.com/linear">GitHub</a>'
+        html = '<a href="https://github.com/lmn">GitHub</a>'
         with patch("supplier_triage.intelligence._http_request", side_effect=AssertionError("should not query")):
-            sig = _check_osv_advisories("Linear", "linear.app", None, html, timeout=2.0)
+            sig = _check_osv_advisories("Lmn", "lmn.app", None, html, timeout=2.0)
         self.assertEqual(sig["status"], "ask_vendor")
         self.assertEqual(sig["details"]["reason"], "no_unambiguous_repos_or_packages_to_query")
-        self.assertEqual(sig["url"], "https://github.com/linear")
+        self.assertEqual(sig["url"], "https://github.com/lmn")
 
     def test_combines_github_and_osv_advisories_offline(self) -> None:
         from supplier_triage.intelligence import _check_osv_advisories

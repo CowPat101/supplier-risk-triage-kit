@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import unittest
 
+from supplier_triage import assurance as a
 from supplier_triage.engine import run_triage
 from supplier_triage.models import FetchedDocument, TriageResult
 from supplier_triage.renderer import render_html, render_markdown
@@ -54,125 +55,23 @@ def _sample_docs() -> list[FetchedDocument]:
 
 
 def _v3_assurance_documents() -> list[dict]:
+    t = "https://trust.acme-cloud.example/"
     return [
-        {
-            "type": "iso27001",
-            "label": "ISO/IEC 27001",
-            "title": "ISO/IEC 27001:2022 Certificate",
-            "status": "Verified",
-            "issuer": "BSI Assurance UK",
-            "identifier": "IS 742910",
-            "issued": "2025-05-10",
-            "expires": "2028-05-09",
-            "freshness": "current",
-            "url": "https://directory.bsigroup.example/cert/IS-742910",
-            "gated": False,
-            "provenance": "Registry Verified",
-            "summary": "Active ISO/IEC 27001:2022 certificate verified in public registrar directory.",
-            "confidence": "high",
-        },
-        {
-            "type": "soc2",
-            "label": "SOC 2 Type II",
-            "title": "SOC 2 Type II Report (2026)",
-            "status": "Gated",
-            "issuer": "Independent CPA Firm",
-            "identifier": "",
-            "issued": "2026-04-01",
-            "expires": "2027-04-01",
-            "freshness": "current",
-            "url": "https://trust.acme-cloud.example/docs/soc2-type2",
-            "gated": True,
-            "provenance": "Trust Centre Listing",
-            "summary": "Listed in SafeBase trust centre behind NDA access request.",
-            "confidence": "medium",
-        },
-        {
-            "type": "cyber_essentials",
-            "label": "Cyber Essentials Plus",
-            "title": "IASME Cyber Essentials Plus PDF",
-            "status": "Found",
-            "issuer": "IASME Consortium",
-            "identifier": "CE-2026-9912",
-            "issued": "2026-01-20",
-            "expires": "2027-01-20",
-            "freshness": "expiring_soon",
-            "url": "https://acme-cloud.example/certs/ce-plus.pdf",
-            "gated": False,
-            "provenance": "Public PDF",
-            "summary": "Public PDF certificate expiring within 30 days.",
-            "confidence": "high",
-        },
-        {
-            "type": "pci_dss",
-            "label": "PCI DSS AoC",
-            "title": "PCI DSS v4.0 Attestation of Compliance",
-            "status": "Found",
-            "issuer": "Qualified Security Assessor",
-            "identifier": "PCI-4012",
-            "issued": "2024-06-01",
-            "expires": "2025-06-01",
-            "freshness": "expired",
-            "url": "https://acme-cloud.example/certs/pci-aoc.pdf",
-            "gated": False,
-            "provenance": "Public PDF",
-            "summary": "Published Attestation of Compliance is past its stated expiry date.",
-            "confidence": "medium",
-        },
-        {
-            "type": "pen_test",
-            "label": "Penetration Test",
-            "title": "Annual External Penetration Test",
-            "status": "Self-Claimed",
-            "issuer": "",
-            "identifier": "",
-            "issued": "",
-            "expires": "",
-            "freshness": "undated",
-            "url": "https://acme-cloud.example/security",
-            "gated": False,
-            "provenance": "Vendor Web Page",
-            "summary": "Security page states annual penetration testing without report or date.",
-            "confidence": "low",
-        },
-        {
-            "type": "bcp_dr",
-            "label": "BCP / DR Plan",
-            "title": "Business Continuity & Disaster Recovery Summary",
-            "status": "Missing",
-            "issuer": "",
-            "identifier": "",
-            "issued": "",
-            "expires": "",
-            "freshness": "unknown",
-            "url": "",
-            "gated": False,
-            "provenance": "Missing",
-            "summary": "No public business continuity or DR test evidence located.",
-            "confidence": "low",
-        },
+        a.row("iso27001", "ISO 27001 Certificate", a.PUBLIC, "https://acme-cloud.example/iso.pdf", "", "Public PDF",
+              issuer="Northgate", identifier="IS 742910", expires="2027-01-10", freshness="expiring_soon"),
+        a.row("soc2", "SOC 2 Type II Report (2026)", a.GATED, t, "", "Trust centre listing"),
+        a.row("pen_test", "Penetration Test Summary", a.GATED, t, "", "Trust centre listing"),
+        a.row("dlp_controls", "", a.CLAIM, "https://acme-cloud.example/security", "We run DLP on endpoints.", "Vendor web page"),
+        a.row("cyber_insurance", "", a.ABSENT),
     ]
 
 
 def _v3_trust_centre() -> dict:
-    return {
-        "platform": "SafeBase",
-        "url": "https://trust.acme-cloud.example/",
-        "gated_documents": [
-            {
-                "title": "SOC 2 Type II Report (2026)",
-                "type": "soc2",
-                "url": "https://trust.acme-cloud.example/docs/soc2-type2",
-                "ask_question": "Please grant access to the latest SOC 2 Type II report listed in your SafeBase trust centre.",
-            },
-            {
-                "title": "2026 Penetration Test Executive Summary",
-                "type": "pen_test",
-                "url": "https://trust.acme-cloud.example/docs/pentest-summary",
-                "ask_question": "Please share the redacted 2026 penetration test executive summary and remediation status.",
-            },
-        ],
-    }
+    t = "https://trust.acme-cloud.example/"
+    return {"platform": "SafeBase", "url": t, "status": "read", "gated_documents": [{"title": "SOC 2 Type II Report (2026)", "type": "soc2", "url": t}],
+            "access_request": "Please provide access to the following documents:\n- SOC 2 Type II Report (2026)\n- Penetration Test Summary",
+            "unread": [{"title": "Data processing agreement", "url": "https://acme-cloud.example/dpa", "reason": "The site refused access (HTTP 403)."}],
+            "skipped": ["threat signals (time ran out)"]}
 
 
 def _v3_intelligence() -> dict:
@@ -304,91 +203,25 @@ def _v3_payload_dict(result: TriageResult) -> dict:
     }
 
 
+def _unsafe():
+    return {**a.row("bcp_dr", "", a.CLAIM, "", "Claimed continuity plan.", "Vendor web page"), "url": "javascript:alert(1)"}
+
+
 class TestV3Renderer(unittest.TestCase):
-    def test_markdown_includes_assurance_intelligence_confidence_and_merged_ask_pack(self) -> None:
+    def test_exports_group_documents_and_merge_requests(self) -> None:
         result = _build_v3_result(with_v3_fields=True, with_breach_history=True)
-        md = render_markdown(result)
-
-        # Assurance Documents table & Trust Centre
-        self.assertIn("## Assurance Documents", md)
-        self.assertIn("**Trust Centre:** **SafeBase**", md)
-        self.assertIn("https://trust.acme-cloud.example/", md)
-        self.assertIn("ISO/IEC 27001", md)
-        self.assertIn("IS 742910", md)
-        self.assertIn("**Verified**", md)
-        self.assertIn("**Gated**", md)
-        self.assertIn("**Self-Claimed**", md)
-        self.assertIn("**Missing**", md)
-        self.assertIn("`Current`", md)
-        self.assertIn("`Expiring soon`", md)
-        self.assertIn("`Expired`", md)
-        self.assertIn("`Undated`", md)
-        self.assertIn("`Registry Verified`", md)
-        self.assertIn("https://directory.bsigroup.example/cert/IS-742910", md)
-
-        # Intelligence panel (unscored by default)
-        self.assertIn("## Public intelligence (unscored)", md)
-        self.assertIn("Unscored by default", md)
-        self.assertIn("CISA KEV Exposure", md)
-        self.assertIn("**Clear**", md)
-        self.assertIn("**Watch**", md)
-        self.assertIn("**Alert**", md)
-        self.assertIn("Have I Been Pwned", md)
-        self.assertIn("CC BY 4.0", md)
-
-        # Per-finding confidence
-        self.assertIn("`High confidence`", md)
-        self.assertIn("`Low confidence`", md)
-
-        # Merged Ask Vendor pack
-        self.assertIn("## Targeted Follow-Up Questions (Ask Vendor Pack)", md)
-        self.assertIn("[Check Gap |", md)
-        self.assertIn("[Gated Doc Request | SOC 2 — SOC 2 Type II Report (2026)]", md)
-        self.assertIn("https://trust.acme-cloud.example/docs/soc2-type2", md)
-        self.assertIn("https://trust.acme-cloud.example/docs/pentest-summary", md)
-
-        # No accordions
-        self.assertIsNone(re.search(r"<details|<summary|aria-expanded", md, re.I))
-
-    def test_html_includes_v3_panels_and_rejects_unsafe_urls(self) -> None:
-        result = _build_v3_result(with_v3_fields=True, with_breach_history=True)
-        # Inject an unsafe javascript: URL to ensure it is never rendered as an href
-        docs = getattr(result, "assurance_documents")
-        docs.append(
-            {
-                "type": "dlp_controls",
-                "label": "DLP Controls",
-                "title": "DLP Overview",
-                "status": "Self-Claimed",
-                "issuer": "",
-                "identifier": "",
-                "issued": "",
-                "expires": "",
-                "freshness": "undated",
-                "url": "javascript:alert(1)",
-                "gated": False,
-                "provenance": "Vendor Web Page",
-                "summary": "Claimed DLP controls.",
-                "confidence": "low",
-            }
-        )
-        html_doc = render_html(result)
-
-        self.assertIn("<!DOCTYPE html>", html_doc)
-        self.assertIn("--accent: #1f6a4c;", html_doc)
-        self.assertIn("<h2>Assurance Documents</h2>", html_doc)
-        self.assertIn("Trust Centre: SafeBase", html_doc)
-        self.assertIn("IS 742910", html_doc)
-        self.assertIn("Expiring soon", html_doc)
-        self.assertIn("Expired", html_doc)
-        self.assertIn("Unscored by default", html_doc)
-        self.assertIn("CISA KEV Exposure", html_doc)
-        self.assertIn("High confidence", html_doc)
-        self.assertIn("Check Gap", html_doc)
-        self.assertIn("Gated Doc Request", html_doc)
-        self.assertIn("https://trust.acme-cloud.example/docs/soc2-type2", html_doc)
-        self.assertNotIn("javascript:alert(1)", html_doc)
-        self.assertIsNone(re.search(r"<details|<summary|aria-expanded", html_doc, re.I))
+        result.assurance_documents.append(_unsafe())
+        md, page = render_markdown(result), render_html(result)
+        for out in (md, page):
+            self.assertLess(out.index("Could not read"), out.index("Assurance Documents"))
+            self.assertLess(out.index("Public documents"), out.index("Request access"))
+            for text in ("IS 742910", "Northgate", "SOC 2 Type II Report (2026)", "HTTP 403", "threat signals", "CISA KEV Exposure", "Have I Been Pwned"):
+                self.assertIn(text, out)
+            self.assertIn("Not found: Cyber insurance", out)
+            self.assertEqual(out.count("Please provide access"), 1)
+            self.assertIsNone(re.search(r"<details|<summary|aria-expanded", out, re.I))
+        self.assertIn("https://acme-cloud.example/certs/ce-plus.pdf", md)
+        self.assertNotIn("javascript:alert(1)", page)
 
     def test_empty_states_and_breach_history_fallback(self) -> None:
         # 1. Completely omitted v3 fields and no breach_history
@@ -416,44 +249,25 @@ class TestV3Renderer(unittest.TestCase):
 
 class TestV3WebUI(unittest.TestCase):
     def test_index_html_static_structure_and_rules(self) -> None:
-        app = TriageWebApp()
-        res = app.handle_get("/")
+        res = TriageWebApp().handle_get("/")
         self.assertEqual(res.status, 200)
         body = res.body.decode("utf-8")
-
-        # Experimental badge clearly visible in header
-        self.assertIn('class="expbadge"', body)
         self.assertIn(">Experimental</span>", body)
-
-        # Caviar Expressive visual style tokens & fonts
-        self.assertIn("Plus Jakarta Sans", body)
-        self.assertIn("JetBrains Mono", body)
         self.assertIn("--primary:#1f6a4c", body)
-        self.assertIn("--bg:#e9eef2", body)
-
-        # No accordions or pull-down tabs
         self.assertIsNone(re.search(r"<details|<summary|aria-expanded", body, re.I))
+        order = [body.index(f'id="{i}"') for i in ("unread", "assurance", "ask", "checks", "intel")]
+        self.assertEqual(order, sorted(order))
+        self.assertNotIn("Documentation Library", body)
 
-        # All v3 reviewer panel IDs & labels
-        for marker in (
-            'id="assurance"',
-            'id="tc-slot"',
-            'id="adoc-body"',
-            'id="intel"',
-            'id="ask"',
-            'id="copyq"',
-            'id="checks"',
-            "Unscored by default",
-            "Gated Doc Request",
-            "Check Gap",
-            "Assurance Documents",
-            "Pulled Public Documentation Library",
-            "Run Triage &amp; Pull Docs",
-        ):
-            self.assertIn(marker, body)
-
-        # Desktop table -> mobile cards responsive rule
-        self.assertIn(".adoc-table thead{display:none}", body)
+    def test_index_html_is_ready_for_phones(self) -> None:
+        body = WEB_INDEX.read_text(encoding="utf-8")
+        field = re.search(r'<input id="vendor"[^>]*>', body)[0]
+        for attr in ('inputmode="url"', 'enterkeyhint="search"', 'autocapitalize="off"', 'autocorrect="off"'):
+            self.assertIn(attr, field)
+        for rule in ("viewport-fit=cover", "env(safe-area-inset-bottom)", "prefers-reduced-motion:reduce", "min-height:44px"):
+            self.assertIn(rule, body)
+        order = [int(re.search(rf"#{i}{{order:(\d+)}}", body)[1]) for i in ("verdict", "unread", "assurance", "ask", "rag", "checks", "intel")]
+        self.assertEqual(order, sorted(order))
 
     def test_index_html_js_renders_v3_fallback_and_empty_states(self) -> None:
         node = shutil.which("node")
@@ -467,24 +281,7 @@ class TestV3WebUI(unittest.TestCase):
 
         full_payload = _v3_payload_dict(_build_v3_result(with_v3_fields=True, with_breach_history=True))
         # Add an unsafe URL to verify client-side safeHref guard
-        full_payload["result"]["assurance_documents"].append(
-            {
-                "type": "dlp_controls",
-                "label": "DLP Controls",
-                "title": "DLP Policy",
-                "status": "Self-Claimed",
-                "issuer": "",
-                "identifier": "",
-                "issued": "",
-                "expires": "",
-                "freshness": "undated",
-                "url": "javascript:alert(1)",
-                "gated": False,
-                "provenance": "Vendor Web Page",
-                "summary": "Claimed DLP controls.",
-                "confidence": "low",
-            }
-        )
+        full_payload["result"]["assurance_documents"].append(_unsafe())
         fallback_payload = _v3_payload_dict(_build_v3_result(with_v3_fields=False, with_breach_history=True))
         empty_payload = _v3_payload_dict(_build_v3_result(with_v3_fields=False, with_breach_history=False))
         empty_payload["result"]["follow_up_questions"] = []
@@ -523,7 +320,7 @@ function makeEl(id) {
     setAttribute: (k, v) => { attrs[k] = String(v); },
     getAttribute: (k) => (k in attrs ? attrs[k] : null),
     addEventListener: (ev, fn) => { listeners[ev] = listeners[ev] || []; listeners[ev].push(fn); },
-    querySelector: () => ({ textContent: "Copy all" }),
+    querySelector: () => ({ textContent: "Copy all", dataset: {} }),
     closest: () => null,
     _emit: async (ev, e) => { for (const fn of (listeners[ev] || [])) await fn(e); },
     _classes: classes,
@@ -535,7 +332,7 @@ const ids = [
   "mode","triage-form","vendor","ai-applicable","sensitive-data","autonomous-writes",
   "run-btn","loading","loading-text","error","brief","verdict","rag","ask","qcount",
   "qsplit","copyq","qlist","qempty","assurance","acount","tc-slot","adoc-body",
-  "intel","checks","filters","rows","library","cats","docs"
+  "intel","checks","filters","rows","unread"
 ];
 const elements = Object.fromEntries(ids.map((id) => [id, makeEl(id)]));
 elements["ai-applicable"].setAttribute("aria-checked", "true");
@@ -580,6 +377,7 @@ vm.runInNewContext(fixtures.js_code, sandbox);
       await elements["copyq"].onclick({ currentTarget: elements["copyq"] });
     }
     return {
+      unread_html: elements["unread"].innerHTML,
       acount: elements["acount"].textContent,
       tc_html: elements["tc-slot"].innerHTML,
       adoc_html: elements["adoc-body"].innerHTML,
@@ -619,71 +417,35 @@ vm.runInNewContext(fixtures.js_code, sandbox);
         self.assertEqual(proc.returncode, 0, f"Node harness failed: {proc.stderr}")
         out = json.loads(proc.stdout)
 
-        # 1. Full v3 fixture checks
         full = out["full"]
-        self.assertEqual(full["acount"], "7")
-        self.assertIn("Trust Centre · SafeBase", full["tc_html"])
-        self.assertIn("https://trust.acme-cloud.example/", full["tc_html"])
-        self.assertIn("2 gated", full["tc_html"])
-        self.assertIn("ISO/IEC 27001", full["adoc_html"])
-        self.assertIn("IS 742910", full["adoc_html"])
-        self.assertIn("ast-verified", full["adoc_html"])
-        self.assertIn("ast-gated", full["adoc_html"])
-        self.assertIn("ast-self-claimed", full["adoc_html"])
-        self.assertIn("ast-missing", full["adoc_html"])
-        self.assertIn("afresh-current", full["adoc_html"])
-        self.assertIn("afresh-expiring_soon", full["adoc_html"])
-        self.assertIn("afresh-expired", full["adoc_html"])
-        self.assertIn("afresh-undated", full["adoc_html"])
-        self.assertIn("Registry Verified", full["adoc_html"])
-        self.assertNotIn("javascript:alert(1)", full["adoc_html"])
+        self.assertIn("HTTP 403", full["unread_html"])
+        self.assertIn("https://acme-cloud.example/dpa", full["unread_html"])
+        self.assertIn("threat signals", full["unread_html"])
+        self.assertEqual(full["acount"], "3")
+        self.assertIn("SafeBase trust centre", full["tc_html"])
+        docs = full["adoc_html"]
+        self.assertLess(docs.index("Public documents"), docs.index("Request access"))
+        self.assertLess(docs.index("Request access"), docs.index("Vendor claims"))
+        for text in ("IS 742910", "Expiring soon", "Not found in what could be read:</b> Cyber insurance"):
+            self.assertIn(text, docs)
+        self.assertNotIn('data-doc-status="Not found"', docs)
+        self.assertEqual(docs.count("Copy request"), 1)
+        self.assertNotIn("javascript:alert(1)", docs)
+        for cls in ("clear", "info", "watch", "alert", "ask_vendor"):
+            self.assertIn(f"ist-{cls}", full["intel_html"])
+        self.assertEqual(full["rows_html"].count("<article"), 22)
+        self.assertEqual(full["copied"].count("Please provide access"), 1)
+        for chunk in (docs, full["intel_html"], full["rows_html"], full["qlist_html"]):
+            self.assertIsNone(re.search(r"<details|<summary|aria-expanded", chunk, re.I))
 
-        # Intelligence panel
-        self.assertIn("Unscored by default", full["intel_html"])
-        self.assertIn("CISA KEV Exposure", full["intel_html"])
-        self.assertIn("ist-clear", full["intel_html"])
-        self.assertIn("ist-info", full["intel_html"])
-        self.assertIn("ist-watch", full["intel_html"])
-        self.assertIn("ist-alert", full["intel_html"])
-        self.assertIn("ist-ask_vendor", full["intel_html"])
-        self.assertIn("Have I Been Pwned", full["intel_html"])
-
-        # Per-finding confidence chips on inline check rows
-        self.assertIn('data-confidence="high"', full["rows_html"])
-        self.assertIn('data-confidence="low"', full["rows_html"])
-        self.assertIn("High confidence", full["rows_html"])
-        self.assertIn("Low confidence", full["rows_html"])
-
-        # Merged Ask Vendor pack + Copy all output
-        self.assertIn("Check Gap", full["qlist_html"])
-        self.assertIn("Gated Doc Request", full["qlist_html"])
-        self.assertIn("2 gated", full["qsplit"])
-        self.assertTrue(full["qempty_hidden"])
-        self.assertIn("[Check Gap |", full["copied"])
-        self.assertIn("[Gated Doc Request | SOC 2]", full["copied"])
-        self.assertIn("(Gate: https://trust.acme-cloud.example/docs/soc2-type2)", full["copied"])
-
-        # No accordions anywhere in rendered DOM
-        for html_chunk in (full["adoc_html"], full["intel_html"], full["rows_html"], full["qlist_html"]):
-            self.assertIsNone(re.search(r"<details|<summary|aria-expanded", html_chunk, re.I))
-
-        # 2. Fallback to breach_history when intelligence is absent
         fb = out["fallback"]
         self.assertEqual(fb["acount"], "0")
         self.assertIn("Ask Vendor", fb["adoc_html"])
-        self.assertIn("Unscored by default", fb["intel_html"])
-        self.assertIn("HIBP Breaches", fb["intel_html"])
         self.assertIn("AcmeCloudLegacy", fb["intel_html"])
         self.assertIn("CC BY 4.0", fb["intel_html"])
 
-        # 3. Clean empty states when all v3 fields & questions omitted
         empty = out["empty"]
-        self.assertEqual(empty["acount"], "0")
-        self.assertEqual(empty["tc_html"], "")
-        self.assertIn("Ask Vendor", empty["adoc_html"])
-        self.assertIn("Unscored by default", empty["intel_html"])
-        self.assertIn("Ask Vendor", empty["intel_html"])
-        self.assertEqual(empty["qcount"], "0")
+        self.assertEqual((empty["acount"], empty["tc_html"], empty["unread_html"], empty["qcount"]), ("0", "", "", "0"))
         self.assertFalse(empty["qempty_hidden"])
 
 

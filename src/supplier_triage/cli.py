@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import json
 from pathlib import Path
 import sys
@@ -55,6 +56,12 @@ def _parse_formats(fmt_str: str) -> set[str]:
     return valid
 
 
+def _cmd_worker(args: argparse.Namespace) -> int:
+    from .browser import serve_worker
+    serve_worker(args.host, args.port)
+    return 0
+
+
 def _cmd_triage(args: argparse.Namespace) -> int:
     formats = _parse_formats(args.format)
     result = run_triage(
@@ -96,6 +103,10 @@ def _cmd_triage(args: argparse.Namespace) -> int:
         f"Pages ok:{fcounts['ok']}/{fcounts['total']} (blk:{fcounts['blocked']}, js:{fcounts['js_shell']}, pdf:{fcounts['pdf']}) | "
         f"TLS:{tls_v}/{hsts_s} | ICO:{ico_refs} | Platforms:{plats}"
     )
+    for u in (getattr(result, "trust_centre", None) or {}).get("unread", []):
+        print(f"  Could not read: {u['title']} <{u['url']}> - {u['reason']}")
+    for st in (getattr(result, "trust_centre", None) or {}).get("skipped", []):
+        print(f"  Skipped: {st}")
     for fmt, p in written.items():
         print(f"  -> {fmt}: {p}")
     return 0
@@ -133,9 +144,7 @@ def _cmd_benchmark(args: argparse.Namespace) -> int:
             sensitive_data=bool(entry.get("sensitive_data", False)),
             autonomous_writes=bool(entry.get("autonomous_writes", False)),
             ai_applicable=bool(entry.get("ai_applicable", True)),
-            extra_urls=list(entry.get("seed_urls", [])),
-            nvd_query=entry.get("nvd_query"),
-            nvd_product_tokens=list(entry.get("nvd_product_tokens", [])),
+            # No hand-picked seeds or search terms: benchmark suppliers get the same pipeline as any other.
             max_pages=args.max_pages,
             timeout=args.timeout,
             time_budget=args.time_budget,
@@ -204,7 +213,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     # triage subcommand
     p_triage = sub.add_parser("triage", help="Run live public-evidence triage for a single supplier.")
-    p_triage.add_argument("vendor", help="Vendor name, domain, or public URL (e.g. openai.com).")
+    p_triage.add_argument("vendor", help="Vendor name, domain, or public URL (e.g. example.com).")
     p_triage.add_argument("--name", default=None, help="Optional display name override.")
     p_triage.add_argument("--use-case", default="General business evaluation", help="Intended business use case.")
     p_triage.add_argument("--sensitive-data", action="store_true", help="Supplier touches internal or sensitive data.")
@@ -227,7 +236,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_bench.add_argument("--output-dir", default="benchmark/output", help="Directory for generated briefs.")
     p_bench.add_argument("--format", default="md,html", help="Output formats: md, html, or md,html.")
     p_bench.add_argument("--bundle-zip", action="store_true", help="Also write ZIP evidence packs per vendor.")
-    p_bench.add_argument("--max-pages", type=int, default=18, help="Max public pages per vendor (default: 18).")
+    p_bench.add_argument("--max-pages", type=int, default=24, help="Max public pages per vendor (default: 24).")
     p_bench.add_argument("--timeout", type=float, default=6.0, help="Per-request HTTP timeout in seconds (default: 6).")
     p_bench.add_argument("--time-budget", type=float, default=20.0, help="Per-vendor scrub time budget in seconds (default: 20).")
     p_bench.add_argument("--skip-nvd", action="store_true", help="Skip live NVD CVE API lookups.")
@@ -235,7 +244,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_bench.set_defaults(func=_cmd_benchmark)
 
     for command in (p_triage, p_bench):
-        command.add_argument("--hibp", action="store_true", help="Check the public Have I Been Pwned breach catalogue.")
+        command.add_argument("--hibp", action="store_true", default=True, help="Check the public Have I Been Pwned breach catalogue (on by default).")
+        command.add_argument("--no-hibp", dest="hibp", action="store_false", help="Skip the Have I Been Pwned lookup.")
+        command.add_argument("--no-render", action="store_true", help="Do not use a headless browser for JavaScript-only pages.")
         command.add_argument("--previous-dir", type=Path, help="Compare with earlier supplier JSON files in this directory.")
 
     # serve subcommand
@@ -249,17 +260,24 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_serve.set_defaults(func=_cmd_serve)
 
+    p_worker = sub.add_parser("render-worker", help="Serve headless rendering to another instance. Needs SRTK_RENDER_TOKEN.")
+    p_worker.add_argument("--host", default="127.0.0.1")
+    p_worker.add_argument("--port", type=int, default=8790)
+    p_worker.set_defaults(func=_cmd_worker)
+
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args_list = list(sys.argv[1:] if argv is None else argv)
-    # Allow shorthand `srtk openai.com --sensitive-data` by defaulting to `triage`
-    if args_list and args_list[0] not in ("triage", "benchmark", "serve", "-h", "--help"):
+    # Allow shorthand `srtk example.com --sensitive-data` by defaulting to `triage`
+    if args_list and args_list[0] not in ("triage", "benchmark", "serve", "render-worker", "-h", "--help"):
         args_list = ["triage", *args_list]
     parser = build_parser()
     args = parser.parse_args(args_list)
     previous = getattr(args, "previous_dir", None)
     if previous is not None and previous.resolve() == Path(args.output_dir).resolve():
         parser.error("--previous-dir must differ from --output-dir to preserve the earlier reports")
+    if getattr(args, "no_render", False):
+        os.environ["SRTK_RENDER"] = "0"
     return int(args.func(args))

@@ -2,19 +2,24 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+import functools
 import re
 from typing import Any
 
-from .assurance import Evidence, evidence
+from . import assurance as A
+from . import attribution
 from .collector import is_garbled_text_line
 from .discovery import (
+    REFERENCE,
     SUBPROCESSOR_CATALOGUE,
     extract_bug_bounty_links,
     extract_named_subprocessors,
     extract_policy_freshness,
 )
 from .models import CheckFinding, FetchedDocument
+
+_CTX = REFERENCE["context_terms"]
 
 
 ROADMAP_GUARD_RE = re.compile(
@@ -92,6 +97,7 @@ class EvidenceHit:
     polarity: str = "affirmed"  # affirmed | roadmap | negated
 
 
+@functools.lru_cache(maxsize=128)
 def split_sentences(text: str) -> list[str]:
     """Split extracted page text into clean, non-garbled sentences/clauses."""
     chunks: list[str] = []
@@ -117,7 +123,71 @@ def clip_snippet(text: str, max_len: int = 230) -> str:
 
 def _usable_docs(documents: list[FetchedDocument]) -> list[FetchedDocument]:
     """Strictly restrict evidence evaluation to HTTP 200 documents with real extracted text."""
-    return [d for d in documents if d.usable_for_evidence]
+    out = []
+    for d in documents:
+        if not d.usable_for_evidence or (d.pdf_metadata or {}).get("foreign_certificate"):
+            continue
+        if d.discovery_source not in A.PROBE_SOURCES and not d.is_pdf and attribution.excluded_page(d.final_url, d.title):
+            continue
+        if d.is_pdf and d.pdf_metadata.get("text_extractor") in ("pypdf", "pdftotext") and d.extracted_text:
+            d = replace(d, extracted_text=A._reflow_keep(d.extracted_text))
+        out.append(d)
+    return out
+
+
+def _own_claim_candidates(doc: FetchedDocument, regex: re.Pattern, neg_regex: re.Pattern | None) -> list[tuple[str, str]]:
+    """Certification mentions that are about the supplier itself."""
+    if doc.pdf_metadata.get("foreign_certificate") or not regex.search(doc.extracted_text):
+        return []
+    context = attribution.page_context(doc.final_url)
+    if context == "register":
+        return []
+    names = attribution.names_from_url(doc.final_url)
+    sents = attribution.sentences(doc.extracted_text)
+    found: list[tuple[str, str]] = []
+    for i, sent in enumerate(sents):
+        matches = [m for m in regex.finditer(sent) if not attribution.foreign_claim(sent, m.start(), m.end())
+                   and not (names and attribution.other_host(sent[:m.start()], lambda w: w.lower().removesuffix("'s") in names))]
+        if not matches or len(sent) < 15 or is_garbled_text_line(sent):
+            continue
+        if neg_regex and neg_regex.search(sent):
+            continue
+        m = matches[0]
+        following = sents[i + 1] if i + 1 < len(sents) else ""
+        if attribution.is_question(sent):
+            pol = attribution.answer_polarity(sent, following) if context != "editorial" else ""
+            if not pol:
+                continue
+            found.append((f"{sent} {following}", pol))
+        else:
+            if context == "editorial" and not attribution.own_voice(sent, m.start(), names):
+                continue
+            found.append((sent, classify_claim_polarity(sent, m.start(), m.end())))
+        if found[-1][1] == "affirmed":
+            break
+    return found
+
+
+def _without_foreign_claims(docs: list[FetchedDocument]) -> list[FetchedDocument]:
+    """Drop mentions of other companies' certificates so they cannot verify the supplier's."""
+    any_cert = re.compile(r"\b(?:iso(?:/iec)?\s*\d{4,5}|soc\s*[123]|cyber\s+essentials)\b", re.IGNORECASE)
+    cleaned = []
+    for doc in docs:
+        if doc.pdf_metadata.get("foreign_certificate"):
+            continue
+        if not doc.extracted_text or not any_cert.search(doc.extracted_text):
+            cleaned.append(doc)
+            continue
+        sents = attribution.sentences(doc.extracted_text)
+        kept = [s for s in sents if not ((m := any_cert.search(s)) and attribution.foreign_claim(s, m.start(), m.end()))]
+        cleaned.append(doc if len(kept) == len(sents) else replace(doc, extracted_text="\n".join(kept)))
+    return cleaned
+
+
+# Sentences that ask, quote a customer, or teach the reader are not statements about the control.
+_NOT_EVIDENCE = re.compile(
+    r"^(?:step\s+\d+|tip:|tutorial\b|example:|e\.g\.|click\s|how\s+to\s|learn\s+how\s|what\s+is\s|in\s+this\s+(?:guide|article|tutorial|post)\b)|"
+    r"[\"”]\s*[-–—]\s*[A-Z]\w+|^[-–—]\s*[A-Z][a-z]+\s+[A-Z][a-z]+,\s", re.IGNORECASE)
 
 
 def _score_doc_relevance(
@@ -150,6 +220,7 @@ def _find_hits(
     preferred_categories: tuple[str, ...] = (),
     exclude_url_pattern: str | None = None,
     flags: int = re.IGNORECASE,
+    own_claims: bool = False,
 ) -> list[EvidenceHit]:
     regex = re.compile(pattern, flags)
     neg_regex = re.compile(negative_pattern, flags) if negative_pattern else None
@@ -174,25 +245,33 @@ def _find_hits(
             preferred_categories=preferred_categories,
         )
         best_hit: EvidenceHit | None = None
-        for sent in split_sentences(doc.extracted_text):
-            m = regex.search(sent)
-            if m:
-                if neg_regex and neg_regex.search(sent):
+        if own_claims:
+            candidates = _own_claim_candidates(doc, regex, neg_regex)
+        else:
+            candidates = []
+            for sent in split_sentences(doc.extracted_text):
+                m = regex.search(sent)
+                if not m or (neg_regex and neg_regex.search(sent)):
                     continue
-                pol = classify_claim_polarity(sent, m.start(), m.end())
-                cand = EvidenceHit(
-                    url=doc.final_url,
-                    snippet=clip_snippet(sent),
-                    tag=tag,
-                    category=doc.category,
-                    relevance=rel,
-                    polarity=pol,
-                )
-                if pol == "affirmed":
-                    best_hit = cand
+                if attribution.is_question(sent) or _NOT_EVIDENCE.search(sent):
+                    continue
+                candidates.append((sent, classify_claim_polarity(sent, m.start(), m.end())))
+                if candidates[-1][1] == "affirmed":
                     break
-                if best_hit is None or POLARITY_RANK[pol] > POLARITY_RANK[best_hit.polarity]:
-                    best_hit = cand
+        for sent, pol in candidates:
+            cand = EvidenceHit(
+                url=doc.final_url,
+                snippet=clip_snippet(sent),
+                tag=tag,
+                category=doc.category,
+                relevance=rel,
+                polarity=pol,
+            )
+            if pol == "affirmed":
+                best_hit = cand
+                break
+            if best_hit is None or POLARITY_RANK[pol] > POLARITY_RANK[best_hit.polarity]:
+                best_hit = cand
         if best_hit is not None:
             hits.append(best_hit)
             seen_urls.add(doc.final_url)
@@ -348,14 +427,14 @@ def detect_data_sensitivity_signals(documents: list[FetchedDocument]) -> tuple[l
             "GDPR / UK GDPR Article 28 Data Processor role declared in public Privacy Notice/DPA",
             r"\b(?:article\s+28\b.{0,80}(?:processor|uk\s+gdpr|gdpr|data\s+protection)|"
             r"(?:act|acts|acting)\s+as\s+(?:a\s+)?(?:data\s+)?processor\s+(?:under|for|on\s+behalf\s+of)|"
-            r"we\s+are\s+a\s+data\s+processor\s+for)\b",
+            r"(?:we\s+are|is)\s+(?:a|the|your)\s+data\s+processor\s+(?:for|of|in\s+respect))\b",
         ),
         (
             "Resident, tenant, patient, vulnerable customer, or employee personal data processing declared",
             r"\b(?:residents?'?\s+personal\s+data|tenants?'?\s+personal\s+data|patients?'?\s+personal\s+data|"
             r"vulnerable\s+(?:customer|resident|tenant|occupier)s?.{0,80}(?:data|information)|"
             r"(?:collect|process|hold|store).{0,80}(?:personal\s+data\s+(?:of|about|relating\s+to)\s+(?:residents?|tenants?|patients?|homeowners?|employees?)|"
-            r"residents?,?\s+(?:tenants?|customers?)\s+and\s+(?:employees?|staff)))\b",
+            r"(?:residents?|tenants?|patients?|service\s+users?),?\s+(?:and\s+|or\s+)?(?:customers?|tenants?|carers?|employees?|staff)[^.]{0,40})|personal\s+(?:data|information)\s+(?:of|about|relating\s+to|concerning)\s+(?:our\s+)?(?:residents?|tenants?|patients?|service\s+users?))\b",
         ),
     )
 
@@ -387,13 +466,7 @@ def _has_verified_cert_evidence(docs: list[FetchedDocument], matched_urls: set[s
     verification_signals: list[str] = []
     cert_pdfs: list[str] = []
 
-    registrar_re = re.compile(
-        r"\b(?:bsi\b|ukas\b|lrqa\b|dnv\b|sgs\b|bureau\s+veritas|nqa\b|alcumus|isoqar|iasme\b|"
-        r"intertek|t[uü]v\s+(?:rheinland|s[uü]d|nord)|coalfire|schellman|a[\s-]?lign|"
-        r"deloitte|pwc\b|ernst\s*&\s*young|kpmg\b|bdo\b|johanson\s+group|prescient\s+assurance|"
-        r"aicpa\s+(?:auditor|soc\s*2)|independent\s+(?:third[\s-]party\s+)?auditor)\b",
-        re.IGNORECASE,
-    )
+    registrar_re = re.compile(REFERENCE["auditors"], re.IGNORECASE)
     cert_num_re = re.compile(
         r"\b(?:certificate\s+(?:no\.?|number|#)\s*[:#]?\s*[A-Z0-9/-]{4,}|"
         r"cert(?:ification)?\s+(?:id|no\.?|number)\s*[:#]?\s*[A-Z0-9/-]{4,}|"
@@ -408,6 +481,8 @@ def _has_verified_cert_evidence(docs: list[FetchedDocument], matched_urls: set[s
     )
 
     for doc in docs:
+        if doc.discovery_source in A.PROBE_SOURCES:
+            continue  # a TLS certificate's expiry says nothing about an audit
         if doc.is_pdf and doc.usable_for_evidence:
             low_u = f"{doc.final_url} {doc.title}".lower()
             if any(k in low_u for k in ("iso", "27001", "27701", "22301", "42001", "soc", "cyber", "cert", "attestation", "dpf")):
@@ -435,11 +510,10 @@ def _has_verified_cert_evidence(docs: list[FetchedDocument], matched_urls: set[s
 
 
 def eval_c01_iso_attestations(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> CheckFinding:
-    # Do not credit a supplier with its cloud host's certifications (e.g. "hosted on AWS, which maintains SOC 2 Type II")
+    # Do not credit a supplier with its cloud host's or its own suppliers' certifications.
     excluded_claim = (
-        r"(?:hosted\s+on|runs?\s+on|built\s+on|infrastructure\s+provided\s+by).{0,55}"
-        r"\b(?:amazon\s+web\s+services|aws|google\s+cloud|gcp|microsoft\s+azure|azure|heroku|digitalocean|hetzner)\b"
-        r".{0,40}\b(?:which|that)\s+(?:maintains?|holds?|is|are|has)\b|"
+        r"(?:hosted\s+(?:on|in|by|with)|runs?\s+on|built\s+on|infrastructure\s+provided\s+by).{0,95}"
+        r"\b(?:which|that|who)\s+(?:maintains?|holds?|is|are|has|have)\b.{0,80}(?:soc\s*2|iso|27001|cyber\s+essentials)|"
         r"\b(?:hosting|cloud|infrastructure)\s+providers?\s+(?:are|is|hold|holds|maintain|maintains)\s+"
         r"(?:soc\s*2|iso(?:/iec)?\s*27001)\b"
     )
@@ -451,7 +525,7 @@ def eval_c01_iso_attestations(check_cfg: dict[str, Any], docs: list[FetchedDocum
 
     def cert_hits(pattern: str, tag: str) -> list[EvidenceHit]:
         return _find_hits(
-            docs, pattern, tag, negative_pattern=excluded_claim,
+            docs, pattern, tag, own_claims=True, negative_pattern=excluded_claim,
             preferred_url_pattern=pref_url, demoted_url_pattern=demote_url,
             preferred_categories=pref_cats, exclude_url_pattern=excl_ico,
         )
@@ -469,6 +543,7 @@ def eval_c01_iso_attestations(check_cfg: dict[str, Any], docs: list[FetchedDocum
         docs,
         r"\b(?:penetration\s+test(?:s|ing)?|pen[\s-]?test(?:s|ing)?|third[\s-]party\s+security\s+(?:audit|assessment))\b",
         "Penetration Testing",
+        negative_pattern=attribution.TEST_PROHIBITION.pattern,
         preferred_url_pattern=pref_url,
         demoted_url_pattern=demote_url,
         preferred_categories=pref_cats,
@@ -554,7 +629,7 @@ def eval_c01_iso_attestations(check_cfg: dict[str, Any], docs: list[FetchedDocum
     ]
 
     matched_urls = {h.url for h in all_hits}
-    is_verified, cert_pdfs = _has_verified_cert_evidence(docs, matched_urls)
+    is_verified, cert_pdfs = _has_verified_cert_evidence(_without_foreign_claims(docs), matched_urls)
     has_strong_cert = bool(_affirmed(soc2_t2 + iso27001))
 
     if has_strong_cert and is_verified:
@@ -594,7 +669,7 @@ _TRANSFER_SAFEGUARD = (
 
 def eval_c02_data_residency(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> CheckFinding:
     pref_url = r"privacy|dpa|data[\s-]protection|data[\s-]processing|security|trust|gdpr"
-    demote_url = r"iso[\s-]?9001|iso[\s-]?14001|iso[\s-]?45001|gas[\s-]safe|accessibility|gender"
+    demote_url = r"iso[\s-]?9001|iso[\s-]?14001|iso[\s-]?45001|accessibility|gender"
     pref_cats = ("Privacy & DPA", "Trust & Security")
     region = r"(?:united\s+states|european\s+union|europe|eu|eea|us|usa|uk|united\s+kingdom)"
     residency = _find_hits(
@@ -642,8 +717,8 @@ def eval_c02_data_residency(check_cfg: dict[str, Any], docs: list[FetchedDocumen
 def eval_c03_dpa_gdpr(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> CheckFinding:
     # Strongly prefer Privacy Notice / DPA / GDPR pages; never cite ISO 9001/14001/45001 pages for C03
     pref_url = r"privacy[\s-]notice|privacy[\s-]policy|privacy|dpa|data[\s-]processing|data[\s-]protection|gdpr|legal|terms"
-    demote_url = r"iso[\s-]?9001|iso[\s-]?14001|iso[\s-]?45001|iso[\s-]?50001|gas[\s-]safe|chas|constructionline|accessibility|gender|cookie"
-    excl_non_privacy = r"iso[\s-]?9001|iso[\s-]?14001|iso[\s-]?45001|iso[\s-]?50001|gas-safe|constructionline"
+    demote_url = r"iso[\s-]?9001|iso[\s-]?14001|iso[\s-]?45001|iso[\s-]?50001|accessibility|gender|cookie"
+    excl_non_privacy = r"iso[\s-]?9001|iso[\s-]?14001|iso[\s-]?45001|iso[\s-]?50001"
     pref_cats = ("Privacy & DPA",)
 
     dpa = _find_hits(
@@ -761,8 +836,8 @@ def eval_c05_sso_mfa_rbac(check_cfg: dict[str, Any], docs: list[FetchedDocument]
     sso = _find_hits(
         docs,
         r"\b(?:saml(?:\s*2\.0)?|single\s+sign[\s-]on|oidc|openid\s+connect)\b|"
-        r"(?:login|sign[\s-]in|authentication|identity|okta|entra|azure\s+ad|workspace|enterprise|account|mfa|2fa|scim|access\s+control).{0,70}\bsso\b|"
-        r"\bsso\b.{0,70}(?:login|sign[\s-]in|authentication|identity|okta|entra|azure\s+ad|workspace|enterprise|account|mfa|2fa|scim|provisioning)",
+        r"(?:login|sign[\s-]in|authentication|identity|" + _CTX["idp"] + r"|workspace|enterprise|account|mfa|2fa|scim|access\s+control).{0,70}\bsso\b|"
+        r"\bsso\b.{0,70}(?:login|sign[\s-]in|authentication|identity|" + _CTX["idp"] + r"|workspace|enterprise|account|mfa|2fa|scim|provisioning)",
         "SSO",
         preferred_url_pattern=pref_url,
         preferred_categories=pref_cats,
@@ -966,7 +1041,7 @@ def eval_c08_vdp_security_txt(check_cfg: dict[str, Any], docs: list[FetchedDocum
     ]
     bounty = _find_hits(
         docs,
-        r"\b(?:bug\s+bounty|hackerone|bugcrowd|intigriti|synack|responsible\s+disclosure|"
+        r"\b(?:bug\s+bounty|" + _CTX["bounty"] + r"|responsible\s+disclosure|"
         r"coordinated\s+vulnerability\s+disclosure|vulnerability\s+disclosure\s+(?:policy|program(?:me)?))\b",
         "VDP / Bug Bounty",
         preferred_url_pattern=r"security|vulnerability|bounty|trust|compliance",
@@ -1153,7 +1228,7 @@ def eval_c11_subprocessors(check_cfg: dict[str, Any], docs: list[FetchedDocument
     pref_cats = ("Subprocessors", "Privacy & DPA")
     subproc_list = _find_hits(
         docs,
-        r"\b(?:sub[\s-]?processors?)\b.{0,120}(?:list|amazon\s+web\s+services|aws|google\s+cloud|cloudflare|stripe|datadog|snowflake|microsoft\s+azure|below|following)|"
+        r"\b(?:sub[\s-]?processors?)\b.{0,120}(?:list|" + _CTX["infra"] + r"|below|following)|"
         r"(?:list\s+of|current|following|only)\s+sub[\s-]?processors?\b|"
         r"\bour\s+sub[\s-]?processors?\s+(?:include|are\s+listed)\b|"
         r"\bsub[\s-]?processors?\s+(?:that\s+)?we\s+use\b",
@@ -1216,7 +1291,8 @@ def eval_c11_subprocessors(check_cfg: dict[str, Any], docs: list[FetchedDocument
 def eval_c12_model_training(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> CheckFinding:
     non_ai_neg = (
         r"\b(?:employee|staff|workforce|security\s+awareness|annual|onboarding)\s+training\b|"
-        r"\byou\s+(?:may|shall|must|will|agree)\s+not\s+use\b|\bcompeting\s+(?:ai\s+)?model\b"
+        r"\byou\s+(?:may|shall|must|will|agree)\s+not\s+use\b|\bcompeting\s+(?:ai\s+)?model\b|"
+        r"\b(?:choose|look\s+for|select|ask)\s+(?:a\s+|an\s+|your\s+)?(?:vendors?|providers?|tools?)\s+that\b|\bwhether\b.{0,60}\btrain"
     )
     pref_url = r"ai|enterprise[\s-]privacy|privacy|trust|subprocessor|dpa"
     pref_cats = ("AI Governance", "Privacy & DPA", "Trust & Security")
@@ -1409,8 +1485,8 @@ def eval_c16_hitl(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> Che
 def eval_c17_audit_logs(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> CheckFinding:
     rich_audit = _find_hits(
         docs,
-        r"\baudit\s+(?:logs?|logging)\b.{0,120}\b(?:siem|splunk|datadog|exports?|exportable|exported|streams?|streaming|streamed)\b|"
-        r"\b(?:siem|splunk|datadog|export(?:able|ed)?|stream(?:ed|ing)?)\b.{0,100}\baudit\s+logs?\b",
+        r"\baudit\s+(?:logs?|logging)\b.{0,120}\b(?:siem|" + _CTX["siem"] + r"|exports?|exportable|exported|streams?|streaming|streamed)\b|"
+        r"\b(?:siem|" + _CTX["siem"] + r"|export(?:able|ed)?|stream(?:ed|ing)?)\b.{0,100}\baudit\s+logs?\b",
         "Audit Logs + Export/SIEM",
         negative_pattern=r"\b(?:cannot|can't|not|no|without)\s+(?:be\s+)?(?:export|stream|siem)",
     )
@@ -1439,15 +1515,16 @@ def eval_c17_audit_logs(check_cfg: dict[str, Any], docs: list[FetchedDocument]) 
 def eval_c18_llm_chaining(check_cfg: dict[str, Any], docs: list[FetchedDocument]) -> CheckFinding:
     named_providers = _find_hits(
         docs,
-        r"(?:ai\s+(?:features?|models?|sub[\s-]?processors?|providers?|inference)|llm|large\s+language\s+model|powered\s+by|zero\s+data\s+retention\s+agreed\s+with).{0,140}"
-        r"\b(?:openai|anthropic|claude|google\s+(?:cloud|vertex|gemini)|aws\s+bedrock|amazon\s+bedrock|azure\s+openai|cohere|mistral|fireworks)\b|"
-        r"\b(?:aws\s+bedrock|amazon\s+bedrock|google\s+vertex|azure\s+openai)\b.{0,120}(?:sub[\s-]?processor|model\s+provider|ai\s+feature|zero\s+data\s+retention)|"
-        r"\b(?:openai|anthropic)\b.{0,100}\b(?:model\s+provider|llm\s+provider|ai\s+sub[\s-]?processor|zero\s+data\s+retention\s+sub[\s-]?processor)\b",
+        r"(?:ai\s+(?:features?|models?|sub[\s-]?processors?|providers?|inference)|llm|large\s+language\s+model|powered\s+by|zero[\s-]data[\s-]retention).{0,140}"
+        r"\b(?:" + _CTX["ai"] + r")\b|"
+        r"\b(?:" + _CTX["ai"] + r")\b.{0,100}\b(?:model\s+provider|llm\s+provider|ai\s+sub[\s-]?processor|zero[\s-]data[\s-]retention)\b|"
+        r"(?-i:\b(?:model|LLM|AI)\s+providers?\s*(?:,\s*(?:such\s+as|including|like)\s+|:\s*|\())[A-Z][a-zA-Z]+"
+        r"|" r"(?-i:\b(?:models?|LLMs?|large\s+language\s+models?)\s+(?:provided|offered|hosted|supplied)\s+by\s+[A-Z][a-zA-Z]+)",
         "Named AI/LLM Providers",
     )
     first_party = _find_hits(
         docs,
-        r"(?:first[\s-]party\s+(?:models?|hosting)|hosted\s+directly\s+by\s+(?:openai|anthropic)|we\s+build\s+and\s+host\s+our\s+own\s+(?:ai\s+)?models)",
+        r"(?:first[\s-]party\s+(?:models?|hosting)|we\s+(?:build|train|develop|run|host|operate)(?:\s+and\s+(?:host|run|operate|serve))?\s+our\s+own\s+(?:ai\s+|language\s+)?models?)",
         "First-Party Model Hosting",
     )
     generic_third_party = _find_hits(
@@ -1468,7 +1545,7 @@ def eval_c18_llm_chaining(check_cfg: dict[str, Any], docs: list[FetchedDocument]
         for item in ai_sp:
             url = item["source_url"]
             text = pages[url]
-            match = re.search(patterns[item["name"]], text, re.IGNORECASE)
+            match = re.search(patterns.get(item["name"]) or re.escape(item["name"]), text, re.IGNORECASE)
             if match:
                 start = max(text.rfind("\n", 0, match.start()) + 1, match.start() - 70)
                 ai_table_hits.append(EvidenceHit(
@@ -1507,35 +1584,28 @@ def assurance_rubric(rubric: dict[str, Any]) -> dict[str, Any]:
     return {**rubric, "checks": rubric["checks"] + extra}
 
 
-def _grade_assurance(hit: Evidence) -> tuple[str, list[str]]:
-    text = hit.text
+def _grade_assurance(r: dict[str, Any], body: str = "") -> tuple[str, list[str]]:
+    """Grade one inventory row. Green needs the stated specifics."""
+    text = " ".join([r["title"], r["summary"], body[:20000]])
+    held = r["status"] == A.PUBLIC and r["provenance"] in ("Public PDF", "Public web page")
+
     def has(pattern):
         return bool(re.search(pattern, text, re.I))
 
-    if hit.denied:
-        return "RED", []
-    if hit.gate or (not hit.doc.is_pdf and not has(
-        r"\b(?:we|our|maintain\w*|conduct\w*|undergo\w*|implement\w*|annual\w*|regular\w*|"
-        r"insured|insurer|cover\w*|use[sd]?|deploy\w*|enforce\w*|monitor\w*|block\w*|"
-        r"documented|tested|tabletop|breach notification|third.party|independent|crest|performed)\b"
-    )):
-        return "ASK_VENDOR", []
-    facts = hit.item(False)
-    details = [v for v in (facts["issuer"], facts["issued"], facts["expires"]) if v]
-    if hit.kind == "cyber_insurance":
+    details = [v for v in (r["issuer"], r["issued"], r["expires"]) if v]
+    kind = r["type"]
+    if kind == "cyber_insurance":
         amount = re.search(r"(?:[£€$]|\b(?:GBP|USD|EUR) )\s*\d[\d,.]*(?: ?(?:million|m|k)\b)?", text, re.I)
         if amount:
             details.append(amount[0].rstrip("."))
-        certificate = hit.doc.is_pdf and has(r"\b(?:certificate|evidence of insurance|policy schedule)\b")
-        complete = certificate and facts["issuer"] and amount and facts["freshness"] == "current"
-    elif hit.kind == "pen_test":
+        complete = held and r["issuer"] and amount and r["freshness"] == "current"
+    elif kind == "pen_test":
         independent = has(r"\b(?:independent|external|third[ -]party|crest)\b")
-        report = hit.doc.is_pdf and has(r"\b(?:report|attestation|letter of (?:assurance|completion))\b")
-        scope = has(r"\bscope[: ]+\w+|\b(?:web application|api|infrastructure|network|mobile app)\b")
+        scope = r["scope"] or has(r"\bscope[: ]+\w+|\b(?:web application|api|infrastructure|network|mobile app)\b")
         if independent:
             details.append("CREST mentioned" if has(r"\bcrest\b") else "Independent tester")
-        complete = report and independent and scope and facts["issued"] and facts["freshness"] == "current"
-    elif hit.kind == "dlp_controls":
+        complete = held and independent and scope and r["issued"] and r["freshness"] == "current"
+    elif kind == "dlp_controls":
         channels = [name for name, pattern in (("Endpoint", r"\bendpoints?\b"), ("Email", r"\be-?mails?\b"),
                     ("SaaS", r"\bsaas\b")) if has(pattern)]
         blocking = has(r"\bblock(?:s|ing|ed)?\b") and not has(r"\b(?:monitor(?:ing)?[ -]only|no blocking|non-blocking)\b")
@@ -1545,33 +1615,125 @@ def _grade_assurance(hit: Evidence) -> tuple[str, list[str]]:
         complete = blocking and len(channels) >= 2
     else:
         plan = has(r"\b(?:incident[ -]response|ir) (?:plan|policy|playbook)\b")
-        tested = has(r"\b(?:table[ -]?top|drills?|exercises?|tested|testing|rehears\w+)\b")
-        notice = has(r"\b(?:(?:breach|incident) notifications?|notif(?:y|ies|ied) (?:affected )?(?:customers|clients))\b")
+        tested = has(r"\b(?:table[ -]?top|drills?|exercises?|tested|testing|rehears\w+|simulations?)\b")
+        notice = has(r"\b(?:(?:breach|incident) notifications?|notif(?:y|ies|ied|ication to) (?:affected )?(?:customers|clients))\b")
         details = [label for label, present in (("Plan", plan), ("Exercises", tested), ("Notification", notice)) if present]
         complete = plan and tested and notice
-    if hit.kind in ("cyber_insurance", "pen_test") and facts["freshness"] == "expired":
+    if kind in ("cyber_insurance", "pen_test") and r["freshness"] == "expired":
         return "RED", details
     return ("GREEN" if complete else "AMBER"), details
 
 
-def _evaluate_assurance(cfg, candidates):
+def _evidence_rows(profile, *kinds):
+    return [r for r in profile[0] if r["type"] in kinds and r["status"] in (A.PUBLIC, A.GATED, A.CLAIM)]
+
+
+def _row_hit(r, relevance=20):
+    snippet = r["summary"] or r["title"] or r["label"]
+    if r["status"] == A.GATED and r["title"]:
+        snippet = f"{r['title']} (available on request)" + (f": {r['summary']}" if r["summary"] and r["title"] not in r["summary"] else "")
+    elif r["status"] == A.PUBLIC:
+        facts = ", ".join(f"{k} {r[k]}" for k in ("issuer", "identifier", "issued", "expires") if r[k])
+        snippet = r["title"] + (f" ({facts})" if facts else "")
+    return EvidenceHit(r["url"], clip_snippet(snippet), r["label"], "Trust & Security", relevance)
+
+
+def _row_provenance(r) -> str:
+    if r["status"] == A.PUBLIC and r["provenance"] == "Public PDF" and r["type"] in A.CERTS and (r["issuer"] or r["identifier"] or r["expires"]):
+        return "Verified Primary"
+    return "Stated Policy" if r["provenance"] in ("Public PDF", "Public web page") else "Self-Claimed"
+
+
+def _evaluate_assurance(cfg, profile, bodies):
+    kind = _ASSURANCE_IDS[cfg["id"]]
     best = None
-    for hit in candidates:
-        if hit.kind != _ASSURANCE_IDS[cfg["id"]]:
-            continue
-        grade, details = _grade_assurance(hit)
-        if grade == "ASK_VENDOR":
-            continue
-        # Prefer explicit denials, then complete current evidence over an old report.
-        priority = (hit.denied, grade == "GREEN", grade == "RED", len(details))
+    for r in _evidence_rows(profile, kind):
+        body = bodies.get(r["url"], "") if r["status"] == A.PUBLIC else ""
+        grade, details = _grade_assurance(r, body)
+        priority = (grade == "GREEN", grade == "AMBER", len(details), A.RANK[r["status"]])
         if best is None or priority > best[0]:
-            best = priority, hit, grade, details
+            best = priority, r, grade, details
     if not best:
+        denial = next((d for d in profile[1].get("denials", []) if d["type"] == kind), None)
+        if denial:
+            f = _make_finding(cfg, "RED", cfg["criteria"]["RED"], [EvidenceHit(denial["url"], clip_snippet(denial["summary"]), kind, "")])
+            f.provenance = "Stated Policy"
+            return f
+        if profile[1].get("status") == A.UNREAD:
+            return _ask_vendor(cfg, f"Unknown: the trust centre at {profile[1]['url']} could not be read. " + cfg["criteria"]["ASK_VENDOR"])
         return _ask_vendor(cfg, cfg["criteria"]["ASK_VENDOR"])
-    _, hit, grade, details = best
-    source = EvidenceHit(hit.doc.final_url, hit.text, hit.kind, hit.doc.category)
-    finding = _make_finding(cfg, grade, cfg["criteria"][grade], [source], detected_items=details)
-    finding.provenance = "Stated Policy" if hit.doc.is_pdf else "Self-Claimed"
+    _, r, grade, details = best
+    summary = cfg["criteria"][grade]
+    if r["status"] == A.GATED:
+        summary = f"'{r['title']}' is available on request. " + summary
+    finding = _make_finding(cfg, grade, summary, [_row_hit(r)], detected_items=details)
+    finding.provenance = _row_provenance(r)
+    return finding
+
+
+def _c01_kind(item: str) -> str:
+    low = item.lower()
+    if low.startswith("penetration"):
+        return "pen_test"
+    if low.startswith("self-claimed"):
+        return ""
+    ks = A.kinds_in(item)
+    return ks[0] if ks else ""
+
+
+def _reconcile(cfg, finding: CheckFinding, profile) -> CheckFinding:
+    """Keep a check consistent with the inventory rows for the same topic."""
+    cid = cfg["id"]
+    if cid == "C01":
+        strong = []
+        for r in _evidence_rows(profile, "iso27001", "soc2"):
+            text = f"{r['title']} {r['summary']} {r.get('period') or ''}"
+            if r["freshness"] == "expired":
+                continue
+            if r["type"] == "soc2" and not re.search(r"type\s*(?:ii|2)\b|type2", text, re.I):
+                continue
+            listed = r["status"] in (A.PUBLIC, A.GATED) and r["provenance"] in ("Public PDF", "Trust centre listing")
+            if listed or (r["provenance"] == "Trust centre listing" and r["status"] == A.CLAIM) or (r["issuer"] and r["status"] == A.CLAIM):
+                strong.append(r)
+        if strong and finding.status != "GREEN":
+            labels = list(dict.fromkeys(r["label"] if r["type"] != "soc2" else "SOC 2 Type II" for r in strong))
+            labels += [r["label"] for r in _evidence_rows(profile, *sorted(A.CERTS - {"iso27001", "soc2"})) if r["label"] not in labels]
+            labels = list(dict.fromkeys(labels))
+            out = _make_finding(cfg, "GREEN", f"Certificate or audit report evidence found for {', '.join(labels[:6])}.",
+                                [_row_hit(r, 40 - i) for i, r in enumerate(strong[:3])], detected_items=labels)
+            out.provenance = _row_provenance(strong[0])
+            return out
+        claims = [r for r in _evidence_rows(profile, *sorted(A.CERTS))]
+        if finding.status in ("GREEN", "AMBER") and not finding.summary.startswith("[Roadmap guard]"):
+            # The check may only credit what the inventory also holds.
+            have = {r["type"] for r in claims} | {r["type"] for r in _evidence_rows(profile, "pen_test")}
+            kept = [i for i in finding.detected_items if _c01_kind(i) in have]
+            dropped = [i for i in finding.detected_items if _c01_kind(i) and _c01_kind(i) not in have]
+            live = [r for r in claims if r["type"] in ("iso27001", "soc2") and r["freshness"] != "expired"]
+            if dropped or (finding.status == "GREEN" and not live):
+                if not kept:
+                    return _ask_vendor(cfg, cfg["criteria"]["ASK_VENDOR"])
+                rows = sorted(_evidence_rows(profile, *sorted({_c01_kind(i) for i in kept})), key=lambda r: r["type"] == "pen_test")
+                grade = "GREEN" if finding.status == "GREEN" and live else "AMBER"
+                summary = (f"Public pages and formal assurance evidence confirm {', '.join(kept)}." if grade == "GREEN" else
+                           f"Self-claimed or partial assurance stated ({', '.join(kept[:6])}); verified SOC 2 Type II or ISO/IEC 27001 certificate not confirmed.")
+                out = _make_finding(cfg, grade, summary, [_row_hit(r, 20 - i) for i, r in enumerate(rows[:3])], detected_items=kept)
+                out.provenance = _row_provenance(rows[0])
+                return out
+        if claims and finding.status == "ASK_VENDOR":
+            labels = list(dict.fromkeys(r["label"] for r in claims))
+            out = _make_finding(cfg, "AMBER", f"Self-claimed or partial assurance stated ({', '.join(labels[:6])}); verified SOC 2 Type II or ISO/IEC 27001 certificate not confirmed.",
+                                [_row_hit(r, 20 - i) for i, r in enumerate(claims[:3])], detected_items=labels)
+            out.provenance = "Self-Claimed"
+            return out
+    kinds = {"C03": ("dpa",), "C07": ("bcp_dr",), "C08": ("vuln_disclosure",), "C11": ("subprocessors",)}.get(cid)
+    if kinds and finding.status == "ASK_VENDOR":
+        rows = [r for r in _evidence_rows(profile, *kinds) if r["status"] != A.CLAIM]
+        if rows:
+            out = _make_finding(cfg, "AMBER", f"{rows[0]['label']} found ({rows[0]['status'].lower()}), but the full detail this check needs was not confirmed.",
+                                [_row_hit(rows[0])], detected_items=[rows[0]["label"]])
+            out.provenance = _row_provenance(rows[0])
+            return out
     return finding
 
 
@@ -1605,16 +1767,17 @@ PRIMARY_DISCOVERY_SOURCES = frozenset(
 
 def _infer_provenance(finding: CheckFinding, source_docs: list[FetchedDocument]) -> str:
     """Classify evidence confidence tier: Verified Primary | Stated Policy | Self-Claimed."""
-    for d in source_docs:
-        if d.discovery_source in PRIMARY_DISCOVERY_SOURCES:
-            return "Verified Primary"
-        if d.is_pdf and d.category == "Certifications & ISO":
-            return "Verified Primary"
-        if any(
-            tok in (d.platform_tag or "").lower()
-            for tok in ("trust centre", "ico register", "companies house", "statuspage api")
-        ):
-            return "Verified Primary"
+    # Provenance follows the source of the quoted evidence. A technical probe cited alongside
+    # does not turn a sentence on a web page into a verified observation.
+    needle = re.split(r" \| |…", finding.evidence_snippet)[0].strip()[:50].lower()
+    quoted = [d for d in source_docs if needle and needle in " ".join(d.extracted_text.lower().split())]
+    if any(d.discovery_source in PRIMARY_DISCOVERY_SOURCES for d in quoted):
+        return "Verified Primary"
+    d = quoted[0] if quoted else source_docs[0]
+    if not quoted and all(x.discovery_source in PRIMARY_DISCOVERY_SOURCES for x in source_docs):
+        return "Verified Primary"
+    if d.is_pdf and finding.check_id == "C01" and d.pdf_metadata.get("certificate_facts"):
+        return "Verified Primary"
     low_sum = finding.summary.lower()
     if "vendor publicly states it does not" in low_sum or "as planned or in progress, not currently held" in low_sum:
         # A public statement of non-certification is the vendor's own stated position, not a self-claim of assurance.
@@ -1628,13 +1791,17 @@ def evaluate_all_checks(
     rubric: dict[str, Any],
     documents: list[FetchedDocument],
     ai_applicable: bool = True,
+    profile: tuple[list[dict], dict] | None = None,
 ) -> list[CheckFinding]:
     """Evaluate the configured rubric checks strictly from live-fetched HTTP 200 public documents."""
-    usable = _usable_docs(documents)
+    if profile is None:
+        home = next((d.final_url for d in documents if d.discovery_source == "homepage"), "")
+        profile = A.extract_assurance_profile(documents, vendor_url=home)
+    usable = _usable_docs(A.mark_documents(documents, profile))
+    bodies = {d.final_url: d.extracted_text for d in usable}
     freshness_by_url = {f['url']: f for f in extract_policy_freshness(usable)}
     findings: list[CheckFinding] = []
 
-    candidates = None
     for check_cfg in rubric["checks"]:
         cid = check_cfg["id"]
         if bool(check_cfg.get("ai_only", False)) and not ai_applicable:
@@ -1642,9 +1809,7 @@ def evaluate_all_checks(
             continue
 
         if cid in _ASSURANCE_IDS:
-            if candidates is None:
-                candidates = [hit for doc in usable for hit in evidence(doc) if hit.kind in _ASSURANCE_IDS.values()]
-            findings.append(_evaluate_assurance(check_cfg, candidates))
+            findings.append(_evaluate_assurance(check_cfg, profile, bodies))
             continue
 
         fn = EVALUATOR_DISPATCH.get(cid)
@@ -1655,13 +1820,15 @@ def evaluate_all_checks(
         finding = fn(check_cfg, usable)
 
         if finding.status in ("GREEN", "AMBER", "RED"):
-            usable_by_url = {d.final_url: d for d in usable}
+            usable_by_url = {}
+            for d in usable:
+                usable_by_url.setdefault(d.final_url, []).append(d)
             verified_urls = [u for u in finding.source_urls if u in usable_by_url]
             if not verified_urls or not finding.evidence_snippet.strip():
                 finding = _ask_vendor(check_cfg, check_cfg["criteria"]["ASK_VENDOR"])
             else:
                 finding.source_urls = verified_urls
-                finding.provenance = _infer_provenance(finding, [usable_by_url[u] for u in verified_urls])
+                finding.provenance = _infer_provenance(finding, [d for u in verified_urls for d in usable_by_url[u]])
                 fresh_notes = [freshness_by_url[u] for u in verified_urls if u in freshness_by_url]
                 if fresh_notes:
                     # Prefer flagging a stale policy if any cited source is stale; else show newest date
@@ -1680,6 +1847,6 @@ def evaluate_all_checks(
             finding.evidence_snippet = ""
             finding.provenance = "N/A" if finding.status == "N/A" else "Ask Vendor"
 
-        findings.append(finding)
+        findings.append(_reconcile(check_cfg, finding, profile))
 
     return findings

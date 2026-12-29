@@ -63,6 +63,10 @@ This document defines the open-source tiering model and 18-point Third-Party Ris
 
 ---
 
+## Assurance checks C19–C22
+
+Four further checks are on by default. See [ASSURANCE.md](ASSURANCE.md).
+
 ## Pulled Documentation Library Categories
 
 During triage, every live-fetched public page, `security.txt`, NVD feed, or public PDF certificate/whitepaper is classified into one of seven categories:

@@ -1,0 +1,246 @@
+"""Supplier-neutral crawl planning: what a URL is likely to be, and which ones to open first."""
+
+from __future__ import annotations
+
+import re
+from urllib.parse import unquote, urlsplit, urlunsplit, parse_qsl, urlencode
+
+_TRACKING = re.compile(r"^(?:utm_\w+|gclid|fbclid|msclkid|mc_\w+|ref|referrer|source|src|_ga|_gl|hsctatracking|__hs\w+|_hs\w+|ccpa|hl|lang|locale)$", re.I)
+SIGNED = re.compile(r"^(?:x-amz-.*|x-goog-.*|signature|sig|expires|key-pair-id|policy|token|se|sp|sv|skoid|awsaccesskeyid|googleaccessid|verify|hdnts|__token__)$", re.I)
+
+
+def is_signed(url: str) -> bool:
+    keys = {k.lower() for k, _ in parse_qsl(urlsplit(url).query)}
+    return bool(keys & {"x-amz-signature", "x-goog-signature", "key-pair-id", "hdnts", "__token__"}) or \
+        ("sig" in keys and bool(keys & {"se", "expires", "exp", "expiry"})) or ("signature" in keys and bool(keys & {"expires", "exp", "expiry"})) \
+        or ("token" in keys and bool(keys & {"expires", "exp", "expiry"}))
+
+
+def stable_url(url: str, fallback: str = "") -> str:
+    """Never publish a link that expires. Fall back to the stable link that led to it."""
+    if not is_signed(url):
+        return url
+    if fallback and not is_signed(fallback):
+        return fallback
+    p = urlsplit(url)
+    return urlunsplit((p.scheme, p.netloc, p.path, "", ""))
+
+
+def canonical(url: str) -> str:
+    p = urlsplit(url.strip())
+    host = (p.hostname or "").lower().removeprefix("www.")
+    try:
+        port = p.port
+    except ValueError:
+        port = None
+    if port and port not in (80, 443):
+        host += f":{port}"
+    path = re.sub(r"/(?:index\.(?:html?|php))?$", "", p.path or "")
+    if not path and host.startswith(("trust.", "trustcenter.", "trustcentre.", "security.")):
+        return host  # query strings on a portal root only switch tabs
+    q = "" if is_signed(url) else urlencode(sorted((k, v) for k, v in parse_qsl(p.query) if not _TRACKING.match(k)))
+    return f"{host}{path}" + (f"?{q}" if q else "")
+
+
+def clean_fetch_url(url: str) -> str:
+    if is_signed(url):
+        return url
+    p = urlsplit(url)
+    netloc = re.sub(r":(?:443|80)$", "", p.netloc)
+    q = urlencode([(k, v) for k, v in parse_qsl(p.query, keep_blank_values=True) if not _TRACKING.match(k)])
+    return urlunsplit((p.scheme, netloc, p.path, q, ""))
+
+
+def words(s: str) -> str:
+    s = unquote(s or "").replace("ı", "i")
+    s = re.sub(r"\.(?:html?|php|aspx?|pdf|md|docx?)$", "", s, flags=re.I)
+    if " " not in s.strip():
+        s = re.sub(r"(?<=[a-z]{3})(?=[A-Z][a-z]{2})", " ", s)
+    s = re.sub(r"[_+.\-–—|:()\[\]&/,]+", " ", s)
+    return " ".join(s.lower().split())
+
+
+_LOCALE = re.compile(r"^(?:[a-z]{2}(?:[-_][a-z]{2,4})?)$", re.I)
+_LANGS = set("de fr es it pt nl ja jp ko kr zh ru pl sv da no nb fi tr cs hu ro uk ar he th vi id el bg sk hr ca".split())
+
+# (role, weight, pattern over the normalised last path segment or link label)
+ROLES = [
+    ("trust", 100, r"^(?:(?:our|the)\s+)?(?:trust|trust\s*(?:and\s+)?security|security\s+(?:and\s+)?trust|trust\s*cent(?:er|re)|trust\s+(?:hub|portal|page)|security\s+(?:and\s+)?(?:trust\s+)?portal|security\s+trust\s+cent(?:er|re))(?:\s+cent(?:er|re))?$|\btrust\s*cent(?:er|re)\b"),
+    ("dpa", 96, r"\b(?:dpa|data\s*processing\s*(?:addendum|agreement|terms|exhibit|appendix)|data\s+protection\s+(?:addendum|agreement)|processing\s+addendum|(?:dpa|data\s+processing\s+\w+)\s*(?:request\s*)?form)\b"),
+    ("subprocessors", 95, r"\b(?:sub\s*processors?|subprocessors?(?:list)?|third\s+party\s+(?:sub\s*)?processors|data\s+processors|list\s+of\s+processors|authori[sz]ed\s+processors)\b"),
+    ("privacy", 94, r"^(?:(?:our|global|website|online|customer|company|data)\s+)?privacy(?:\s+(?:policy|notice|statement|centre|center|hub))?$"),
+    ("security", 93, r"^(?:(?:our|company|information|info|data|platform|about|enterprise)\s+)?security(?:\s+(?:policy|policies|overview|practices|measures|program(?:me)?|standards?|documentation|white\s*paper|faqs?|statement|page|at\s+\w+))?$|\b(?:information|info|data|it|technical\s+and\s+organi[sz]ational)\s+security\s+(?:policy|policies|measures|standards?|practices|overview)\b|\bsecurity\s+(?:policy|measures|practices|addendum|exhibit|white\s*paper|overview|standards)\b|\btechnical\s+and\s+organi[sz]ational\s+measures\b|^security\s+at\b"),
+    ("legal", 92, r"^(?:(?:our|company)\s+)?(?:legal|legals|legal\s+(?:cent(?:er|re)|hub|information|info|documents?|docs|policies|notices?|resources|overview|terms)|policies|policy\s+(?:cent(?:er|re)|hub)|terms\s+(?:and\s+)?policies|legal\s+and\s+(?:policies|privacy|compliance|trust)|trust\s+(?:and\s+)?legal)$"),
+    ("certificate", 85, r"\b(?:iso(?:\s*iec)?(?:\s*\d{4,5})?|27001|27017|27018|27701|42001|22301|soc\s*(?:for\s+service\s+organi[sz]ations\s+)?[123]|cyber\s*essentials|pci(?:\s*dss)?|csa\s+star|certificat(?:e|ion)s?|accreditations?|attestations?|pen(?:etration)?\s*test\w*|caiq|insurance)\b"),
+    ("compliance", 82, r"\bcompliance\b|^security\s*(?:and\s+)?(?:privacy|compliance)|^privacy\s+(?:and\s+)?security|^trust\s+(?:and\s+)?\w+$"),
+    ("disclosure", 72, r"\b(?:(?:responsible|vulnerability|coordinated)\s+disclosure|bug\s*bounty|report\s+a\s+vulnerability|product\s+security|psirt|vdp)\b"),
+    ("resilience", 64, r"\b(?:business\s+continuity|disaster\s+recovery|incident\s+response|bcp|continuity\s+plan)\b"),
+    ("ai", 62, r"\b(?:ai\s+(?:security|privacy|trust|governance|policy|terms|principles|data|addendum|faq)s?|(?:security|privacy|trust)\s+(?:and\s+)?ai|data\s+usage|how\s+(?:we\s+use|your\s+data\s+is\s+used)|model\s+training|zero\s+data\s+retention|ai\s+and\s+(?:data|privacy|security))\b"),
+    ("security_more", 60, r"\b(?:security|trust)\b"),
+    ("privacy_more", 58, r"\b(?:privacy|gdpr|data\s+protection|data\s+policy|data\s+retention|data\s+residency|enterprise\s+privacy)\b"),
+    ("terms", 45, r"^(?:terms|tos|terms\s+(?:of\s+(?:service|use)|(?:and\s+)?conditions)|customer\s+(?:agreement|terms\s+of\s+service)|master\s+(?:subscription|service)s?\s+agreement|msa|acceptable\s+use(?:\s+policy)?|aup)$"),
+    ("sla", 40, r"\b(?:sla|service\s+level\s+agreement|uptime|system\s+status|service\s+status)\b|^status$"),
+    ("governance", 30, r"\b(?:modern\s+slavery|esg|sustainability|corporate\s+(?:social\s+)?responsibility|reporting?(?:\s+(?:hub|centre|center|and\s+\w+))?|governance|sustainability\s+report|annual\s+report|impact\s+report)\b"),
+]
+_ROLE_RES = [(r, w, re.compile(p)) for r, w, p in ROLES]
+CORE = ("trust", "legal", "dpa", "privacy", "subprocessors", "security")
+ASSURANCE_ROLES = set(CORE) | {"certificate", "compliance", "disclosure", "resilience", "ai"}
+
+_NOISE = set(("blog blogs news newsroom press pressroom events event webinar webinars video videos podcast podcasts glossary dictionary "
+              "wiki lexicon encyclopedia careers career jobs job recruiting case-studies case-study customers customer-stories stories testimonials "
+              "changelog release-notes whats-new tags tag category categories author authors templates template compare comparison comparisons vs alternatives "
+              "integrations integration marketplace apps solutions industries use-cases academy courses training learn university community forum forums "
+              "topics insights guides ebooks store shop pricing login signin sign-in signup sign-up register demo "
+              "partners partner speakers research labs teams team audience audiences personas").split())
+_SOFT_NOISE = {"resources", "products", "product", "features", "platform", "services", "solutions"}
+_NICHE = re.compile(r"\b(?:candidates?|applicants?|recruit\w*|hiring|job|careers?|employees?|workforce|staff|workers?|hr|personnel|sms|text\s+messag\w*|cookies?|children|child|kids|"
+                    r"california|ccpa|cpra|events?|marketing|suppliers?|vendors?|contractors?|visitors?|mobile\s+app|choices|preferences|do\s+not\s+sell|requests?|portal\s+login|"
+                    r"beta|trial|affiliates?|resellers?|partners?|marketplace|developers?|api|referral|contest|sweepstakes|promo\w*|region(?:al)?|brazil|lgpd|"
+                    r"australia|japan|korea|china|india|canada|quebec|students?|schools?|ferpa|coppa|hipaa|baa|notice\s+at\s+collection|zero\s+trust)\b")
+_ARCHIVE = re.compile(r"\b(?:archiv\w*|previous|superseded|deprecated|legacy|history|prior|old|historical|past\s+versions?)\b|archiv")
+
+
+def segments(url: str) -> list[str]:
+    return [s for s in unquote(urlsplit(url).path).strip("/").split("/") if s]
+
+
+def _strip_locale(segs: list[str]) -> tuple[list[str], bool]:
+    foreign = False
+    if segs and segs[0].lower() in ("intl", "locale", "lang"):
+        segs = segs[1:]
+    if segs and _LOCALE.match(segs[0]):
+        loc = segs[0].lower()
+        if loc[:2] in _LANGS or loc[:2] == "en":
+            foreign = not loc.startswith("en")
+            segs = segs[1:]
+    return segs, foreign
+
+
+def role_of(text: str) -> tuple[str, int]:
+    w = words(text)
+    if not w or len(w) > 80:
+        return "", 0
+    for role, weight, rx in _ROLE_RES:
+        if rx.search(w):
+            return role, weight
+    return "", 0
+
+
+def is_niche(url: str, title: str = "") -> bool:
+    segs = segments(url)
+    w = words(" ".join([segs[-1] if segs else "", title.split("|")[0]]))
+    return bool(_NICHE.search(w) or _ARCHIVE.search(words(" ".join(segs[-2:]))))
+
+
+def is_noise(url: str) -> bool:
+    host = (urlsplit(url).hostname or "").lower()
+    segs = [s.lower() for s in segments(url)]
+    if host.split(".")[0] in ("blog", "community", "careers", "jobs", "news", "newsroom", "academy", "learn", "events", "forum", "store", "shop", "marketplace"):
+        return True
+    return any(s in _NOISE for s in segs[:-1] or segs) or bool(segs and re.search(r"(?:^|-)(?:what-is|how-to|vs|alternatives?|webinar|ebook|whitepaper-download)(?:-|$)", segs[-1]))
+
+
+def classify(url: str, label: str = "", *, in_nav: bool = False, from_hub: bool = False, external: bool = False) -> tuple[str, int]:
+    """Return (role, score). The best single match counts; matches are never added together."""
+    p = urlsplit(url)
+    host = (p.hostname or "").lower()
+    path = p.path.lower()
+    if re.search(r"\.(?:png|jpe?g|gif|webp|svg|ico|css|js|json|xml|mp4|mp3|woff2?|zip|ics|rss|atom|gz|tar|exe|dmg|txt)$", path):
+        return "", 0
+    pdf = path.endswith(".pdf")
+    if not pdf and (is_noise(url) or "media" in [s.lower() for s in segments(url)[:-1]]):
+        return "", 0
+    segs, foreign = _strip_locale(segments(url))
+    sub = host.split(".")[0]
+    last = words(segs[-1]) if segs else ""
+    role, weight = role_of(segs[-1]) if segs else ("", 0)
+    lab = re.sub(r"[^\w\s&/-]", " ", label or "").strip()
+    lab = re.sub(r"^(?:view|read|see|download|visit|explore|open|go\s+to|our)\s+(?:the\s+|our\s+)?", "", lab, flags=re.I)
+    lrole, lweight = role_of(lab) if lab and len(lab) <= 70 else ("", 0)
+    if not segs:
+        host_role = {"trust": ("trust", 100), "trustcenter": ("trust", 100), "trustcentre": ("trust", 100), "security": ("security", 93),
+                     "compliance": ("compliance", 90), "legal": ("legal", 92), "privacy": ("privacy", 94), "status": ("sla", 50)}.get(sub)
+        if host_role:
+            return host_role if not (lrole == "trust") else ("trust", 100)
+        return (lrole, lweight) if lrole in CORE or lrole == "disclosure" else ("", 0)
+    if lweight > weight and (lrole not in ("security_more", "privacy_more", "governance") or not role):
+        role, weight = lrole, lweight
+    if not role:
+        if pdf and from_hub:
+            return "pdf", 50
+        return "", 0
+    score = weight + (25 if pdf and role == "governance" else 0)
+    joined = words(" ".join(segs) + " " + lab)
+    nwords = len(last.split())
+    if role in ("security_more", "privacy_more", "compliance", "certificate") and nwords > 5 and not pdf:
+        score -= 30
+    elif nwords > 7 and not pdf:
+        score -= 25
+    docs_path = segs[0].lower() in ("docs", "help", "support", "kb", "documentation")
+    if any(s.lower() in _SOFT_NOISE for s in segs[:-1]) and not pdf and not (docs_path and role in CORE):
+        score -= 25 if role not in CORE else 12
+    if sub in ("docs", "help", "support", "kb", "community", "developers", "developer", "answers", "faq") or (segs[0].lower() in ("docs", "help", "support", "kb", "documentation") and len(segs) > 1):
+        score -= 8 if role in ("dpa", "subprocessors", "certificate", "compliance", "disclosure") else 18
+    if any(words(s) in ("legal", "trust", "company", "policies", "security", "about", "about us", "trust center", "trust centre") for s in segs[:-1]):
+        score += 4
+    if _ARCHIVE.search(joined):
+        score -= 50
+    elif _NICHE.search(last + " " + words(lab)):
+        score -= 40
+    if sub in _LANGS and host.count(".") >= 2:
+        foreign = True  # a translated copy on a language subdomain
+    if foreign:
+        score -= 45
+    if role == "compliance" and not pdf and re.search(r"\bcompliance\b", last) and not re.search(r"\b(?:security|privacy|trust|data|our|certif\w*)\b", last) \
+            and not re.fullmatch(r"(?:(?:legal|regulatory|corporate|company)\s+)?compliance(?:\s+(?:cent(?:er|re)|hub|overview|program(?:me)?))?", last):
+        score -= 25  # a page about one regulation is usually about the customer's compliance
+    if role == "compliance" and re.search(r"\bfaqs?\b", last):
+        score += 4
+    if re.search(r"\b(?:quiz|calculator|assessment\s+tool)\b", last):
+        score -= 40
+    if re.search(r"\b20[01]\d\b|\b202[0-3]\b", last) and not pdf:
+        score -= 15
+    score -= min(6, 2 * max(0, len(segs) - 1))
+    if in_nav:
+        score += 6
+    if from_hub:
+        score += 8 if pdf or role == "certificate" else 3
+    if pdf and role == "certificate":
+        score += 8
+    if external and role not in CORE and role not in ("certificate", "disclosure", "sla", "compliance"):
+        score -= 15
+    return role, max(0, score)
+
+
+_CAPS = {"pdf": 3, "certificate": 5, "trust": 2, "legal": 2, "dpa": 2, "privacy": 1, "subprocessors": 2, "security": 3, "compliance": 2,
+         "disclosure": 2, "ai": 2, "security_more": 2, "privacy_more": 2, "resilience": 2}
+
+
+def select(cands: dict[str, tuple[int, str, str, str]], budget: int, have: dict[str, int] | None = None, floor: int = 24):
+    """cands: key -> (score, role, url, source). One slot per core role first, then by score with per-role caps."""
+    counts = dict(have or {})
+    ranked = sorted(cands.items(), key=lambda kv: (-kv[1][0], len(kv[1][2]), kv[1][2]))
+    chosen, taken = [], set()
+
+    def take(k, v):
+        chosen.append((k, v))
+        taken.add(k)
+        counts[v[1]] = counts.get(v[1], 0) + 1
+
+    for role in CORE:
+        if len(chosen) >= budget:
+            break
+        if counts.get(role):
+            continue
+        best = next(((k, v) for k, v in ranked if v[1] == role and v[0] >= 55), None)
+        if best:
+            take(*best)
+    for k, v in ranked:
+        if len(chosen) >= budget:
+            break
+        if k in taken or v[0] < floor:
+            continue
+        if counts.get(v[1], 0) >= _CAPS.get(v[1], 1):
+            continue
+        take(k, v)
+    return chosen

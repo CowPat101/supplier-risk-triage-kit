@@ -49,7 +49,7 @@ def run_triage(
     breach_catalogue: BreachCatalogue | None = None,
     previous_dir: Path | None = None,
     include_intelligence: bool = True,
-    include_assurance_checks: bool = False,
+    include_assurance_checks: bool = True,
     prefetched_documents: list[FetchedDocument] | None = None,
     prefetched_tls_posture: dict[str, Any] | None = None,
     prefetched_intelligence: dict[str, Any] | None = None,
@@ -89,7 +89,7 @@ def run_triage(
         if breach_catalogue is not None:
             breach_history = breach_catalogue.lookup(vendor, timeout=min(timeout, 4.0, time_budget))
             time_budget -= time.monotonic() - started
-        crawl_budget = max(time_budget - 4.5, time_budget * 0.72) if include_intelligence else time_budget
+        crawl_budget = max(time_budget - 5.5, time_budget * 0.68) if include_intelligence else time_budget
         documents, tls_posture = collect_vendor_evidence(
             request=req,
             max_pages=max_pages,
@@ -125,6 +125,7 @@ def run_triage(
             )
         except Exception:
             intelligence = {}
+            deep_signals.setdefault("skipped_stages", []).append("Threat intelligence (failed)")
 
     sensitivity_signals = detect_data_sensitivity_signals(documents)
     tier = compute_tier(
@@ -137,6 +138,7 @@ def run_triage(
         rubric=rubric,
         documents=documents,
         ai_applicable=req.ai_applicable,
+        profile=(assurance_documents, trust_centre),
     )
     questions = generate_follow_up_questions(
         vendor_name=req.vendor_name,
@@ -173,7 +175,7 @@ def run_triage(
         policy_freshness=deep_signals.get("policy_freshness", []),
         bug_bounty_links=deep_signals.get("bug_bounty_links", []),
         assurance_documents=assurance_documents,
-        trust_centre=trust_centre,
+        trust_centre={**{k: v for k, v in trust_centre.items() if k != "foreign"}, "skipped": deep_signals.get("skipped_stages", [])},
         intelligence=intelligence,
     )
     if previous_dir is not None:

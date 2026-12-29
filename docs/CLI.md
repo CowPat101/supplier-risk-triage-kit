@@ -40,7 +40,8 @@ srtk triage <vendor> [options]
 | `--time-budget SECONDS` | Overall scrub time budget (default 20). |
 | `--skip-nvd` | Skip the live NVD CVE API lookup. |
 | `--skip-tls` | Skip the live TLS/HSTS inspection. |
-| `--hibp` | Check the public Have I Been Pwned breach catalogue locally by supplied domain. |
+| `--no-hibp` | Skip the Have I Been Pwned lookup. It is on by default; `--hibp` is still accepted. |
+| `--no-render` | Do not use a headless browser for JavaScript-only pages. See [RENDERING.md](RENDERING.md). |
 | `--previous-dir DIR` | Compare observations with a prior supplier JSON in a separate directory. |
 
 `srtk <vendor> [options]` is shorthand for `srtk triage <vendor> [options]`.
@@ -87,18 +88,15 @@ srtk serve [--host HOST] [--port PORT] [--benchmark-dir DIR]
 | `--port PORT` | Port number (default `8080`). |
 | `--benchmark-dir DIR` | Optional directory of pre-generated benchmark briefs to browse in the UI. |
 
-Open `http://127.0.0.1:8080`. Enter a company name or domain, set the use case and the sensitive-data, autonomous-writes, and AI applicability options, then select **Run Triage & Pull Docs**. The page shows:
-
-- the **Pulled Public Documentation Library**, filterable by category (Certifications & ISO, Trust & Security, Privacy & DPA, Subprocessors, Resilience & Status, Vulnerability & Advisories, AI Governance), with **Download Document Bundle (ZIP)**;
-- the **Interactive One-Page Triage Brief**, with **Export Markdown** and **Export HTML**.
+Open `http://127.0.0.1:8080`. Enter a company name or domain, set the use case and the sensitive-data, autonomous-writes, and AI applicability options, then select **Run triage**. The page shows pages that could not be read, then documents held and documents to request, follow-up questions, every check, and threat signals. The full list of fetched pages is in the Markdown, HTML and ZIP exports.
 
 ## `srtk benchmark`
 
-Run live triage across a JSON list of public vendors.
+Run live triage across a JSON list of public vendors. Each gets the standard pipeline; `seed_urls`, `nvd_query` and `nvd_product_tokens` in the config are ignored.
 
 ```bash
 srtk benchmark [--config CONFIG] [--output-dir DIR] [--format FORMAT] [--bundle-zip] \
-  [--max-pages N] [--timeout SECONDS] [--time-budget SECONDS] [--skip-nvd] [--skip-tls] [--hibp] [--previous-dir DIR]
+  [--max-pages N] [--timeout SECONDS] [--time-budget SECONDS] [--skip-nvd] [--skip-tls] [--no-hibp] [--no-render] [--previous-dir DIR]
 ```
 
 | Option | Purpose |
@@ -107,12 +105,13 @@ srtk benchmark [--config CONFIG] [--output-dir DIR] [--format FORMAT] [--bundle-
 | `--output-dir DIR` | Directory for generated briefs. |
 | `--format FORMAT` | Output formats: `md`, `html`, or `md,html`. |
 | `--bundle-zip` | Also write ZIP evidence packs per vendor. |
-| `--max-pages N` | Maximum public pages per vendor (default 18). |
+| `--max-pages N` | Maximum public pages per vendor (default 24). |
 | `--timeout SECONDS` | Per-request HTTP timeout (default 6). |
 | `--time-budget SECONDS` | Per-vendor scrub time budget (default 20). |
 | `--skip-nvd` | Skip live NVD CVE API lookups. |
 | `--skip-tls` | Skip live TLS/HSTS inspection. |
-| `--hibp` | Share one public breach catalogue download across the batch. |
+| `--no-hibp` | Skip the breach catalogue lookup, which otherwise shares one download across the batch. |
+| `--no-render` | Do not use a headless browser. |
 | `--previous-dir DIR` | Compare with earlier JSON files by vendor slug and URL. |
 
 ## Tests

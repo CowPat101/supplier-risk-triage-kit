@@ -1,0 +1,358 @@
+{
+ "note": "Vocabulary for recognising third parties that any supplier may use. Applied identically to every supplier; never selects a different pipeline.",
+ "dns_txt": [
+  [
+   "vanta-verification",
+   "Vanta (DNS TXT)"
+  ],
+  [
+   "drata-verification",
+   "Drata (DNS TXT)"
+  ],
+  [
+   "secureframe",
+   "Secureframe (DNS TXT)"
+  ],
+  [
+   "okta-verification",
+   "Okta (DNS TXT)"
+  ],
+  [
+   "atlassian-domain-verification",
+   "Atlassian (DNS TXT)"
+  ],
+  [
+   "^MS=ms\\d+",
+   "Microsoft 365 (DNS TXT)"
+  ],
+  [
+   "google-site-verification",
+   "Google Workspace/Search (DNS TXT)"
+  ],
+  [
+   "apple-domain-verification",
+   "Apple Business (DNS TXT)"
+  ],
+  [
+   "docusign=",
+   "DocuSign (DNS TXT)"
+  ],
+  [
+   "stripe-verification",
+   "Stripe (DNS TXT)"
+  ],
+  [
+   "hubspot-developer-verification|hubspot-domain-verification",
+   "HubSpot (DNS TXT)"
+  ],
+  [
+   "ZOOM_verify",
+   "Zoom (DNS TXT)"
+  ],
+  [
+   "openai-domain-verification",
+   "OpenAI (DNS TXT)"
+  ],
+  [
+   "anthropic-domain-verification",
+   "Anthropic (DNS TXT)"
+  ],
+  [
+   "slack-domain-verification",
+   "Slack (DNS TXT)"
+  ],
+  [
+   "cloudflare-verify",
+   "Cloudflare (DNS TXT)"
+  ],
+  [
+   "status-page-domain-verification",
+   "Atlassian Statuspage (DNS TXT)"
+  ],
+  [
+   "1password-site-verification",
+   "1Password (DNS TXT)"
+  ],
+  [
+   "have-i-been-pwned-verification",
+   "HIBP Monitoring (DNS TXT)"
+  ]
+ ],
+ "subprocessors": [
+  [
+   "OpenAI",
+   "ai",
+   "\\bopenai\\b"
+  ],
+  [
+   "Anthropic",
+   "ai",
+   "\\banthropic\\b"
+  ],
+  [
+   "Google Vertex AI / Gemini",
+   "ai",
+   "\\b(?:vertex\\s+ai|google\\s+gemini|gemini\\s+api)\\b"
+  ],
+  [
+   "Cohere",
+   "ai",
+   "\\bcohere\\b"
+  ],
+  [
+   "Mistral AI",
+   "ai",
+   "\\bmistral\\b"
+  ],
+  [
+   "Groq",
+   "ai",
+   "\\bgroq\\b"
+  ],
+  [
+   "Together AI",
+   "ai",
+   "\\btogether\\s+ai\\b"
+  ],
+  [
+   "Hugging Face",
+   "ai",
+   "\\bhugging\\s*face\\b"
+  ],
+  [
+   "AWS Bedrock",
+   "ai",
+   "\\b(?:aws|amazon)\\s+bedrock\\b"
+  ],
+  [
+   "Azure OpenAI",
+   "ai",
+   "\\bazure\\s+openai\\b"
+  ],
+  [
+   "Amazon Web Services (AWS)",
+   "cloud",
+   "\\b(?:amazon\\s+web\\s+services|aws)\\b"
+  ],
+  [
+   "Google Cloud Platform (GCP)",
+   "cloud",
+   "\\b(?:google\\s+cloud|gcp|google\\s+llc)\\b"
+  ],
+  [
+   "Microsoft Azure",
+   "cloud",
+   "\\b(?:microsoft\\s+azure|azure)\\b"
+  ],
+  [
+   "Cloudflare",
+   "cloud",
+   "\\bcloudflare\\b"
+  ],
+  [
+   "Fastly",
+   "cloud",
+   "\\bfastly\\b"
+  ],
+  [
+   "Vercel",
+   "cloud",
+   "\\bvercel\\b"
+  ],
+  [
+   "Netlify",
+   "cloud",
+   "\\bnetlify\\b"
+  ],
+  [
+   "Hetzner",
+   "cloud",
+   "\\bhetzner\\b"
+  ],
+  [
+   "DigitalOcean",
+   "cloud",
+   "\\bdigitalocean\\b"
+  ],
+  [
+   "Fly.io",
+   "cloud",
+   "\\bfly\\.io\\b"
+  ],
+  [
+   "Heroku",
+   "cloud",
+   "\\bheroku\\b"
+  ],
+  [
+   "Bunny.net",
+   "cloud",
+   "\\bbunny(?:\\.net|cdn)\\b"
+  ],
+  [
+   "Snowflake",
+   "data",
+   "\\bsnowflake\\b"
+  ],
+  [
+   "MongoDB",
+   "data",
+   "\\bmongodb\\b"
+  ],
+  [
+   "Supabase",
+   "data",
+   "\\bsupabase\\b"
+  ],
+  [
+   "PlanetScale",
+   "data",
+   "\\bplanetscale\\b"
+  ],
+  [
+   "Neon",
+   "data",
+   "\\bneon\\s+(?:inc|tech|database)\\b"
+  ],
+  [
+   "Datadog",
+   "data",
+   "\\bdatadog\\b"
+  ],
+  [
+   "Sentry",
+   "data",
+   "\\bsentry\\b"
+  ],
+  [
+   "PostHog",
+   "data",
+   "\\bposthog\\b"
+  ],
+  [
+   "Segment",
+   "data",
+   "\\bsegment\\.io|\\btwilio\\s+segment\\b"
+  ],
+  [
+   "Mixpanel",
+   "data",
+   "\\bmixpanel\\b"
+  ],
+  [
+   "Elastic",
+   "data",
+   "\\belasticsearch|elastic\\s+cloud\\b"
+  ],
+  [
+   "Stripe",
+   "saas",
+   "\\bstripe\\b"
+  ],
+  [
+   "Paddle",
+   "saas",
+   "\\bpaddle\\.com|\\bpaddle\\s+(?:inc|ltd)\\b"
+  ],
+  [
+   "Auth0",
+   "security",
+   "\\bauth0\\b"
+  ],
+  [
+   "Okta",
+   "security",
+   "\\bokta\\b"
+  ],
+  [
+   "WorkOS",
+   "security",
+   "\\bworkos\\b"
+  ],
+  [
+   "Clerk",
+   "security",
+   "\\bclerk\\.com|\\bclerk\\s+inc\\b"
+  ],
+  [
+   "SendGrid",
+   "saas",
+   "\\bsendgrid\\b"
+  ],
+  [
+   "Postmark",
+   "saas",
+   "\\bpostmark\\b"
+  ],
+  [
+   "Resend",
+   "saas",
+   "\\bresend\\b"
+  ],
+  [
+   "Mailgun",
+   "saas",
+   "\\bmailgun\\b"
+  ],
+  [
+   "Twilio",
+   "saas",
+   "\\btwilio\\b"
+  ],
+  [
+   "Intercom",
+   "saas",
+   "\\bintercom\\b"
+  ],
+  [
+   "Zendesk",
+   "saas",
+   "\\bzendesk\\b"
+  ],
+  [
+   "HubSpot",
+   "saas",
+   "\\bhubspot\\b"
+  ],
+  [
+   "Salesforce",
+   "saas",
+   "\\bsalesforce\\b"
+  ],
+  [
+   "Functional Software (Sentry)",
+   "data",
+   "\\bfunctional\\s+software\\b"
+  ]
+ ],
+ "bug_bounty": [
+  [
+   "hackerone.com",
+   "HackerOne"
+  ],
+  [
+   "bugcrowd.com",
+   "Bugcrowd"
+  ],
+  [
+   "intigriti.com",
+   "Intigriti"
+  ],
+  [
+   "yeswehack.com",
+   "YesWeHack"
+  ],
+  [
+   "immunefi.com",
+   "Immunefi"
+  ]
+ ],
+ "auditors": "\\b(?:bsi\\b|ukas\\b|lrqa\\b|dnv\\b|sgs\\b|bureau\\s+veritas|nqa\\b|alcumus|isoqar|iasme\\b|intertek|t[uü]v\\s+(?:rheinland|s[uü]d|nord)|coalfire|schellman|a-lign|(?-i:A\\s?LIGN)\\b|deloitte|pwc\\b|ernst\\s*&\\s*young|kpmg\\b|bdo\\b|johanson\\s+group|prescient\\s+assurance|aicpa\\s+(?:auditor|soc\\s*2)|independent\\s+(?:third[\\s-]party\\s+)?auditor)\\b",
+ "context_terms": {
+  "idp": "okta|entra|azure\\s+ad",
+  "siem": "splunk|datadog|log\\s+drain|forward(?:ed|ing)?",
+  "bounty": "hackerone|bugcrowd|intigriti|synack|yeswehack",
+  "infra": "amazon\\s+web\\s+services|aws|google\\s+cloud|cloudflare|stripe|datadog|snowflake|microsoft\\s+azure",
+  "ai": "openai|anthropic|claude|google\\s+(?:cloud|vertex|gemini)|aws\\s+bedrock|amazon\\s+bedrock|azure\\s+openai|cohere|mistral|fireworks"
+ }
+}

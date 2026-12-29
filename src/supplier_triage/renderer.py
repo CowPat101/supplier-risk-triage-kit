@@ -144,29 +144,40 @@ def _merged_ask_vendor_items(result: TriageResult) -> list[dict[str, str]]:
             }
         )
     tc = _get_trust_centre(result)
-    gated = tc.get("gated_documents")
-    if isinstance(gated, list):
-        for g in gated:
-            if not isinstance(g, dict):
-                continue
-            doc_type = str(g.get("type") or "").strip()
-            code = DOC_TYPE_LABELS.get(doc_type, doc_type or "Gated")
-            title = str(g.get("title") or code).strip()
-            question = str(g.get("ask_question") or "").strip() or (
-                f"Please provide access to the gated document: {title}."
-            )
-            items.append(
-                {
-                    "kind": "gated",
-                    "tag": "Gated Doc Request",
-                    "code": code,
-                    "name": title,
-                    "status": "ASK_VENDOR",
-                    "question": question,
-                    "url": _safe_url(g.get("url")),
-                }
-            )
+    gated = [g for g in (tc.get("gated_documents") or []) if isinstance(g, dict)]
+    if gated:
+        titles = list(dict.fromkeys(str(g.get("title") or g.get("type") or "document") for g in gated))
+        url = _safe_url(tc.get("url")) or _safe_url(gated[0].get("url"))
+        items.insert(0, {"kind": "gated", "tag": "Access request", "code": "Access", "name": f"{len(titles)} document(s)",
+                         "status": "ASK_VENDOR", "url": url,
+                         "question": "Please provide access to: " + "; ".join(titles) + ", with scope and current dates."})
     return items
+
+
+_GROUPS = (("Public document", "Public documents"), ("Request access", "Request access"), ("Vendor claim", "Vendor claims, no document"),
+           ("Verified", "Public documents"), ("Found", "Found"), ("Gated", "Request access"), ("Self-Claimed", "Vendor claims, no document"))
+
+
+def _doc_parts(d: dict) -> tuple[str, str, str]:
+    label = str(d.get("label") or DOC_TYPE_LABELS.get(d.get("type") or "", d.get("type") or "Document"))
+    title = str(d.get("title") or "").strip()
+    claim = d.get("status") in ("Vendor claim", "Self-Claimed")
+    name = label if claim or not title else title
+    bits = []
+    if d.get("type") != "other" and label.lower() not in name.lower():
+        bits.append(label)
+    for k, pre in (("issuer", ""), ("identifier", "No. "), ("issued", "Dated "), ("expires", "Expires "), ("period", ""), ("scope", "Scope: ")):
+        if d.get(k):
+            bits.append(pre + str(d[k]))
+    if d.get("freshness") in ("expired", "expiring_soon"):
+        bits.append(FRESHNESS_LABELS[d["freshness"]])
+    if d.get("summary") and d.get("status") != "Request access":
+        bits.append(str(d["summary"]))
+    return name, " · ".join(bits), _safe_url(d.get("url"))
+
+
+def _missing_labels(docs) -> list[str]:
+    return [str(d.get("label") or DOC_TYPE_LABELS.get(d.get("type") or "", d.get("type") or "")) for d in docs if d.get("status") in ("Not found", "Missing")]
 
 
 def _short_link_label(url: str) -> str:
@@ -224,75 +235,41 @@ def _dns_summary_line(result: TriageResult) -> str:
     return " · ".join(parts)
 
 
+def _md_link(url: str) -> str:
+    u = _safe_url(url)
+    return f"[{_md_escape(_short_link_label(u))}]({u})" if u else ""
+
+
 def _assurance_lines(result: TriageResult) -> list[str]:
-    docs = _get_assurance_documents(result)
-    tc = _get_trust_centre(result)
-    tc_platform = str(tc.get("platform") or "").strip()
-    tc_url = _safe_url(tc.get("url"))
-    gated_docs = tc.get("gated_documents") if isinstance(tc.get("gated_documents"), list) else []
-
-    lines: list[str] = ["## Assurance Documents", ""]
-    if tc_platform or tc_url:
-        label = tc_platform or "Detected"
-        tc_part = f"**{label}** ([{_md_escape(_short_link_label(tc_url))}]({tc_url}))" if tc_url else f"**{label}**"
-        gated_part = f" · {len(gated_docs)} gated document(s)" if gated_docs else ""
-        lines.extend([f"**Trust Centre:** {tc_part}{gated_part}", ""])
-
-    if not docs:
-        lines.extend(
-            [
-                "No public assurance documents catalogued — **Ask Vendor** for current certificates, audit reports and policies.",
-                "",
-            ]
-        )
-        return lines
-
-    lines.append("| Document | Status | Issuer & Validity | Freshness | Provenance | Confidence | Summary | Exact Public Source |")
-    lines.append("| :--- | :---: | :--- | :---: | :--- | :---: | :--- | :--- |")
-    for d in docs:
-        doc_type = str(d.get("type") or "").strip()
-        label = str(d.get("label") or DOC_TYPE_LABELS.get(doc_type, doc_type or "Document")).strip()
-        title = str(d.get("title") or "").strip()
-        identifier = str(d.get("identifier") or "").strip()
-        doc_cell = f"**{_md_escape(label)}**"
-        if title and title.lower() != label.lower():
-            doc_cell += f" <br>{_md_escape(title)}"
-        if identifier:
-            doc_cell += f" <br>`{_md_escape(identifier)}`"
-
-        status = str(d.get("status") or "Missing").strip()
-        issuer = str(d.get("issuer") or "").strip()
-        issued = str(d.get("issued") or "").strip()
-        expires = str(d.get("expires") or "").strip()
-        val_parts: list[str] = []
-        if issuer:
-            val_parts.append(_md_escape(issuer))
-        date_bits = [x for x in (f"Issued {issued}" if issued else "", f"Expires {expires}" if expires else "") if x]
-        if date_bits:
-            val_parts.append(" · ".join(date_bits))
-        validity_cell = " <br>".join(val_parts) if val_parts else "—"
-
-        fresh_key = str(d.get("freshness") or "unknown").strip().lower()
-        fresh_lbl = FRESHNESS_LABELS.get(fresh_key, "Unknown")
-        prov = str(d.get("provenance") or "Missing").strip()
-        conf = _norm_confidence(d.get("confidence"))
-        conf_lbl = CONFIDENCE_LABELS.get(conf, "—")
-        summary = _md_escape(str(d.get("summary") or "")) or (
-            "No public evidence found — Ask Vendor." if status == "Missing" else "—"
-        )
-        url = _safe_url(d.get("url"))
-        gated = bool(d.get("gated")) or status == "Gated"
-        if url:
-            link_lbl = f"Gate: {_short_link_label(url)}" if gated else _short_link_label(url)
-            src_cell = f"[{_md_escape(link_lbl)}]({url})"
-        else:
-            src_cell = "Ask Vendor" if status == "Missing" else "—"
-
-        lines.append(
-            f"| {doc_cell} | **{status}** | {validity_cell} | `{fresh_lbl}` | "
-            f"`{_md_escape(prov)}` | {conf_lbl} | {summary} | {src_cell} |"
-        )
-    lines.append("")
+    docs, tc = _get_assurance_documents(result), _get_trust_centre(result)
+    lines: list[str] = []
+    unread, skipped = tc.get("unread") or [], tc.get("skipped") or []
+    if unread or skipped:
+        lines += ["## Could not read", ""]
+        lines += [f"- **{_md_escape(str(u.get('title') or 'Page'))}**: {_md_escape(str(u.get('reason') or ''))} {_md_link(u.get('url'))}" for u in unread]
+        if skipped:
+            lines.append("- Skipped in this run: " + ", ".join(skipped))
+        lines.append("")
+    lines += ["## Assurance Documents", ""]
+    if tc.get("url"):
+        lines += [f"**Trust centre:** {tc.get('platform') or ''} {_md_link(tc.get('url'))}".replace("  ", " "), ""]
+    any_doc = False
+    for state, heading in _GROUPS:
+        group = [d for d in docs if d.get("status") == state]
+        if not group:
+            continue
+        any_doc = True
+        lines += [f"### {heading}", ""]
+        for d in group:
+            name, info, url = _doc_parts(d)
+            lines.append(f"- **{_md_escape(name)}**" + (f" — {_md_escape(info)}" if info else "") + (f" ({_md_link(url)})" if url else ""))
+        lines.append("")
+    if not any_doc:
+        lines += ["No public assurance documents catalogued — **Ask Vendor** for current certificates, audit reports and policies.", ""]
+    for x in tc.get("denials") or []:
+        lines += [f"Stated as not in place: {_md_escape(str(x.get('summary')))} {_md_link(x.get('url'))}", ""]
+    if missing := _missing_labels(docs):
+        lines += ["Not found: " + ", ".join(missing) + ".", ""]
     return lines
 
 
@@ -465,7 +442,7 @@ def render_markdown(result: TriageResult) -> str:
             "",
             *_assurance_lines(result),
             *_intelligence_lines(result),
-            "## Assessment Breakdown (18 Checks)",
+            f"## Assessment Breakdown ({len(result.findings)} Checks)",
             "",
         ]
     )
@@ -529,7 +506,7 @@ def render_markdown(result: TriageResult) -> str:
                     else ""
                 )
                 lines.append(
-                    f"{idx}. **[Gated Doc Request | {item['code']} — {item['name']}]** {item['question']}{gate_part}"
+                    f"{idx}. **[Access request | {item['code']} — {item['name']}]** {item['question']}{gate_part}"
                 )
     lines.append("")
 
@@ -583,26 +560,6 @@ def _outcome_css_class(outcome: str) -> str:
     }.get(outcome, "badge-na")
 
 
-def _assurance_status_css(status: str) -> str:
-    return {
-        "verified": "badge-green",
-        "found": "badge-green",
-        "self-claimed": "badge-amber",
-        "gated": "badge-ask",
-        "missing": "badge-na",
-    }.get(status.strip().lower(), "badge-na")
-
-
-def _freshness_css(freshness: str) -> str:
-    return {
-        "current": "badge-green",
-        "expiring_soon": "badge-amber",
-        "expired": "badge-red",
-        "undated": "badge-na",
-        "unknown": "badge-na",
-    }.get(freshness.strip().lower(), "badge-na")
-
-
 def _intel_status_css(status: str) -> str:
     return {
         "clear": "badge-green",
@@ -622,105 +579,36 @@ def _confidence_css(conf: str) -> str:
 
 
 def _assurance_html(result: TriageResult) -> str:
-    """Render the v3 Assurance Documents table and Trust Centre badge for HTML briefs."""
     esc = html.escape
-    docs = _get_assurance_documents(result)
-    tc = _get_trust_centre(result)
-    tc_platform = str(tc.get("platform") or "").strip()
-    tc_url = _safe_url(tc.get("url"))
-    gated_docs = tc.get("gated_documents") if isinstance(tc.get("gated_documents"), list) else []
+    docs, tc = _get_assurance_documents(result), _get_trust_centre(result)
 
-    tc_html = ""
-    if tc_platform or tc_url:
-        label = f"Trust Centre: {tc_platform}" if tc_platform else "Trust Centre"
-        if tc_url:
-            tc_badge = (
-                f'<a class="src-link" href="{esc(tc_url)}" target="_blank" rel="noopener noreferrer">'
-                f'<span class="badge badge-green">{esc(label)} ↗</span></a>'
-            )
-        else:
-            tc_badge = f'<span class="badge badge-green">{esc(label)}</span>'
-        gated_chip = (
-            f' <span class="badge badge-ask">{len(gated_docs)} gated</span>' if gated_docs else ""
-        )
-        tc_html = f'<div style="margin:6px 0 10px;">{tc_badge}{gated_chip}</div>'
+    def a(url):
+        u = _safe_url(url)
+        return f'<a class="src-link" href="{esc(u)}" target="_blank" rel="noopener noreferrer">{esc(_short_link_label(u))}</a>' if u else ""
 
-    if not docs:
-        return (
-            "<h2>Assurance Documents</h2>"
-            f"{tc_html}"
-            '<p class="muted"><strong>Ask Vendor</strong> — No public assurance documents catalogued for this run.</p>'
-        )
-
-    rows: list[str] = []
-    for d in docs:
-        doc_type = str(d.get("type") or "").strip()
-        label = str(d.get("label") or DOC_TYPE_LABELS.get(doc_type, doc_type or "Document")).strip()
-        title = str(d.get("title") or "").strip()
-        identifier = str(d.get("identifier") or "").strip()
-        status = str(d.get("status") or "Missing").strip()
-        issuer = str(d.get("issuer") or "").strip()
-        issued = str(d.get("issued") or "").strip()
-        expires = str(d.get("expires") or "").strip()
-        fresh_key = str(d.get("freshness") or "unknown").strip().lower()
-        fresh_lbl = FRESHNESS_LABELS.get(fresh_key, "Unknown")
-        prov = str(d.get("provenance") or "Missing").strip()
-        conf = _norm_confidence(d.get("confidence"))
-        summary = str(d.get("summary") or "").strip() or (
-            "No public evidence found — Ask Vendor." if status == "Missing" else "—"
-        )
-        url = _safe_url(d.get("url"))
-        gated = bool(d.get("gated")) or status == "Gated"
-
-        doc_cell = f"<strong>{esc(label)}</strong>"
-        if title and title.lower() != label.lower():
-            doc_cell += f'<div class="muted" style="font-size:12px">{esc(title)}</div>'
-        if identifier:
-            doc_cell += f'<div style="margin-top:2px"><code>{esc(identifier)}</code></div>'
-
-        date_bits = [x for x in (f"Issued {issued}" if issued else "", f"Expires {expires}" if expires else "") if x]
-        issuer_cell = esc(issuer) if issuer else '<span class="muted">—</span>'
-        if date_bits:
-            issuer_cell += f'<div class="muted" style="font-size:11px;margin-top:2px">{esc(" · ".join(date_bits))}</div>'
-        issuer_cell += f'<div style="margin-top:4px"><span class="badge {_freshness_css(fresh_key)}">{esc(fresh_lbl)}</span></div>'
-
-        prov_bits = [f'<span class="badge badge-na">{esc(prov)}</span>']
-        if conf:
-            prov_bits.append(f'<span class="badge {_confidence_css(conf)}">{esc(CONFIDENCE_LABELS[conf])}</span>')
-
-        if url:
-            link_lbl = f"Gate · {_short_link_label(url)}" if gated else _short_link_label(url)
-            src_html = (
-                f'<a class="src-link" href="{esc(url)}" target="_blank" rel="noopener noreferrer">'
-                f"{esc(link_lbl)}</a>"
-            )
-        else:
-            src_html = '<span class="muted">Ask Vendor</span>' if status == "Missing" else '<span class="muted">—</span>'
-
-        rows.append(
-            "<tr>"
-            f"<td>{doc_cell}</td>"
-            f'<td><span class="badge {_assurance_status_css(status)}">{esc(status)}</span></td>'
-            f"<td>{issuer_cell}</td>"
-            f'<td>{" ".join(prov_bits)}</td>'
-            f"<td><div>{esc(summary)}</div><div style=\"margin-top:4px\">{src_html}</div></td>"
-            "</tr>"
-        )
-
-    return (
-        "<h2>Assurance Documents</h2>"
-        f"{tc_html}"
-        '<div class="table-wrap"><table>'
-        "<thead><tr>"
-        '<th style="width:18%">Document</th>'
-        '<th style="width:11%">Status</th>'
-        '<th style="width:20%">Issuer &amp; Freshness</th>'
-        '<th style="width:18%">Provenance</th>'
-        '<th style="width:33%">Summary &amp; Public Link</th>'
-        "</tr></thead>"
-        f"<tbody>{''.join(rows)}</tbody>"
-        "</table></div>"
-    )
+    out = []
+    unread, skipped = tc.get("unread") or [], tc.get("skipped") or []
+    if unread or skipped:
+        out.append("<h2>Could not read</h2><ul>" + "".join(f"<li><strong>{esc(str(u.get('title') or 'Page'))}</strong>: {esc(str(u.get('reason') or ''))} {a(u.get('url'))}</li>" for u in unread) + "</ul>")
+        if skipped:
+            out.append(f"<p>Skipped in this run: {esc(', '.join(skipped))}</p>")
+    out.append("<h2>Assurance Documents</h2>")
+    if tc.get("url"):
+        out.append(f"<p>Trust centre: {esc(str(tc.get('platform') or ''))} {a(tc.get('url'))}</p>")
+    any_doc = False
+    for state, heading in _GROUPS:
+        group = [d for d in docs if d.get("status") == state]
+        if group:
+            any_doc = True
+            items = "".join(f"<li><strong>{esc(n)}</strong>{' — ' + esc(i) if i else ''} {a(u)}</li>" for n, i, u in map(_doc_parts, group))
+            out.append(f"<h3>{esc(heading)}</h3><ul>{items}</ul>")
+    if not any_doc:
+        out.append('<p class="muted"><strong>Ask Vendor</strong> — No public assurance documents catalogued for this run.</p>')
+    for x in tc.get("denials") or []:
+        out.append(f"<p>Stated as not in place: {esc(str(x.get('summary')))} {a(x.get('url'))}</p>")
+    if missing := _missing_labels(docs):
+        out.append(f'<p class="muted">Not found: {esc(", ".join(missing))}.</p>')
+    return "".join(out)
 
 
 def _intelligence_html(result: TriageResult) -> str:
@@ -917,7 +805,7 @@ def render_html(result: TriageResult) -> str:
                 )
                 q_lis.append(
                     "<li>"
-                    '<span class="badge badge-amber">Gated Doc Request</span> '
+                    '<span class="badge badge-amber">Access request</span> '
                     f'<strong>{esc(item["code"])} ({esc(item["name"])}):</strong> {esc(item["question"])}{gate_link}'
                     "</li>"
                 )
@@ -1101,7 +989,7 @@ def render_html(result: TriageResult) -> str:
 
   {_assurance_html(result)}
   {_intelligence_html(result)}
-  <h2>Assessment Breakdown (18 Checks)</h2>
+  <h2>Assessment Breakdown ({len(result.findings)} Checks)</h2>
   {''.join(table_sections)}
 
   <h2>Targeted Follow-Up Questions (Ask Vendor Pack)</h2>

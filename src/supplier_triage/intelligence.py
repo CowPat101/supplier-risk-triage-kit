@@ -84,58 +84,8 @@ _LEGAL_SUFFIX_RE = re.compile(
     re.IGNORECASE,
 )
 
-# Short or common dictionary words that must not trigger loose substring matches
-_AMBIGUOUS_TOKENS: frozenset[str] = frozenset(
-    {
-        "cal",
-        "linear",
-        "notion",
-        "plausible",
-        "loom",
-        "cursor",
-        "slack",
-        "figma",
-        "box",
-        "line",
-        "mail",
-        "cloud",
-        "open",
-        "data",
-        "core",
-        "edge",
-        "flow",
-        "sync",
-        "hub",
-        "app",
-        "web",
-        "net",
-        "dev",
-        "pro",
-        "one",
-        "now",
-        "air",
-        "arc",
-        "base",
-        "fast",
-        "next",
-        "meta",
-        "prime",
-        "spark",
-        "pulse",
-        "wave",
-        "grid",
-        "link",
-        "node",
-        "port",
-        "ring",
-        "signal",
-        "stripe",
-        "square",
-        "target",
-        "vista",
-        "zoom",
-    }
-)
+# One matching rule for every supplier: exact names match; looser matches depend on shape, never on a list of names.
+_MIN_NAME_LEN = 4
 
 _OT_ICS_CONTEXT_RE = re.compile(
     r"\b(?:scada|plc|dcs|modbus|dnp3|opc[\s-]?ua|iec\s*62443|industrial\s+control|"
@@ -364,14 +314,20 @@ def _normalise_entity_name(text: str) -> str:
     return cleaned
 
 
+def _strict_name(text: str) -> str:
+    relaxed = re.compile(r"\b(?:technologies|technology|systems|software|labs|group|holdings|solutions)\b", re.IGNORECASE)
+    words = sorted(w.lower() for w in relaxed.findall(text or ""))
+    return " ".join([_normalise_entity_name(text), *words])
+
+
 def _vendor_match_tokens(vendor_name: str, primary_domain: str) -> tuple[str, str, set[str]]:
     """Return (normalised_vendor_name, domain_stem, strong_tokens)."""
     norm_name = _normalise_entity_name(vendor_name)
     stem = primary_domain.split(".")[0].lower() if primary_domain else ""
     strong: set[str] = set()
-    if norm_name and len(norm_name) >= 4 and norm_name not in _AMBIGUOUS_TOKENS:
+    if len(norm_name) >= _MIN_NAME_LEN:
         strong.add(norm_name)
-    if stem and len(stem) >= 4 and stem not in _AMBIGUOUS_TOKENS:
+    if len(stem) >= _MIN_NAME_LEN:
         strong.add(stem)
     return norm_name, stem, strong
 
@@ -502,13 +458,16 @@ def match_kev_catalogue(
         elif dom_re and dom_re.search(notes_raw):
             reason = "advisory_domain_match"
         elif norm_vendor and len(norm_vendor) >= 3 and vp_norm == norm_vendor:
-            # Exact vendorProject match; for ambiguous single-word names require domain or multi-word confirmation
-            if norm_vendor not in _AMBIGUOUS_TOKENS or (dom_low and dom_low in notes_raw.lower()):
-                reason = "vendor_project_exact"
+            # "Foo Systems" and "Foo" may be different companies, so that match carries lower confidence.
+            reason = "vendor_project_exact" if _strict_name(vp_raw) == _strict_name(vendor_name) else "vendor_project_token"
         elif strong_tokens:
             for tok in strong_tokens:
                 tok_re = re.compile(rf"\b{re.escape(tok)}\b")
-                if tok_re.search(vp_norm):
+                if vp_norm == tok:
+                    reason = "vendor_project_exact"
+                    break
+                # One word inside a different company's longer name is not enough.
+                if " " in tok and tok_re.search(vp_norm):
                     reason = "vendor_project_token"
                     break
                 if len(tok) >= 5 and prod_norm == tok:
@@ -778,9 +737,10 @@ def _check_osv_advisories(
     # 2. Build OSV querybatch targets: explicit packages + verified non-ambiguous vendor org packages
     osv_queries: list[tuple[str, str, bool]] = [(eco, pkg, True) for eco, pkg in explicit_packages]
     vendor_orgs = list(dict.fromkeys(org for org, _ in repos))
-    for org in vendor_orgs[:2]:
+    # A package guessed from a bare organisation link is unreliable; guess only where repositories are linked.
+    for org in list(dict.fromkeys(o for o, _ in repo_pairs))[:2]:
         org_l = org.lower()
-        if len(org_l) >= 4 and org_l not in _AMBIGUOUS_TOKENS:
+        if len(org_l) >= _MIN_NAME_LEN:
             for eco in ("npm", "PyPI"):
                 if (eco, org_l) not in {(e, p) for e, p, _ in osv_queries}:
                     osv_queries.append((eco, org_l, False))
@@ -2098,7 +2058,7 @@ def match_ics_advisories(
         matched = False
         if dom_low and dom_low in summary_low:
             matched = True
-        elif norm_vendor and len(norm_vendor) >= 4 and norm_vendor not in _AMBIGUOUS_TOKENS:
+        elif norm_vendor and len(norm_vendor) >= 4:
             if title_norm == norm_vendor or title_norm.startswith(norm_vendor + " "):
                 matched = True
         if not matched and strong_tokens:
@@ -2357,7 +2317,7 @@ def match_regulatory_items(
     matches: list[dict[str, Any]] = []
 
     tokens_to_check = set(strong_tokens)
-    if norm_vendor and len(norm_vendor) >= 4 and norm_vendor not in _AMBIGUOUS_TOKENS:
+    if norm_vendor and len(norm_vendor) >= 4:
         tokens_to_check.add(norm_vendor)
 
     for item in items:
@@ -2372,7 +2332,8 @@ def match_regulatory_items(
         else:
             norm_title = _normalise_entity_name(title)
             for tok in tokens_to_check:
-                if re.search(rf"\b{re.escape(tok)}\b", norm_title):
+                proper = " " in tok or re.search(rf"\b{re.escape(tok[0].upper())}(?i:{re.escape(tok[1:])})\b", title)
+                if proper and re.search(rf"\b{re.escape(tok)}\b", norm_title):
                     matched = True
                     break
         if matched:

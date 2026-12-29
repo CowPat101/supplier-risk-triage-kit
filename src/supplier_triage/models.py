@@ -51,6 +51,12 @@ class FetchedDocument:
     discovery_source: str = ""  # e.g. "homepage", "nav/footer", "sitemap", "hub_link", "pdf_link"
     raw_bytes: bytes | None = field(default=None, repr=False)
     discovered_links: list[tuple[str, str, bool]] = field(default_factory=list, repr=False)
+    link_title: str = ""  # text of the link that led here
+    catalogue: dict[str, Any] = field(default_factory=dict, repr=False)
+    table_rows: list[list[str]] = field(default_factory=list, repr=False)
+    unread_reason: str = ""
+    terms_url: str = ""
+    rendered: bool = False
 
     @property
     def usable_for_evidence(self) -> bool:
@@ -81,6 +87,8 @@ class FetchedDocument:
             "platform_tag": self.platform_tag,
             "discovery_source": self.discovery_source,
             "preview": preview,
+            "link_title": self.link_title,
+            "rendered": self.rendered,
         }
 
 

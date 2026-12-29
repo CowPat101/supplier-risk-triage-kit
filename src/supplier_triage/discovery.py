@@ -6,6 +6,8 @@ graceful fallbacks. Every finding cites the exact verified public URL fetched.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 import json
@@ -52,95 +54,17 @@ CT_HIGH_SIGNAL_PREFIXES: tuple[str, ...] = (
     "bounty",
 )
 
+REFERENCE = json.loads((Path(__file__).with_name("reference.json")).read_text(encoding="utf-8"))
+
 # Public DNS TXT verification tokens -> human-readable infrastructure signal label
 # (Always presented as a DNS TXT infrastructure signal, never as a confirmed certification.)
-DNS_TXT_SIGNAL_PATTERNS: tuple[tuple[str, str], ...] = (
-    (r"vanta-verification", "Vanta (DNS TXT)"),
-    (r"drata-verification", "Drata (DNS TXT)"),
-    (r"secureframe", "Secureframe (DNS TXT)"),
-    (r"okta-verification", "Okta (DNS TXT)"),
-    (r"atlassian-domain-verification", "Atlassian (DNS TXT)"),
-    (r"^MS=ms\d+", "Microsoft 365 (DNS TXT)"),
-    (r"google-site-verification", "Google Workspace/Search (DNS TXT)"),
-    (r"apple-domain-verification", "Apple Business (DNS TXT)"),
-    (r"docusign=", "DocuSign (DNS TXT)"),
-    (r"stripe-verification", "Stripe (DNS TXT)"),
-    (r"hubspot-developer-verification|hubspot-domain-verification", "HubSpot (DNS TXT)"),
-    (r"ZOOM_verify", "Zoom (DNS TXT)"),
-    (r"openai-domain-verification", "OpenAI (DNS TXT)"),
-    (r"anthropic-domain-verification", "Anthropic (DNS TXT)"),
-    (r"slack-domain-verification", "Slack (DNS TXT)"),
-    (r"cloudflare-verify", "Cloudflare (DNS TXT)"),
-    (r"status-page-domain-verification", "Atlassian Statuspage (DNS TXT)"),
-    (r"1password-site-verification", "1Password (DNS TXT)"),
-    (r"have-i-been-pwned-verification", "HIBP Monitoring (DNS TXT)"),
-)
+DNS_TXT_SIGNAL_PATTERNS = tuple(tuple(r) for r in REFERENCE["dns_txt"])
 
 # Curated generic catalogue of common cloud, AI/LLM, data, and SaaS subprocessors
 # (name, category: "ai" | "cloud" | "data" | "security" | "saas", regex)
-SUBPROCESSOR_CATALOGUE: tuple[tuple[str, str, str], ...] = (
-    # AI / LLM providers
-    ("OpenAI", "ai", r"\bopenai\b"),
-    ("Anthropic", "ai", r"\banthropic\b"),
-    ("Google Vertex AI / Gemini", "ai", r"\b(?:vertex\s+ai|google\s+gemini|gemini\s+api)\b"),
-    ("Cohere", "ai", r"\bcohere\b"),
-    ("Mistral AI", "ai", r"\bmistral\b"),
-    ("Groq", "ai", r"\bgroq\b"),
-    ("Together AI", "ai", r"\btogether\s+ai\b"),
-    ("Hugging Face", "ai", r"\bhugging\s*face\b"),
-    ("AWS Bedrock", "ai", r"\b(?:aws|amazon)\s+bedrock\b"),
-    ("Azure OpenAI", "ai", r"\bazure\s+openai\b"),
-    # Cloud & CDN infrastructure
-    ("Amazon Web Services (AWS)", "cloud", r"\b(?:amazon\s+web\s+services|aws)\b"),
-    ("Google Cloud Platform (GCP)", "cloud", r"\b(?:google\s+cloud|gcp|google\s+llc)\b"),
-    ("Microsoft Azure", "cloud", r"\b(?:microsoft\s+azure|azure)\b"),
-    ("Cloudflare", "cloud", r"\bcloudflare\b"),
-    ("Fastly", "cloud", r"\bfastly\b"),
-    ("Vercel", "cloud", r"\bvercel\b"),
-    ("Netlify", "cloud", r"\bnetlify\b"),
-    ("Hetzner", "cloud", r"\bhetzner\b"),
-    ("DigitalOcean", "cloud", r"\bdigitalocean\b"),
-    ("Fly.io", "cloud", r"\bfly\.io\b"),
-    ("Heroku", "cloud", r"\bheroku\b"),
-    ("Bunny.net", "cloud", r"\bbunny(?:\.net|cdn)\b"),
-    # Data, DB & observability
-    ("Snowflake", "data", r"\bsnowflake\b"),
-    ("MongoDB", "data", r"\bmongodb\b"),
-    ("Supabase", "data", r"\bsupabase\b"),
-    ("PlanetScale", "data", r"\bplanetscale\b"),
-    ("Neon", "data", r"\bneon\s+(?:inc|tech|database)\b"),
-    ("Datadog", "data", r"\bdatadog\b"),
-    ("Sentry", "data", r"\bsentry\b"),
-    ("PostHog", "data", r"\bposthog\b"),
-    ("Segment", "data", r"\bsegment\.io|\btwilio\s+segment\b"),
-    ("Mixpanel", "data", r"\bmixpanel\b"),
-    ("Elastic", "data", r"\belasticsearch|elastic\s+cloud\b"),
-    # Identity, payments & comms
-    ("Stripe", "saas", r"\bstripe\b"),
-    ("Paddle", "saas", r"\bpaddle\.com|\bpaddle\s+(?:inc|ltd)\b"),
-    ("Auth0", "security", r"\bauth0\b"),
-    ("Okta", "security", r"\bokta\b"),
-    ("WorkOS", "security", r"\bworkos\b"),
-    ("Clerk", "security", r"\bclerk\.com|\bclerk\s+inc\b"),
-    ("SendGrid", "saas", r"\bsendgrid\b"),
-    ("Postmark", "saas", r"\bpostmark\b"),
-    ("Resend", "saas", r"\bresend\b"),
-    ("Mailgun", "saas", r"\bmailgun\b"),
-    ("Twilio", "saas", r"\btwilio\b"),
-    ("Intercom", "saas", r"\bintercom\b"),
-    ("Zendesk", "saas", r"\bzendesk\b"),
-    ("HubSpot", "saas", r"\bhubspot\b"),
-    ("Salesforce", "saas", r"\bsalesforce\b"),
-    ("Functional Software (Sentry)", "data", r"\bfunctional\s+software\b"),
-)
+SUBPROCESSOR_CATALOGUE = tuple(tuple(r) for r in REFERENCE["subprocessors"])
 
-BUG_BOUNTY_DOMAINS: tuple[tuple[str, str], ...] = (
-    ("hackerone.com", "HackerOne"),
-    ("bugcrowd.com", "Bugcrowd"),
-    ("intigriti.com", "Intigriti"),
-    ("yeswehack.com", "YesWeHack"),
-    ("immunefi.com", "Immunefi"),
-)
+BUG_BOUNTY_DOMAINS = tuple(tuple(r) for r in REFERENCE["bug_bounty"])
 
 GITHUB_NON_ORG_PATHS: frozenset[str] = frozenset(
     {
@@ -305,8 +229,11 @@ def parse_dns_posture(
 
     txt_signals: list[str] = []
     for rec in txt_records:
-        for pat, label in DNS_TXT_SIGNAL_PATTERNS:
-            if re.search(pat, rec, re.IGNORECASE) and label not in txt_signals:
+        known = [label for pat, label in DNS_TXT_SIGNAL_PATTERNS if re.search(pat, rec, re.IGNORECASE)]
+        if not known and (m := re.match(r'"?([a-z][a-z0-9-]{2,30}?)[-_](?:domain[-_]|site[-_]|developer[-_]|dns[-_])?(?:verification|verify|validation)(?:[-_](?:code|token|string))?\s*[=:]', rec, re.I)):
+            known = [m[1].replace("-", " ").title() + " (DNS TXT)"]
+        for label in known:
+            if label not in txt_signals:
                 txt_signals.append(label)
 
     return {
@@ -851,6 +778,40 @@ def extract_bug_bounty_links(documents: list[FetchedDocument]) -> list[dict[str,
 # ---------------------------------------------------------------------------
 
 
+def _purpose_category(purpose: str) -> str:
+    p = purpose.lower()
+    if re.search(r"\b(?:ai|llms?|large language|language models?|generative|inference|machine learning|model provider)\b", p):
+        return "ai"
+    if re.search(r"host|cloud|infrastructure|cdn|storage|compute", p):
+        return "cloud"
+    if re.search(r"auth|identity|security", p):
+        return "security"
+    if re.search(r"database|analytic|monitor|logging|observab|warehouse", p):
+        return "data"
+    return "saas"
+
+
+_HEAD_NAME = re.compile(r"(?i)^(?:sub[- ]?processor|entity|name|company|vendor|provider|service provider|third[- ]party|organi[sz]ation|legal entity)")
+
+
+def register_rows(doc: FetchedDocument) -> list[dict[str, str]]:
+    """Subprocessors read from the page's own table or embedded data, whoever they are."""
+    listed = (getattr(doc, "catalogue", None) or {}).get("subprocessors") or []
+    if listed:
+        return [{"name": s["name"], "purpose": s.get("purpose", "")} for s in listed]
+    rows, out, col = getattr(doc, "table_rows", None) or [], [], None
+    for r in rows:
+        if len(r) < 2:
+            continue
+        if any(re.search(r"(?i)purpose|service|function|processing|activity|description|use|nature", c) for c in r[1:]) and \
+                any(re.search(r"(?i)location|country|region|jurisdiction|countr", c) for c in r) and len(" ".join(r)) < 260:
+            col = next((i for i, c in enumerate(r) if i and re.search(r"(?i)purpose|service|function|processing|activity|description|use|nature", c)), 1)
+            continue
+        if col is not None and col < len(r) and 2 <= len(r[0]) <= 70:
+            out.append({"name": r[0], "purpose": r[col]})
+    return out
+
+
 def extract_named_subprocessors(documents: list[FetchedDocument]) -> dict[str, Any]:
     """Extract named cloud, AI/LLM, data, and SaaS subprocessors from public subprocessor docs."""
     sub_docs = [
@@ -860,7 +821,8 @@ def extract_named_subprocessors(documents: list[FetchedDocument]) -> dict[str, A
         and d.extracted_text
         and (
             d.category == "Subprocessors"
-            or re.search(r"sub[s-]?processor", f"{d.final_url} {d.title}", re.IGNORECASE)
+            or re.search(r"sub[\s-]?processor", f"{d.final_url} {d.title}", re.IGNORECASE)
+            or (getattr(d, "catalogue", None) or {}).get("subprocessors")
         )
     ]
     if not sub_docs:
@@ -870,23 +832,28 @@ def extract_named_subprocessors(documents: list[FetchedDocument]) -> dict[str, A
     source_urls: list[str] = []
     for doc in sub_docs:
         url = doc.final_url or doc.requested_url
+        rows = register_rows(doc)
+        embedded = bool((getattr(doc, "catalogue", None) or {}).get("subprocessors"))
+        haystack = "\n".join(r["name"] for r in rows) if embedded else doc.extracted_text
         doc_matched = False
         for name, cat, pat in SUBPROCESSOR_CATALOGUE:
-            if name in matched:
-                continue
-            if re.search(pat, doc.extracted_text, re.IGNORECASE):
-                matched[name] = {"name": name, "category": cat, "source_url": url}
+            if re.search(pat, haystack, re.IGNORECASE):
+                matched.setdefault(name, {"name": name, "category": cat, "source_url": url})
                 doc_matched = True
+        for r in rows:
+            name = r["name"].strip()
+            if name in matched or any(re.search(p, name, re.I) for _, _, p in SUBPROCESSOR_CATALOGUE):
+                continue
+            matched[name] = {"name": name, "category": _purpose_category(r["purpose"]), "source_url": url}
+            doc_matched = True
         if doc_matched and url not in source_urls:
             source_urls.append(url)
 
     all_items = list(matched.values())
-    ai_items = [x for x in all_items if x["category"] == "ai"]
-    infra_items = [x for x in all_items if x["category"] != "ai"]
     return {
         "all": all_items,
-        "ai": ai_items,
-        "infrastructure": infra_items,
+        "ai": [x for x in all_items if x["category"] == "ai"],
+        "infrastructure": [x for x in all_items if x["category"] != "ai"],
         "source_urls": source_urls[:4],
     }
 

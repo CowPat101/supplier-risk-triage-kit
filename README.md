@@ -13,13 +13,13 @@
 ## Project Status
 
 - **Stage:** v1 Shipped
-- **Last updated:** 2026-12-28
+- **Last updated:** 2026-12-29
 
 **Working now**
 
 - The CLI and local Web UI triage a supplier from a bare domain, using public documents only, and write a brief that cites the source for each finding.
 - The repository includes a Vercel serverless adapter (`api/index.py` and `vercel.json`) for that Web UI.
-- The README records the unit test suite at 39/39 passed.
+- Assurance documents are listed as public, available on request, claimed, unreadable or not found. See [docs/ASSURANCE.md](docs/ASSURANCE.md).
 
 **Up next**
 
@@ -32,18 +32,19 @@ Before a new supplier is onboarded, someone has to find its trust centre, privac
 The Supplier Risk Triage Kit (<code>srtk</code>) does that first pass automatically from public sources, so a reviewer starts from a cited brief and a short list of gaps rather than a blank page. It is for security, procurement, and third-party risk reviewers triaging SaaS, AI, and general suppliers.
 
 - **Public evidence only, with exact URLs.** Every Green, Amber, or Red finding cites a public URL fetched live during that run, with a short evidence snippet.
-- **Honest gaps.** Anything not publicly stated, blocked, or hidden behind a JavaScript-only portal is marked **Ask Vendor**. It is never guessed.
+- **Honest gaps.** Anything not publicly stated is marked **Ask Vendor**, and pages that could not be read are listed first with their links. Nothing is guessed.
 - **Works on unknown suppliers.** Starting from a bare domain, it discovers governance pages, trust centres, status pages, and linked PDFs, including on small 20–100 person vendors with no dedicated security site.
-- **Zero runtime dependencies.** Pure Python standard library, with a CLI and a lightweight local Web UI.
+- **The same pipeline for every supplier.** No supplier has special rules.
+- **Light to run.** Python with one dependency, pypdf, a CLI and a lightweight local Web UI.
 
 ## How it works
 
 1. **Discover.** From the bare domain, <code>srtk</code> reads the homepage navigation and footer, <code>robots.txt</code>, and <code>sitemap.xml</code>, probes common subdomains such as <code>trust.</code>, <code>security.</code>, <code>status.</code>, and <code>legal.</code>, and follows linked documentation hosts. It recognises hosted trust centres and status platforms (for example Vanta, Drata, SafeBase, and Statuspage) even when they render client-side.
-2. **Collect.** Pages and linked PDFs are fetched in parallel within a time budget. PDF text is extracted (using <code>pdftotext</code> when available, otherwise a standard-library fallback). It also checks <code>/.well-known/security.txt</code>, runs a live TLS/HTTPS and HSTS inspection, and queries the public NVD CVE API.
+2. **Collect.** Pages and linked PDFs are fetched in parallel within a time budget. Slots are reserved for the trust centre, legal, DPA, privacy, subprocessor and security pages. PDF text is extracted with pypdf. Where the platform allows it, document lists embedded in trust-centre pages are read with their access flags and JavaScript-only pages are rendered locally ([details](docs/RENDERING.md)). It also checks <code>/.well-known/security.txt</code>, runs a live TLS/HTTPS and HSTS inspection, and queries the public NVD CVE API.
 3. **Evaluate and tier.** Each check in the rubric is rated Green, Amber, Red, Ask Vendor, or N/A, with sources ranked for relevance to that check. Self-claimed certifications without a published certificate are rated Amber rather than Green. The supplier is placed in Tier 1 (Deep Review), Tier 2 (Targeted Review), or Tier 3 (Fast-Track) from the use-case flags, and a Tier 3 result is raised to Tier 2 when public privacy documents show the supplier acts as a data processor or handles special-category data.
-4. **Report.** It writes a one-page Triage Brief (Markdown and HTML) with the tier, the RAG breakdown, cited URLs, and 3–5 prioritised follow-up questions, plus a categorised Pulled Documentation Library and an optional ZIP evidence bundle.
+4. **Report.** It writes a one-page Triage Brief (Markdown and HTML) with the tier, the RAG breakdown, cited URLs, and 3–5 prioritised follow-up questions, The screen shows what is held and what to request first, with one combined access request. The full list of fetched pages is in the exports and the optional ZIP evidence bundle.
 
-The rubric has 18 checks: 11 core TPRM, security, resilience, and privacy checks, plus 7 AI and agentic checks that can be marked N/A with <code>--no-ai</code>. Full criteria are in [docs/RUBRIC.md](docs/RUBRIC.md).
+The rubric has 22 checks: 11 core TPRM, security, resilience, and privacy checks, 7 AI and agentic checks that can be marked N/A with <code>--no-ai</code>, and 4 assurance checks for cyber insurance, data loss prevention, penetration testing and incident response. Full criteria are in [docs/RUBRIC.md](docs/RUBRIC.md).
 
 ```mermaid
 flowchart LR
@@ -52,7 +53,7 @@ flowchart LR
     C --> D["Rubric evaluator<br/>Green / Amber / Red /<br/>Ask Vendor / N/A"]
     D --> E["Tiering<br/>Tier 1 / 2 / 3<br/>+ privacy-signal escalation"]
     E --> F["Triage Brief<br/>Markdown + HTML"]
-    E --> G["Pulled Documentation Library<br/>+ ZIP evidence bundle"]
+    E --> G["Fetched-page list in exports<br/>+ ZIP evidence bundle"]
 ```
 
 ## How to run
@@ -97,6 +98,8 @@ srtk triage openai.com \
 | <code>--time-budget SECONDS</code> | Overall scrub time budget (default 20). |
 | <code>--skip-nvd</code> | Skip the live NVD CVE lookup. |
 | <code>--skip-tls</code> | Skip the live TLS/HSTS inspection. |
+| <code>--no-hibp</code> | Skip the Have I Been Pwned lookup, which is on by default. |
+| <code>--no-render</code> | Do not use a headless browser. |
 
 <code>srtk linear.app --sensitive-data</code> is shorthand for <code>srtk triage</code>.
 
@@ -126,7 +129,7 @@ See [docs/CLI.md](docs/CLI.md) for the full reference, outputs, and Web UI notes
 
 Run `PYTHONPATH=src python3 benchmark/evaluate.py --errors` to check the grader offline against labelled public excerpts. See [accuracy measurements](benchmark/ACCURACY.md) for the separate validation set, evidence links and per-check results.
 
-Measured on 28 December 2026 from this repository at commit <code>b323ac8</code>. Each vendor run is a cold CLI triage from the bare domain with default flags (AI checks applicable, no <code>--sensitive-data</code>, no <code>--autonomous-writes</code>, 20-second time budget). Live sites change, so later runs can differ.
+The figures below predate the document-gathering changes of 29 December 2026, when the rubric had 18 checks. They were measured on 28 December 2026 from this repository at commit <code>b323ac8</code>. Each vendor run is a cold CLI triage from the bare domain with default flags (AI checks applicable, no <code>--sensitive-data</code>, no <code>--autonomous-writes</code>, 20-second time budget). Live sites change, so later runs can differ.
 
 | Run | Time | Tier | Green / Amber / Red / Ask Vendor / N/A | Pages fetched OK | PDFs pulled |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -150,7 +153,7 @@ Measured on 28 December 2026 from this repository at commit <code>b323ac8</code>
   <img src="docs/media/doc-library.png" alt="Pulled Public Documentation Library for Cal, with category tabs, fetch status for each public document, and the Download Document Bundle (ZIP) button" width="100%">
 </p>
 
-<p align="center"><em>The Pulled Documentation Library: every fetched public document, grouped by category with its HTTP status, and a ZIP export of the evidence bundle.</em></p>
+<p align="center"><em>The earlier documentation library. The list of fetched pages now lives in the exports.</em></p>
 
 ## Repository layout
 
@@ -159,6 +162,8 @@ supplier-risk-triage-kit/
 ├── rubric/rubric.json          # Structured rubric and tier rules
 ├── docs/RUBRIC.md              # Rubric reference and evaluation criteria
 ├── docs/CLI.md                 # Full command-line reference
+├── docs/ASSURANCE.md           # How documents are found and labelled
+├── docs/RENDERING.md           # Browser rendering and platform terms
 ├── docs/media/                 # Banner, demo GIF, and screenshots
 ├── benchmark/                  # 10-vendor benchmark config and saved briefs
 ├── src/supplier_triage/        # Collector, evaluator, tiering, renderer, CLI, Web UI

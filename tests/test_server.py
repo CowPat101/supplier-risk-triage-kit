@@ -76,14 +76,14 @@ class TestWebServer(unittest.TestCase):
         res_index = self.app.handle_get("/")
         self.assertEqual(res_index.status, 200)
         html_body = res_index.body.decode("utf-8")
-        self.assertIn("Pulled Public Documentation Library", html_body)
+        self.assertIn("Could not read", html_body)
         self.assertIn("Run Triage &amp; Pull Docs", html_body)
 
         res_health = self.app.handle_get("/api/health")
         self.assertEqual(res_health.status, 200)
         health = json.loads(res_health.body.decode("utf-8"))
         self.assertEqual(health["status"], "ok")
-        self.assertEqual(health["checks_count"], 18)
+        self.assertEqual(health["checks_count"], 22)
         self.assertEqual(health["benchmarks_available"], 1)
 
         res_rubric = self.app.handle_get("/api/rubric")

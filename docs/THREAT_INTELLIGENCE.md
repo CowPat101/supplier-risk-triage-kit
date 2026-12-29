@@ -1,6 +1,6 @@
 # Public threat intelligence for supplier triage
 
-The two opt-in CLI signals answer different questions. Has a verified public breach record been associated with the supplied domain? Which previously observed values have changed at the same public URLs?
+The two signals below (the breach lookup is on by default; `--no-hibp` turns it off) answer different questions. Has a verified public breach record been associated with the supplied domain? Which previously observed values have changed at the same public URLs?
 
 Both appear in the supplier JSON and Markdown. They leave the 18 checks, scoring, follow-up ranking, HTML and web UI unchanged. They require no key, account, persistent service or new dependency.
 
@@ -11,7 +11,7 @@ PYTHONPATH=src python -m supplier_triage triage plausible.io --hibp --output-dir
 PYTHONPATH=src python -m supplier_triage triage plausible.io --hibp --previous-dir snapshots/first --output-dir snapshots/second
 ```
 
-- `--hibp` downloads the public [Have I Been Pwned](https://haveibeenpwned.com/) [catalogue](https://haveibeenpwned.com/api/v3/breaches) once per command, including a multi-supplier benchmark. Only the fixed catalogue URL goes to HIBP. The existing guarded HTTP helper checks redirects. The request has a four-second timeout cap and a 4 MiB body limit. A failure applies to the whole batch without immediate retries. The timestamp is in `breach_history.checked_at`.
+- The breach lookup downloads the public [Have I Been Pwned](https://haveibeenpwned.com/) [catalogue](https://haveibeenpwned.com/api/v3/breaches) once per command, including a multi-supplier benchmark. Only the fixed catalogue URL goes to HIBP. The existing guarded HTTP helper checks redirects. The request has a four-second timeout cap and a 4 MiB body limit. A failure applies to the whole batch without immediate retries. The timestamp is in `breach_history.checked_at`.
 - `breach_history` compares the supplied hostname locally, ignoring case, a trailing dot and leading `www.`. It keeps tenants separate and skips bare names. It accepts only verified records and excludes fabricated, retired, sensitive, spam, malware and stealer-log records. A match gives **Review** with the catalogue key, date and exact source URL in JSON. Confirm historical ownership, impact and remediation. Public coverage is incomplete. An absent match or an unavailable feed gives **Ask Vendor**, with separate reason codes.
 - HIBP catalogue data is filtered and reduced under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Retain the visible link to [Have I Been Pwned](https://haveibeenpwned.com/) when displaying the results. See the [API documentation](https://haveibeenpwned.com/API/v3) and [terms](https://haveibeenpwned.com/TermsOfUse).
 - `--previous-dir` reads a previous `<vendor_slug>.json` of up to 4 MiB from a separate directory. Use a trusted local export with the same supplier URL and display name. The comparison makes no requests. Keep the original report because live URLs can change. Missing, malformed, future or mismatched snapshots give **Ask Vendor** with a null change count.

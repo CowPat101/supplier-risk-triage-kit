@@ -9,7 +9,8 @@ description = "Open-source public-evidence third-party & AI supplier risk triage
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
-dependencies = []
+# Optional at import time: without these the kit falls back to a basic PDF reader.
+dependencies = ["pypdf[crypto]>=5.0"]
 
 [project.scripts]
 srtk = "supplier_triage.cli:main"
@@ -19,4 +20,4 @@ supplier-triage = "supplier_triage.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-supplier_triage = ["web/*"]
+supplier_triage = ["web/*", "*.json"]

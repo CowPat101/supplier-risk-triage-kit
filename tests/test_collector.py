@@ -305,10 +305,11 @@ class TestCollectorMockHTTP(unittest.TestCase):
         # Blog URL from sitemap must be filtered out
         self.assertNotIn("https://mockvendor.example/blog/funding-news", urls_ok)
 
-        # Vanta trust centre detected even as js_shell!
+        # Vanta trust centre recognised from its address, without being fetched.
         vanta_docs = [d for d in docs if d.platform_tag == "Vanta Trust Centre"]
         self.assertEqual(len(vanta_docs), 1)
-        self.assertEqual(vanta_docs[0].outcome, "js_shell")
+        self.assertEqual(vanta_docs[0].outcome, "blocked")
+        self.assertTrue(vanta_docs[0].terms_url)
         self.assertEqual(vanta_docs[0].final_url, "https://trust.vanta.com/mockvendor")
 
     def test_sitemap_discovery_helper(self) -> None:
