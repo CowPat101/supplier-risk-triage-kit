@@ -6,9 +6,9 @@ from dataclasses import replace
 import re
 from urllib.parse import unquote, urlsplit
 
-from . import attribution
+from . import attribution, browser, crawl
 from .catalogue import GATE_CONTROL
-from .collector import registrable_domain, ssrf_block_reason
+from .collector import EXTERNAL_DOC_HOSTS, registrable_domain, ssrf_block_reason
 from .crawl import canonical, classify, is_niche, is_noise, role_of, segments, stable_url, words
 from .facts import EMPTY, document_facts, freshness, tidy  # noqa: F401
 from .models import FetchedDocument
@@ -31,15 +31,15 @@ TYPES = {
                         r"(?:proof|evidence|certificate) of insurance|insurance (?:certificate|polic(?:y|ies)|coverage)|technology e&o|"
                         r"(?:cyber|network security)[ -](?:and privacy[ -])?(?:liability )?insurance"),
     "dlp_controls": ("Data loss prevention", r"dlp|data[ -](?:loss|leak(?:age)?)[ -](?:prevention|protection)"),
-    "incident_response": ("Incident response", r"(?:security[ -]|cyber[ -]?(?:security)?[ -])?incident[ -](?:response|management|handling)|ir (?:plan|policy)"),
-    "bcp_dr": ("Business continuity and disaster recovery", r"business[ -]continuity|disaster[ -]recovery|bc ?/ ?dr|bcp(?: ?/ ?drp?|dr)?|bcdrp?|drp? plan|continuity (?:plan|of operations)"),
+    "incident_response": ("Incident response", r"(?:security[ -]|cyber[ -]?(?:security)?[ -])?incident[ -](?:response|management|handling)|ir (?:plan|policy)|(?:data |personal data |security )?breach (?:response|management) (?:plan|policy|procedures?|process)"),
+    "bcp_dr": ("Business continuity and disaster recovery", r"business[ -]continuity|business resilience (?:plan|program(?:me)?|policy)|disaster[ -]recovery|bc ?/ ?dr|bcp(?: ?/ ?drp?|dr)?|bcdrp?|drp? plan|continuity (?:plan|of operations)"),
     "vuln_disclosure": ("Vulnerability disclosure", r"(?:vulnerability|responsible|co[ -]?ordinated)[ -]disclosure|bug[ -]bounty|report(?:ing)? (?:a |security )?(?:vulnerabilit(?:y|ies)|security (?:issues?|bugs?))|security\.txt"),
     "dpa": ("Data processing agreement", r"data[ -](?:processing|protection)[ -](?:agreement|addendum|terms)|dpa"),
     "privacy_policy": ("Privacy policy", r"privacy[ -](?:notice|policy|statement)"),
     "subprocessors": ("Subprocessor list", r"sub[ -]?processors?(?:[ -]list)?|list of (?:authori[sz]ed )?(?:data )?processors|data processors"),
     "security_policy": ("Security policy", r"(?:information|info|it|data|global|corporate|enterprise)[ -]security[ -](?:policy|policies|standards?|program(?:me)?)|"
                         r"security[ -](?:policy|policies|measures|practices|overview|white ?paper|addendum|standards|documentation|statement)|"
-                        r"technical (?:and|&) organi[sz]ational (?:security )?measures"),
+                        r"technical (?:and |& )?organi[sz]ational (?:security )?measures"),
     "acceptable_use": ("Acceptable use policy", r"acceptable[ -]use(?:[ -](?:policy|terms))?"),
     "modern_slavery": ("Modern slavery statement", r"modern[ -]slavery"),
     "security_questionnaire": ("Security questionnaire (CAIQ, SIG, VSA)", r"caiq|consensus assessments? initiative(?: questionnaire)?|sig[ -](?:lite|core)|vsa(?:[ -](?:core|full))?|security questionnaire|standard information gathering"),
@@ -73,7 +73,7 @@ def kinds_in(text: str, title: bool = False) -> list[str]:
     out = list(dict.fromkeys(k for k, _, _ in found))
     if title and not out and re.fullmatch(r"(?i)\W*(?:our |global )?(?:privacy|security)\W*", text):
         out = ["privacy_policy" if "priv" in text.lower() else "security_policy"]
-    if title and re.search(r"(?i)\binsurance\b", text) and "cyber_insurance" not in out:
+    if title and re.search(r"(?i)\binsurance\b", text) and "cyber_insurance" not in out and _insurance_title(text):
         out.append("cyber_insurance")
     if title and not out and re.search(r"(?i)\b(?:application|network|web app\w*|api|mobile|infrastructure) security (?:assessment|test(?:ing)?)\b|attestation letter|letter of attestation", text) \
             and not re.search(r"(?i)questionnaire|self", text):
@@ -81,6 +81,16 @@ def kinds_in(text: str, title: bool = False) -> list[str]:
     if title and "pci_dss" not in out and re.search(r"(?i)\bpci\b", text):
         out.append("pci_dss")
     return out
+
+
+def _insurance_title(text):
+    """A bare 'insurance' title counts only when it names cover, not an industry or a product."""
+    t = " ".join(text.split())
+    if re.search(r"(?i)\b(?:health|life|medical|dental|car|auto|motor|home|travel|pet|property|claims?|insurers?|industry|companies|sector|guide|for insurance)\b", t):
+        return False
+    return bool(re.fullmatch(r"(?i)\W*(?:our |company |corporate )?(?:(?:liability|professional(?: indemnity| liability)?|commercial|general liability)\s+)?insurance"
+                             r"(?:\s+(?:certificates?|certification|summary|details|documents?|information|schedule|letter|confirmation|coi))?(?:\s*[\(\[]?(?:20\d\d(?:[-/ ]\d{2,4})?|pdf)[\)\]]?)*\W*", t)
+                or re.search(r"(?i)\b(?:certificate|confirmation|proof|evidence|summary|schedule) of (?:\w+ )?insurance\b|\binsurance (?:certificate|coi|confirmation)\b", t))
 
 
 def kinds_spans(text: str):
@@ -109,7 +119,7 @@ def platform_of(url: str, tag: str = "", text: str = "") -> str:
     host = (urlsplit(url).hostname or "").lower()
     for name, domain in PLATFORMS.items():
         brand = name.split()[0].lower()
-        if host == domain or host.endswith("." + domain) or tag.lower().startswith(brand):
+        if host == domain or host.endswith("." + domain) or tag.lower().startswith(brand) or (browser.platform_domain(host) or ("",))[0] == brand:
             return name
         if text and re.search(rf"(?i)\b(?:powered by|trust cent(?:re|er) by) {brand}\b", text):
             return name
@@ -136,7 +146,7 @@ _DENY = re.compile(r"(?i)\b(?:we|it)\s+(?:have no|(?:do not|don't|does not|doesn
                    r"(?:have|maintain|carry|hold|use|perform|conduct|operate|offer|run|employ)|are not|aren't|is not|isn't)\s+"
                    r"(?:(?:a|an|any|formal|documented|currently|yet|our own)\s+)*$|\bno\s+(?:(?:formal|current|documented)\s+)?$|\b(?:not|aren't|isn't)\s+(?:yet\s+|currently\s+)?$|"
                    r"\b(?:have|has|do|does)(?: not|n't)\s+(?:yet\s+)?(?:completed|achieved|obtained|undergone)\s+(?:(?:a|an|our)\s+)?$")
-_UNSURE = re.compile(r"(?i)\b(?:planned|planning to|plans? to (?:obtain|achieve|implement|become)|pursuing|in progress|in process|working toward?s?|"
+_UNSURE = re.compile(r"(?i)\b(?:planned|planning to|plans? to (?:obtain|achieve|implement|become)|pursuing|in progress|in process|working toward?s?|(?:extending|expanding|moving|progressing|building|heading) (?:[\w-]+ ){0,3}toward?s?|"
                      r"working on|coming soon|roadmap|will (?:implement|be obtaining|pursue|seek)|aim(?:ing)? to|intend(?:s)? to|expect(?:s)? to|"
                      r"preparing for|in preparation|under way|underway|no longer|not (?:yet )?(?:required|necessary|in scope|applicable)|"
                      r"(?:does|do)(?: not|n't) (?:apply|require|need)|if you|whether|in the future)\b")
@@ -155,7 +165,7 @@ _OWNS = re.compile(r"(?i)\b(?:we|we've|we're|our|us|maintains?|maintained|has|ha
                    r"in place|follows?|tests? (?:annually|regularly|at least)|tested|reviewed|exercised|documented|deployed|deploys|utili[sz]es?|uses|"
                    r"covered by|insured|annual(?:ly)?|regular(?:ly)?|periodic(?:ally)?|at least (?:once|annually)|quarterly|each year|every year|"
                    r"(?:plan|policy|procedures?|process|program(?:me)?|controls?|measures|strategy) (?:is|are|exists?)|is subject to|are subject to|"
-                   r"exists?|ensures?|requires?)\b")
+                   r"exists?|ensures?|requires?|maintenance of|(?:is|are) designed to|guarantees?|designed to (?:quickly|ensure|respond))\b")
 _FIRST = re.compile(r"(?i)\b(?:we|we've|we're|we'll|our|us)\b")
 _GATE_PROSE = re.compile(r"(?i)\b(?:(?:up)?on request|(?:up)?on (?:written )?request|under (?:an? |mutual )?(?:nda|non[- ]disclosure)|subject to (?:an? )?(?:nda|non[- ]disclosure)|"
                          r"(?:after|upon|following) (?:signing|executing|execution of|signing of) (?:an? )?(?:nda|non)|nda (?:is )?required|"
@@ -183,6 +193,74 @@ _SUBJECT_VERB = (r"(?:\s+(?-i:[A-Z][\w&-]*))?(?:,?\s+(?:inc|ltd|llc|limited|gmbh
                  r"makes? available|can (?:provide|share|make available)|shares?|discloses?)\b")
 _STATES = re.compile(r"(?i)\b(?:is|are|was|were|be|been)\s+(?:\w+\s+){0,2}(?:available|provided|shared|made available|offered|published|run|managed|in operation)\b|"
                      r"\b(?:can|may|will|shall) be (?:provided|shared|made available|requested|obtained)\b")
+
+
+# Advice or description aimed at organisations in general.
+_GENERAL = re.compile(r"(?i)\b(?:(?:many|most|some|all|every|any|other|modern|leading|successful|regulated|small|mid-?sized|large)\s+(?:\w+\s+)?(?:organi[sz]ations?|business(?:es)?|compan(?:y|ies)|enterprises?|teams|firms|msps?|insurers?|carriers?|employers?|providers?)|"
+                      r"(?:organi[sz]ations?|businesses|companies|enterprises|insurers|underwriters|carriers|regulators|auditors|buyers|boards|ciso?s|cisos|msps|it teams|security teams)\s+"
+                      r"(?:(?:now|often|typically|usually|increasingly|generally|commonly|also|frequently)\s+)?(?:should|must|need|needs|expect|require|requires|seek|seeking|looking|want|use|rely|face|can|may|will|are (?:required|expected|increasingly)|that|who|with)|"
+                      r"\b(?:should|ought to|consider|make sure|be sure to|it(?:'s| is) (?:important|essential|critical|vital|wise|recommended)|generally speaking|in general|(?:employees|staff) need to)\b|"
+                      r"\b(?:is|are) (?:an?|the) (?:(?:[\w-]+)\s+){0,4}?(?:type|form|kind|process|approach|practice|strategy|framework|set|method|discipline|concept|term)\b|"
+                      r"\b(?:refers to|is defined as|stands for|helps? (?:organi[sz]ations|businesses|companies)|takes? a similar approach|seeking)\b)")
+_EDU_TITLE = re.compile(r"(?i)^\W*(?:what(?:'s| is| are| does| do)\b|why\b|how to\b|understanding\b|introduction to\b|intro to\b|an? (?:\w+ )?(?:guide|introduction|overview of)\b|"
+                        r"the (?:ultimate|complete|definitive|beginner)|(?:top )?\d+ (?:best|ways|tips|steps|things|reasons)\b|everything you need)|"
+                        r"\b(?:(?:complete|ultimate|definitive|beginner'?s|buyer'?s|practical|comprehensive) guide|guide to|explained|defined|definition|glossary|meaning|checklist|"
+                        r"best practices|for beginners|101|blog posts?|template)\b")
+_STORE_TITLE = re.compile(r"(?i)\b(?:extension|plugin|plug-in|add-?on|integration|app|template|connector)s? for\b|\bsearch results\b|^\W*search\b|\b(?:app|extension|plugin) (?:store|directory|marketplace)\b")
+_STORE_BODY = re.compile(r"(?im)^\s*(?:[\d,.]+k?\+? (?:installs|downloads|users installed)|install (?:extension|app|plugin|integration|now)|add to (?:cart|basket|bag)|(?:0|no) results(?: found)?)\s*$")
+
+
+def not_assurance_page(doc, names=()):
+    """Educational, marketing, store and search pages are not the supplier's assurance material."""
+    url = doc.final_url
+    if crawl.is_search(url) or crawl.is_explainer(url):
+        return True
+    parts = [p.strip() for p in re.split(r"\s+[|–—-]\s+|\s*\|\s*", attribution.norm(doc.title or "")) if p.strip()]
+    own = [p for p in parts if p.lower() not in {n.lower() for n in names}] or parts
+    head = own[0] if own else ""
+    segs = segments(url)
+    area = any(crawl._OWN_AREA.match(s.lower()) for s in segs[:-1]) or (urlsplit(url).hostname or "").startswith(("trust", "legal."))
+    if _STORE_TITLE.search(head) or (segs and not area and _STORE_BODY.search(doc.extracted_text[:20000]) and not re.search(r"(?i)polic|notice|terms|agreement", head)):
+        return True
+    if area or doc.discovery_source == "homepage":
+        return False
+    if _EDU_TITLE.search(head) and not re.search(r"(?i)\b(?:our|we|us)\b", head) and not any(len(n) > 2 and n.lower() in head.lower() for n in names):
+        return True
+    return any(re.fullmatch(r"(?i)(?:guides?|blog|glossary|resources? (?:hub|library)|learn(?:ing)?(?: cent(?:er|re))?|articles?|news)", p) for p in parts[1:])
+
+
+def _testimonial(sent, named):
+    """A customer's words quoted on the supplier's site."""
+    t = sent.strip()
+    if re.search(r"[.!?][\"”]$", t) and not re.search(r"[\"“]", t[:-1]) and len(t) > 40:
+        return True
+    if re.match(r"[\"“]", t) and re.search(r"[.!?]?[\"”][.,]?$", t) and len(t) > 60:
+        return True
+    return names_re_ok(named) and bool(re.search(r"(?i)\b(?:with|using|thanks to|since (?:using|switching to|adopting)|before)\s+" + named.pattern.replace("(?i)", "") + r"\b[^.]*\b(?:we|our)\b", t))
+
+
+_HOLDER = re.compile(r"(?:^|[,:]\s*|\b(?:and|while|whereas)\s+)([A-Z][\w&.-]*(?:\s+[A-Z][\w&.-]*){0,3})\s+(?:also\s+)?(?:has|holds?|maintains?|is|are|have)\s+(?:[\w-]+\s+){0,5}?(?:certif\w*|accredit\w*|attest\w*|complian\w*|audited)")
+_GENERIC_HOLDER = re.compile(r"(?i)^(?:the|this|our|we|it|its|they|company|processor|controller|provider|supplier|vendor|importer|exporter|data|service|services|platform|infrastructure|"
+                             r"information|security|group|organi[sz]ation|business|entity|licensor|contractor|customer|additionally|also|furthermore|currently|today|in|as|all|each|both|"
+                             r"which|that|who|and|management|system|systems|operations|production|hosting|cloud|team|staff|personnel|employees|subprocessor|sub-processor|isms|host|licensee|"
+                             r"licensor|partner|recipient|discloser|merchant|seller|buyer|user|client|member|firm|agency|operator|manufacturer|developer|owner|affiliate|subsidiary|parent|yes|no|now|here|there|everything|everyone)\b")
+
+
+def _other_holder(before, named):
+    """'<Other company> maintains certifications including ...'"""
+    m = None
+    before = before[-220:].lstrip()
+    for m in _HOLDER.finditer(before):
+        pass
+    if not m:
+        return False
+    who = m[1]
+    if named.search(who) or _GENERIC_HOLDER.match(who) or re.search(r"(?i)\b(?:we|our)\b", before[-220:][m.start():]):
+        return False
+    if any(w.lower() in named.pattern.lower() for w in re.findall(r"[A-Za-z]{4,}", who)):
+        return False
+    return bool(re.fullmatch(r"[A-Z0-9]{2,6}", who) or re.search(r"(?i)\b(?:cloud|web services|hosting|data ?cent\w+|payments?)\b", who)
+                or re.search(r"(?i)(?:range|number|variety|series|suite|set) of", before[-220:][m.start():]))
 
 
 def _named_subject(named, before, after):
@@ -227,15 +305,24 @@ def claim_ok(kind, sent, s, e, *, trusted, named, heading=False):
         return "denied" if re.search(r"(?i)\b(?:we|it)\b", lead[-60:]) else ""
     if _UNSURE.search(before[-120:] + sent[s:e] + after[:80]):
         return ""
-    if len(sent) > 900 or _DEFINITION.search(sent[:80]):
+    if len(sent) > 900 or _DEFINITION.search(sent[:80]) or _testimonial(sent, named):
         return ""
     if kind in CERTS:
         if attribution.foreign_claim(sent, s, e):
             return ""
         if names_re_ok(named) and attribution.other_host(before, lambda w: bool(named.search(w))):
             return ""
+        if names_re_ok(named) and _other_holder(before, named):
+            return ""
+        if re.search(r"(?i)\b(?:supports?|supporting|helps? (?:with|support)|for)\s+(?:your\s+)?$", before[-20:]) and re.search(r"(?i)\b(?:learn how|discover how|see how|supports?)\b", before) \
+                and not re.search(r"(?i)\b(?:we|our)\b", before[-40:]) and not named.search(before[-60:]):
+            return ""
+        if re.match(r"(?i)\s*(?:security\s+)?(?:awareness\s+)?(?:training|conversation|course|module|content|curriculum|readiness)\b", after):
+            return ""
         if heading:
             return "yes" if trusted else ""
+        if _GENERAL.search(clause) and not (_FIRST.search(clause) or named.search(clause)) and not re.search(r"(?i)\b(?:auditors?|regulators?)\b", clause):
+            return ""
         if not trusted:
             own = attribution.own_voice(sent, s) or re.search(r"(?i)\bour\b[^.;]{0,60}\b(?:which|that) (?:is|has been) (?:independently )?(?:certified|audited|attested)\b", before[-120:]) or (named.search(before[-160:]) and re.search(
                 r"(?i)\b(?:is|are|has|have|holds?|maintains?|achieved|obtained|received|completed|undergoes|certified|complian\w+|attested|audited)\b", clause)) \
@@ -243,13 +330,17 @@ def claim_ok(kind, sent, s, e, *, trusted, named, heading=False):
             return "yes" if own else ""
         if re.match(r"(?i)[^.]{0,40}?\bis (?:an?|the) (?:\w+ ){0,4}(?:standard|specification|framework|extension)\b", after) and not (_FIRST.search(after) or named.search(after)):
             return ""
+        if re.match(r"(?i)[\s:v\d.]*(?:standard\s+)?(?:defines|specifies|sets out|establishes|provides (?:a |an )?(?:framework|guidelines|requirements)|requires|applies to|was (?:developed|created|published))\b", after) \
+                and not before.strip() and not (_FIRST.search(after) or named.search(after)):
+            return ""
         return "yes"
     if kind not in CONTROLS:
         return ""
     if kind == "incident_response" and re.search(r"(?i)management|handling", sent[s:e]):
         # Bare "incident management" often names a product; tie it to security or to an owned process.
         if not re.search(r"(?i)(?:security|privacy|cyber|data|breach)[ -]?(?:\w+ )?$", sent[max(0, s - 25):s] + re.split(r"(?i)incident", sent[s:e])[0]) \
-                and not re.search(r"(?i)(?:our|we (?:have|maintain|follow)|documented|formal|established?)\s+(?:\w+\s+){0,3}$", before[-40:]):
+                and not re.search(r"(?i)(?:our|we (?:have|maintain|follow|operate)|documented|formal|established?)\s+(?:\w+\s+){0,3}$", before[-40:]) \
+                and not (re.search(named.pattern + r"'s\s+(?:\w+\s+){0,2}$", before[-60:], re.I) and re.match(r"(?i)\s+(?:polic|procedure|process|plan|program)", after)):
             return ""
         if re.search(r"(?i)\b(?:product|platform|software|tool)s? (?:to|for|that)\b.{0,30}$", before[-60:]):
             return ""
@@ -257,12 +348,17 @@ def claim_ok(kind, sent, s, e, *, trusted, named, heading=False):
         return ""
     if _STORY.search(sent) or _INCIDENTAL.search(sent[:s][-160:]) or (kind != "dlp_controls" and _PRODUCT_AID.search(before[-120:])):
         return ""
-    if _PRODUCT.search(clause) or _OBLIGES_OTHERS.search(clause):
+    if _PRODUCT.search(clause) or _OBLIGES_OTHERS.search(clause) or re.search(r"(?i)\b(?:you(?:'ll| will) learn|in this (?:[\w-]+ ){0,2}(?:series|guide|article|webinar|ebook|session|course)|your clients|your prospects)\b", sent):
+        return ""
+    if _GENERAL.search(clause) and not (_FIRST.search(clause) or named.search(clause) or re.search(r"(?i)\b(?:the )?(?:company|processor|data importer|service provider|supplier|vendor)\s+(?:shall|will|maintains|has)\b", clause)):
         return ""
     if kind == "cyber_insurance" and re.match(r"(?i)insurance|errors|proof|evidence|certificate", sent[s:e]) and not re.search(r"(?i)cyber|security|privacy|data breach|technology|e&o|errors", sent + " "):
         return ""
     if kind == "cyber_insurance" and re.search(r"(?i)\b(?:limit(?:ation)? of liability|liability (?:cap|limit)|shall not exceed|in no event)\b", clause):
         return ""
+    if kind == "cyber_insurance" and re.search(r"(?i)\b(?:premiums?|discounts?|savings?|insurability|get a quote|brokers?|underwrit\w+|partner(?:ship)? program(?:me)?|insurance (?:program(?:me)?|readiness|requirements?|partners?))\b", clause) \
+            and not re.search(r"(?i)\b(?:we|company)\s+(?:also\s+)?(?:maintain|carry|hold|have)\b", clause):
+        return ""  # insurance offered or explained to customers
     if kind == "dlp_controls" and re.search(r"(?i)\b(?:customers?|admins?|administrators?|workspace|organi[sz]ation owners?|enterprise plan|\bapi\b|export controls?|eDiscovery|casb|feature)\b", clause) \
             and not re.search(r"(?i)\b(?:internal|employees?|endpoints?|corporate|our (?:staff|devices|laptops))\b", clause):
         return ""
@@ -278,20 +374,105 @@ def claim_ok(kind, sent, s, e, *, trusted, named, heading=False):
     return "yes" if (_OWNS.search(clause) or _named_subject(named, before[-160:], after)) else ""
 
 
+_PORTAL = r"(?:(?:trust|security|compliance)\s*(?:cent(?:er|re)|portal|hub|room|page)|data\s*room|trust\.[\w-]+\.[a-z.]+)"
+_GATE_MORE = re.compile(r"(?i)\b(?:(?:up)?on (?:your|the [\w ]{2,25}?'s|[\w]+'s|reasonable|prior|written|customer'?s?|client'?s?)\s+(?:written |reasonable |prior )?request|"
+                        r"(?:sign(?:ing|ed)?|accept(?:ing|ance of)?|execut\w+|completion of|complet\w+|requir\w+|need\w*|subject to|with|under|via|behind)\s+(?:(?:an?|our|the|mutual|signed|executed|standard)\s+){0,3}(?:m?nda|non[- ]?disclosure)|"
+                        r"m?nda (?:must|needs to|has to|will need|is needed|required|workflow)|"
+                        r"(?:to |please |can |may |could )?request(?:ing)? (?:(?:a|an|the|our|your|access to|copies of|copy of|full|latest|current|most recent)\s+){1,4}(?:[\w/:-]+\s+){0,4}?(?:reports?|certificates?|certifications?|summary|documentation|attestations?|dpa|addendum|agreement)|"
+                        r"(?:available|provided|shared|accessible|accessed|obtained|requested|distributed|found|viewed|reviewed|share[sd]?|provide[sd]?|offers?|obtain|access(?:ing)?|get|view|review|request|uploaded)\b[^.;]{0,90}?\b(?:in|on|at|via|through|from|to|by visiting)\s+(?:(?:our|the|their|its|a|[\w.-]+(?:'s)?)\s+){0,3}" + _PORTAL + r"|"
+                        r"(?:available|provided|shared|released) (?:to|for) (?:approved|verified|authori[sz]ed|existing|prospective|qualified)\b|"
+                        r"(?:will|shall|can|may|are happy to|happy to) (?:provide|share|supply|furnish|make available|give)\b[^.;]{0,120}?\b(?:up)?on request|"
+                        r"(?:can|may) be (?:accessed|viewed|reviewed|released|supplied)\b[^.;]{0,60}?(?:request|nda|non[- ]?disclosure)|"
+                        r"contact (?:us|sales|your (?:account|sales) \w+|our (?:sales|security|account) \w+|support)\b[^.;]{0,40}?\b(?:for|to (?:get|obtain|receive|request|access|view))\b[^.;]{0,30}?(?:copy|report|certificate|summary|access))")
+_OPEN = re.compile(r"(?i)\b(?:available for (?:public |free )?download|publicly (?:available|accessible)|general distribution|is public\b|without (?:an? )?(?:nda|request)|no nda|free(?:ly)? (?:to )?download)")
+_GATE_NOUN = r"(?:reports?|certificates?|certifications?|summary|summaries|attestations?|letters?|results|copy|copies|documentation|documents|polic(?:y|ies)|plans?|evidence|proof|audits?|data\s*room|aoc)"
+
+
+def _gate_match(sent):
+    return _GATE_PROSE.search(sent) or _GATE_MORE.search(sent)
+
+
 def _gated_prose(kind, sent, s, e):
     if kind in ("dlp_controls", "vuln_disclosure"):
         return False
+    sent = attribution.norm(sent)
+    # "A is public; B needs an NDA": judge the part that names this document.
+    cut = max(sent.rfind(";", 0, s), -1)
+    stop = sent.find(";", e)
+    part = sent[cut + 1:stop if stop >= 0 else len(sent)]
+    if _OPEN.search(part) and not re.search(r"(?i)\bm?nda\b|non[- ]?disclosure|request", part):
+        return False
+    more = _GATE_MORE.search(part)
+    if more and abs(more.start() - (s - cut - 1)) <= 220 and not re.search(r"(?i)\b(?:returned|deleted|property of)\b", part):
+        near = sent[max(0, s - 80):e + 90]
+        nda = re.search(r"(?i)\bm?nda\b|non[- ]?disclosure", more[0])
+        if (nda and kind in CERTS | {"pen_test"}) or re.search(rf"(?i)\b{_GATE_NOUN}\b", near):
+            if not (kind == "soc3" and not nda and not re.search(r"(?i)request", more[0])):
+                return True
     m = _GATE_PROSE.search(sent)
     if not m or abs(m.start() - s) > 200:
         return False
-    if not re.search(r"(?i)report|certif|summary|attestation|letter|results|copy|documentation|polic|plan|evidence|proof", sent[max(0, m.start() - 90):m.end() + 90]):
+    if not re.search(r"(?i)report|certif|summary|attestation|letter|results|copy|copies|documentation|polic|plan|evidence|proof|audits?\b|data ?room", sent[max(0, m.start() - 90):m.end() + 90]):
         return False
     near = sent[max(0, s - 60):e + 70]
     if re.search(r"(?i)\b(?:download|publicly available|available (?:on|at) (?:our|the) website)\b", sent) and not re.search(r"(?i)nda|request", sent):
         return False
     if re.search(r"(?i)\b(?:audit rights?|right to audit|on-site|information necessary)\b", sent) and not re.search(_DOCNOUN, near, re.I):
         return False
-    return bool(re.search(rf"(?i)\b{_DOCNOUN}\b", near))
+    return bool(re.search(rf"(?i)\b{_DOCNOUN}\b|\b(?:copies|audits|data ?room)\b", near))
+
+
+_FOLLOWS = re.compile(r"(?i)^(?:(?:the|this|these|that|those|our|a|an|full|copies|copy|summary|summaries|results|reports?|certificates?|certifications?|it|they|customers?|clients?|you|if you|to (?:obtain|access|request|view|get)|for access|access)\b)")
+_BLANKET = re.compile(r"(?i)\b(?:certificates|certifications|audit reports|(?:compliance|security|audit|attestation) reports|reports)\b")
+_POLICY_GATE = re.compile(r"(?i)(?:(?:up)?on (?:written )?request|(?:can|may) (?:request|obtain)|request (?:a|an|our|the) (?:copy|signed)|available (?:by|via|through) request|(?:will|can) (?:provide|send|supply)[^.]{0,40}request)")
+
+
+def _follow_on(kind, sent, nxt):
+    """'We run annual tests. The report is available on request.'"""
+    if not nxt or kind in ("dlp_controls", "vuln_disclosure") or len(nxt) > 400 or not _FOLLOWS.match(nxt) or attribution.is_question(nxt):
+        return False
+    if any(k != kind for k in kinds_in(nxt)):
+        return False
+    n = attribution.norm(nxt)
+    return bool(_gate_match(n) and re.search(r"(?i)\b(?:reports?|certificates?|certifications?|summary|summaries|results|copy|copies|attestations?|letter)\b", n[:120])
+                and not _OPEN.search(n) and _gated_prose(kind, "report " + n, 0, 0))
+
+
+def blanket_gate(text):
+    """A page-level statement that certificates and reports must be requested."""
+    for s in attribution.sentences(text[:60000]):
+        n = attribution.norm(s)
+        if len(n) > 350 or not _BLANKET.search(n) or kinds_in(n) or attribution.is_question(n):
+            continue
+        if re.search(r"(?i)\b(?:shall|dpa|agreement|sub-?processors?|vendors?|suppliers?|such as|any certifications|it holds|your)\b", n):
+            continue
+        if re.search(r"(?i)\b(?:(?:up)?on request|request(?:ing)? (?:access|(?:our |the )?(?:certificates|certifications|reports|audit))|(?:can|may) be requested|"
+                     r"(?:accept|sign|agree to|under|requires?)\w*\s+(?:(?:an?|our|the|mutual)\s+)?(?:m?nda|non[- ]?disclosure)|(?:m?nda|non[- ]?disclosure agreement) (?:must|is required))", n):
+            return s
+    return ""
+
+
+def policy_offers(text, names=()):
+    """A DPA or subprocessor list that the page says is supplied on request."""
+    named = _named(names)
+    for s in attribution.sentences(text[:100000]):
+        if len(s) > 400 or not _POLICY_GATE.search(s) or attribution.is_question(s):
+            continue
+        for kind, a, b in kinds_spans(s):
+            if kind not in ("dpa", "subprocessors"):
+                continue
+            before, after = attribution.clause_around(attribution.norm(s), a, b)
+            g = re.match(r"(?i)\s*(?:\([^)]{0,12}\)\s*)?(?:list\s+)?(?:(?:is|are|will be|can be|may be)\s+)?(?:(?:also\s+)?(?:available|provided|supplied|shared|made available|offered)\s+)?(?:(?:to|for)\s+(?:\w+\s+){0,3})?(?:up)?on (?:written )?request", after) \
+                or re.search(r"(?i)(?:(?:up)?on (?:written )?request,? (?:we|[\w.-]+) (?:will |can |shall )?(?:provide|offer|supply|send|share)|(?:can|may) (?:request|obtain)|request)\s+(?:(?:a|an|our|the|copy of|current)\s+){0,3}$", before[-80:])
+            if not g:
+                continue
+            if kind == "subprocessors" and not re.search(r"(?i)list|register", before[-40:] + s[a:b] + after[:15]):
+                continue
+            if re.search(r"(?i)\b(?:signed|countersigned|executed|amend\w*|changes?|updates?|notif\w*|delete|deletion|return|copy of (?:the|this)|https?:|available (?:at|here|on our))\b", before[-60:] + after[:80]):
+                continue
+            if _FIRST.search(s) or named.search(before[-120:]):
+                yield kind, s
+                break
 
 
 # ---------- whole documents ----------
@@ -382,13 +563,18 @@ def _classify_pdf(doc):
         span = re.split(r"(?i)\b(?:for|in accordance|which|scope|with|aligned)\b|\.\s", m[1])[0] if m else ""
         stated = [k for k in kinds_in(span) if k in CERTS]
         ks = list(dict.fromkeys(cert_named + (stated if set(stated) & set(cert_named) or not cert_named else [])))
+        if len(flat) > 300:
+            # A mislabelled link: the file names a different scheme and never mentions this one.
+            ks = [k for k in ks if k in by_file or _standard_in(k, flat) or not (stated or re.search(r"(?i)data protection registration|registration reference|information commissioner|iso\s*\d{4,5}", flat))]
+            if not ks:
+                return [], loosen(_filename(doc.final_url)), body
         if not ks and re.search(r"(?i)\bthis is to certify|hereby certif|certificate of (?:registration|approval)", flat):
             ks = [k for k in kinds_in(flat) if k in CERTS][:1]
         if ks and not by_title:
             title = ""
         if ks:
             return ks, title or " and ".join(TYPES[k][0] for k in ks) + " certificate", body
-    rest = [k for k in named if k not in CERTS or (short and not _looks_overview(title))]
+    rest = [k for k in named if k not in CERTS or (short and not _looks_overview(title) and (not flat.strip() or is_cert or is_soc or _cert_like(flat, title + " " + _filename(doc.final_url))))]
     if rest:
         if "security_policy" in rest and len(rest) > 1:
             rest = ["security_policy"]
@@ -406,11 +592,54 @@ def _classify_pdf(doc):
     return [], title or (lines[0][:120] if lines else _filename(doc.final_url)), body
 
 
+def _standard_in(kind, flat):
+    if kind.startswith("iso"):
+        return kind[3:] in re.sub(r"\s", "", flat)
+    return bool(re.search({"soc2": r"(?i)soc|service organi", "soc3": r"(?i)soc|service organi", "cyber_essentials": r"(?i)cyber\s*essentials",
+                           "csa_star": r"(?i)star|cloud security alliance", "pci_dss": r"(?i)pci|payment card"}[kind], flat))
+
+
+def _cert_like(flat, title):
+    """A file named after a standard is a certificate only if it reads like one."""
+    if re.search(r"(?i)\b(?:guidance|guide|guidelines?|supplement|requirements and testing|template|checklist|brochure|datasheet|data sheet|white ?paper|ebook|responding to|how to|understanding)\b", loosen(title)):
+        return False
+    return bool(re.search(r"(?i)\b(?:certif\w+|attest\w+|audit(?:ed|or)?|compliant|compliance|registration|conform\w*|approved|assessed|examination|report)\b", flat[:4000]))
+
+
+def _offsite(url, names, domains):
+    """True for a host that is neither the supplier's nor shared file storage."""
+    host = (urlsplit(url).hostname or "").lower()
+    dom = registrable_domain(url)
+    if not domains or dom in domains or any(host == h or host.endswith("." + h) for h in EXTERNAL_DOC_HOSTS):
+        return False
+    stems = [re.sub(r"[^a-z0-9]", "", n.lower()) for n in names if len(n) > 2]
+    return not any(s and s in re.sub(r"[^a-z0-9]", "", host) for s in stems)
+
+
+def _mentions(text, names):
+    flat = re.sub(r"[^a-z0-9]", "", text.lower())
+    return any(re.sub(r"[^a-z0-9]", "", n.lower()) in flat for n in names if len(n) > 2)
+
+
+def _standards_body(url):
+    """Hosts that publish standards and guidance rather than one company's certificate."""
+    host = (urlsplit(url).hostname or "").lower()
+    return bool(re.search(r"(?:^|\.)(?:[\w-]*standards?|iso|iec|nist|enisa|aicpa[\w-]*|ncsc|owasp|cisecurity|europa|gov|gouv)(?:\.|$)", host))
+
+
 def _looks_overview(title):
     return bool(re.search(r"(?i)overview|white ?paper|guide|faq|handbook|shared responsibility|checklist", title or ""))
 
 
 _ROLE_KIND = {"dpa": "dpa", "privacy": "privacy_policy", "subprocessors": "subprocessors", "security": "security_policy"}
+
+
+def _holder_title(doc, title, names):
+    """Name of the page holding a section; skip a leading brand in 'Brand | Privacy policy'."""
+    if title.strip().lower() in {n.lower() for n in names}:
+        rest = re.split(r"\s+[|–—-]\s+|\s*\|\s*", doc.title or "")[1:]
+        return rest[0].strip() if rest else ""
+    return title
 
 
 def _page_kind(doc):
@@ -420,7 +649,10 @@ def _page_kind(doc):
     title = title[0] if len(title[0]) > 3 else (doc.title or "")
     slug = words(segs[-1]) if segs else ""
     if segs and (is_niche(doc.final_url) or is_niche("", title)):
-        return "", title
+        regs = r"(?i)\b(?:ccpa|cpra|california|hipaa)\b"
+        plain_url = re.sub(regs, "", doc.final_url)
+        if not (role_of(slug)[0] in ("subprocessors", "dpa") and not is_niche(plain_url) and not is_niche("", re.sub(regs, "", title))):
+            return "", title
     link = getattr(doc, "link_title", "")
     for text in (slug, words(title), words(link)):
         if not text or len(text) > 70:
@@ -437,7 +669,7 @@ def _page_kind(doc):
             return _ROLE_KIND[role], title
         if ks and ks[0] in ("vuln_disclosure", "acceptable_use", "modern_slavery") and len(text.split()) <= 8 and not re.search(r"dashboard|advisories|tracker|database", text):
             return ks[0], title
-        if ks and ks[0] in ("incident_response", "bcp_dr") and re.search(r"\b(?:plan|policy|program(?:me)?|statement)\b", text) and text == slug:
+        if ks and ks[0] in ("incident_response", "bcp_dr") and re.search(r"\b(?:plan|policy|program(?:me)?|statement)\b", text) and (text == slug or (len(slug) <= 5 and text == words(title) and len(text.split()) <= 6)):
             return ks[0], title
         if role in ("trust", "legal", "compliance", "terms"):
             return "", title
@@ -489,12 +721,20 @@ def scan_claims(text, *, trusted, names=(), headings=False, limit=150000):
             done.add(kind)
             if question:
                 pol = attribution.answer_polarity(sent, nxt)
+                if trusted and kind in CERTS | {"pen_test"} and nxt and _HOW_GET.match(sent) and re.search(r"(?i)\byour\b", sent) and not attribution.is_question(nxt) \
+                        and not attribution._NO.match(nxt) and re.search(r"(?i)\bm?nda\b|non[- ]?disclosure|(?:up)?on request", nxt):
+                    yield kind, f"{sent} {nxt}"[:400], "yes", True
+                    continue
                 if attribution.foreign_claim(sent, s, e) or not trusted:
                     continue
                 if pol == "negated":
                     yield kind, f"{sent} {nxt}", "denied", False
                 elif pol == "affirmed":
-                    yield kind, f"{sent} {nxt}"[:400], "yes", _gated_prose(kind, nxt, 0, min(len(nxt), 20))
+                    later = sents[i + 2] if i + 2 < len(sents) else ""
+                    yield kind, f"{sent} {nxt}"[:400], "yes", _gated_prose(kind, nxt, 0, min(len(nxt), 20)) or _follow_on(kind, nxt, later)
+                elif kind in CERTS | {"pen_test"} and nxt and not attribution.is_question(nxt) and (attribution._ACCESS_Q.search(sent) or _HOW_GET.match(sent)) and not attribution._NO.match(nxt) \
+                        and re.search(r"(?i)\b(?:your|you)\b", sent) and (_gated_prose(kind, nxt, 0, min(len(nxt), 20)) or _follow_on(kind, sent, nxt) or re.search(r"(?i)\bm?nda\b|non[- ]?disclosure|(?:up)?on request", nxt)):
+                    yield kind, f"{sent} {nxt}"[:400], "yes", True
                 continue
             if _FAQ_STYLE_SKIP.search(sent) and len(sent) < 60:
                 continue
@@ -504,6 +744,11 @@ def scan_claims(text, *, trusted, names=(), headings=False, limit=150000):
                         and (_FIRST.search(nxt) or named.search(nxt[:60]) or re.match(r"(?i)^(?:the )?(?:company|processor|provider)\b", nxt)) and not _PRODUCT.search(nxt) and not _UNSURE.search(nxt):
                     yield kind, f"{sent}: {nxt}"[:400], "yes", _gated_prose(kind, sent + " " + nxt, s, e)
                     continue
+                if kind in ("bcp_dr", "incident_response", "pen_test") and trusted and not _UNSURE.search(sent) and not _PRODUCT.search(sent):
+                    lead = _list_lead(sents, i, named)
+                    if lead:
+                        yield kind, f"{lead} {sent}"[:400], "yes", False
+                        continue
                 if not (headings and trusted):
                     continue
                 if re.search(r"(?i)\b(?:your|ready|readiness|faq|what|how|why|guide|vs|template|more|\d+\s+controls)\b", sent) or re.search(r"[·•]|: ?(?:A|CC)\.?\d", sent):
@@ -513,13 +758,56 @@ def scan_claims(text, *, trusted, names=(), headings=False, limit=150000):
             if not heading and _fragment(sent, named):
                 continue
             verdict = claim_ok(kind, sent, s, e, trusted=trusted, named=named, heading=heading)
+            if not verdict and trusted and not heading and kind in CERTS | {"pen_test"} and _access_offer(kind, sent, s, e, named):
+                yield kind, sent, "yes", True
+                continue
+            if verdict == "yes" and not heading and not _gated_prose(kind, sent, s, e) and _follow_on(kind, sent, nxt) \
+                    and len({k for k, _, _ in spans if k in CERTS | {"pen_test"}}) == 1:
+                yield kind, (f"{sent} {nxt}" if len(sent) + len(nxt) < 300 else f"{TYPES[kind][0]}: {nxt}")[:400], verdict, True
+                continue
             if verdict:
                 yield kind, sent, verdict, verdict == "yes" and _gated_prose(kind, sent, s, e)
+
+
+def _list_lead(sents, i, named):
+    """'How we protect data:' followed by short items."""
+    for j in range(i - 1, max(-1, i - 10), -1):
+        s = sents[j]
+        if s.endswith(":"):
+            own = re.search(r"(?i)\b(?:we|our)\b", s) or named.search(s)
+            if own and len(s) < 300 and not re.search(r"(?i)\b(?:you can|customers can|help|features?|your (?:team|organi)|sub-?processors?|vendors?|suppliers?|third[- ]part|not|never|following (?:data|information|purposes)|use your|share)\b", s) \
+                    and re.search(r"(?i)secur|protect|maintain|resilien|controls?|measures|safeguard|monitor|practices|in place|implement|program", s):
+                return s
+            return ""
+        if len(s) > 80 or s.endswith((".", "?")):
+            return ""
+    return ""
+
+
+_HOW_GET = re.compile(r"(?i)^(?:how|where)\s+(?:can|do|could|may)\s+(?:i|we|customers?|clients?)\s+(?:get|obtain|request|access|see|view|receive|find)\b")
+
+
+def _access_offer(kind, sent, s, e, named):
+    """'If you would like access to our X report, sign our NDA.'"""
+    t = attribution.norm(sent)
+    before, after = attribution.clause_around(t, s, e)
+    if len(t) > 500 or not re.search(r"(?i)\bm?nda\b|non[- ]?disclosure|(?:up)?on request|request access|to request", t):
+        return False
+    if not (re.search(r"(?i)\bour\s+(?:[\w-]+\s+){0,3}$", before[-50:]) or named.search(before[-60:])):
+        return False
+    if re.search(r"(?i)\byour\s+(?:own\s+)?$", before[-20:]) or attribution.foreign_claim(t, s, e) or re.search(r"(?i)\b(?:in progress|planned|working towards?|not yet|do not|don't|no longer)\b", t):
+        return False
+    return _gated_prose(kind, t, s, e)
 
 
 def _trusted(doc, kind=""):
     if kind in ("dpa", "security_policy"):
         return True
+    segs = [s.lower() for s in segments(doc.final_url)]
+    if segs and (segs[0] in ("platform", "product", "products", "features", "solutions") or segs[0].startswith("why-")) and not any(crawl._OWN_AREA.match(s) for s in segs[1:]):
+        return False  # product marketing
+    if re.search(r"(?i)\b(?:training|managed (?:soc|detection|security))\b", (doc.title or "").split("|")[0]):
+        return False
     role, score = classify(doc.final_url, getattr(doc, "link_title", ""))
     trole, _ = role_of(re.split(r"\s+[|–—]\s+", doc.title or "")[0])
     good = {"trust", "security", "compliance", "certificate", "dpa", "resilience", "disclosure", "ai", "security_more", "privacy_more"}
@@ -528,6 +816,11 @@ def _trusted(doc, kind=""):
     if role == "privacy_more" and not re.search(r"(?i)enterprise|product|data protection", doc.final_url + " " + doc.title):
         role = ""
         trole = trole if trole != "privacy_more" else ""
+    if not doc.is_pdf and segs and not any(crawl._OWN_AREA.match(s) for s in segs[:-1]) \
+            and not (urlsplit(doc.final_url).hostname or "").startswith(("trust", "security.", "legal.", "compliance.", "help.", "support.", "docs.")):
+        where = words(segs[-1])
+        if re.search(r"\binsurance\b", where) and not re.search(r"\b(?:certificate|proof|evidence|confirmation|our)\b", where):
+            return False  # a standalone page about insurance is usually selling or explaining it
     if "resilience" in (role, trole) and role in ("resilience", ""):
         # These topics are often sold as products; trust the page only when it reads as the supplier's own.
         where = " ".join(words(s) for s in segments(doc.final_url)) + " " + (doc.title or "").lower()
@@ -564,11 +857,13 @@ def _unread_reason(doc):
     if doc.outcome == "timeout":
         return "The page timed out."
     if doc.is_pdf and not _pdf_body(doc).strip() and (doc.pdf_metadata or {}).get("extracted_text_chars", None) == 0:
-        return "No text could be read from this PDF."
+        return "This PDF has no readable text; it looks like a scanned image. Open it to check the details."
     if doc.is_pdf and doc.outcome != "ok":
         return doc.note or "The PDF could not be read."
     if "PDF" in (doc.note or "") and doc.outcome == "error":
         return doc.note
+    if doc.outcome == "error" and doc.discovery_source == "homepage" and "SSRF" not in (doc.note or ""):
+        return "The site could not be reached."
     if doc.outcome in ("http_error", "error") and (doc.http_status or 0) >= 500:
         return f"The site returned HTTP {doc.http_status}."
     return ""
@@ -593,11 +888,48 @@ def _listing_kinds(item):
     return ks or ["other"]
 
 
+def platform_links(doc):
+    """Links, or bare addresses in the text, to a centre the kit will not read."""
+    found = [h for h, _, _ in doc.discovered_links]
+    if re.search(r"(?i)(?:vanta|drata|safebase|wolfia|whistic)\.", doc.extracted_text or ""):
+        found += [m.rstrip(".,);") for m in re.findall(r"https?://[^\s<>\"')\]]+", doc.extracted_text)]
+    for href in found:
+        try:
+            host = (urlsplit(href).hostname or "").lower()
+        except ValueError:
+            continue
+        if host.split(".")[0] in ("cdn", "assets", "static", "help", "support", "docs", "status", "blog", "images", "media", "try", "go", "get", "info", "learn", "community", "developers", "developer", "api", "marketing", "pages", "resources"):
+            continue
+        if browser.fetch_restriction("", href) or browser.login_gated(href):
+            yield href, platform_of(href)
+
+
+def unread_centre(href):
+    rule = browser.fetch_restriction("", href)
+    name = rule[0] if rule else browser.login_gated(href)
+    return FetchedDocument(href, href, None, "blocked", "Trust & Security", platform_tag=f"{name.capitalize()} Trust Centre",
+                           discovery_source="page_link", unread_reason=browser.NO_FETCH_REASON if rule else browser.LOGIN_GATED_REASON,
+                           terms_url=rule[1] if rule else "")
+
+
+def _brand(name, documents):
+    """'acmehq' is usually written 'Acme' on its own site."""
+    m = re.fullmatch(r"(?:get|try|use|join|go)?([a-z]{4,}?)(?:hq|hr|crm|app|ai|inc|labs|software|networks|group|plc|tech|io|online)?", name.lower())
+    if not m or m[1] == name.lower():
+        return ""
+    sample = " ".join(f"{d.title} {d.extracted_text[:4000]}" for d in documents[:8] if d.outcome == "ok")
+    return m[1] if len(re.findall(rf"(?i)\b{m[1]}\b", sample)) >= 2 else ""
+
+
+CHECK_CENTRE = "Check the trust centre for the document."
+
+
 def extract_assurance_profile(documents, *, vendor_name="", vendor_url="", timeout=4.0):
     docs_out, claims, unread, denials = [], {}, [], []
     home = next((d for d in documents if d.discovery_source == "homepage"), None)
     domains = {registrable_domain(u) for u in (vendor_url, home.final_url if home else "") if u}
     names = tuple(dict.fromkeys([n for n in (vendor_name.strip(), *(d.split(".")[0] for d in domains)) if n]))
+    names += tuple(dict.fromkeys(b for b in (_brand(n, documents) for n in names) if b and b.lower() not in {x.lower() for x in names}))
 
     trust = {"platform": "", "url": "", "status": "", "reason": "", "gated_documents": [], "access_request": ""}
     web = [d for d in documents if d.discovery_source not in PROBE_SOURCES and _public(d.final_url or d.requested_url)]
@@ -611,12 +943,31 @@ def extract_assurance_profile(documents, *, vendor_name="", vendor_url="", timeo
         if (plat or is_centre(d, d.title) or (cat.get("documents") and cat.get("source") == "embedded data")) and d.outcome != "http_error" \
                 and not (d.discovery_source in ("subdomain_probe", "common_path", "ct_subdomain") and d.http_status is None and not getattr(d, "terms_url", "")):
             centres.append((d, plat))
+    # A barred or login-gated centre linked from any opened page counts even if the crawl never reached it.
+    have_hosts = {(urlsplit(c.final_url).hostname or "").lower() for c, _ in centres}
+    for d in web:
+        if d.outcome != "ok" or d.is_pdf or classify(d.final_url)[0] == "subprocessors" or attribution.page_context(d.final_url):
+            continue
+        if any(p for _, p in centres):
+            break
+        src_role = classify(d.final_url, getattr(d, "link_title", ""))[0]
+        for href, plat in platform_links(d):
+            h = (urlsplit(href).hostname or "").lower()
+            if not (_mentions(href, names) or src_role in ("trust", "security", "compliance", "certificate", "dpa", "legal", "privacy", "security_more", "privacy_more")
+                    or (d.discovery_source == "homepage" and not segments(href))):
+                continue
+            if h in have_hosts or (browser.platform_domain(h) or ("", ""))[1] in domains:
+                continue
+            have_hosts.add(h)
+            centres.append((unread_centre(href), plat))
     centres.sort(key=lambda c: (not c[1], len(segments(c[0].final_url)), c[0].final_url))
     centre_ids = {id(d) for d, _ in centres}
     if centres:
         d, plat = centres[0]
         u = urlsplit(d.final_url)
         url = f"{u.scheme}://{u.netloc}" if (plat or u.hostname.startswith(("trust", "security", "compliance"))) else d.final_url
+        if plat and u.path.strip("/") and (browser.login_gated(d.final_url) or (u.hostname.split(".")[0] in ("app", "share", "public", "portal") and browser.platform_domain(u.hostname))):
+            url = d.final_url  # the customer's profile lives on a path of a shared host
         readable = any(c.outcome == "ok" and not getattr(c, "unread_reason", "") for c, _ in centres if urlsplit(c.final_url).netloc == u.netloc)
         trust.update(platform=plat, url=stable_url(url), status="read" if readable else UNREAD,
                      reason="" if readable else (_unread_reason(d) or d.note or "The page could not be read."))
@@ -634,6 +985,7 @@ def extract_assurance_profile(documents, *, vendor_name="", vendor_url="", timeo
         if d.outcome == "ok":
             fetched[canonical(d.requested_url)] = d
             fetched[canonical(d.final_url)] = d
+    tried = {canonical(u) for d in web for u in (d.requested_url, d.final_url) if u and _unread_reason(d)}
     link_origin = {}
     for d in web:
         for href, label, _ in d.discovered_links:
@@ -671,6 +1023,18 @@ def extract_assurance_profile(documents, *, vendor_name="", vendor_url="", timeo
                 if not ks and role in _ROLE_KIND:
                     ks = [_ROLE_KIND[role]]
                 title = getattr(d, "link_title", "") or (TYPES[ks[0]][0] if ks else ("Homepage" if d.discovery_source == "homepage" else tidy(_filename(url)) or host))
+                if d.discovery_source == "homepage" and not getattr(d, "terms_url", ""):
+                    got = sum(1 for o in web if o.outcome == "ok" and o.discovery_source != "homepage" and registrable_domain(o.final_url) in domains)
+                    if d.http_status in (401, 403, 429) or d.outcome == "blocked":
+                        code = f" (HTTP {d.http_status})" if d.http_status and d.http_status != 200 else " with a bot check"
+                        reason = f"The site refused access{code}."
+                    elif d.outcome == "timeout":
+                        reason = "The site did not respond in time."
+                    else:
+                        reason = _unread_reason(d)
+                    if d.outcome != "js_shell":
+                        reason += f" Only {got} other page{'s' if got != 1 else ''} on the site could be read, so results are incomplete." if got else \
+                            " No pages on the site could be read, so nothing here shows what the supplier publishes."
                 unread.append({"title": title[:120], "url": stable_url(url), "reason": reason, "terms_url": getattr(d, "terms_url", "")})
                 for k in ks[:1] or ["other"]:
                     docs_out.append(row(k, title, UNREAD, url, reason, "Unread source"))
@@ -693,13 +1057,26 @@ def extract_assurance_profile(documents, *, vendor_name="", vendor_url="", timeo
                 trust.setdefault("foreign", []).append(url)
                 continue
             origin = link_origin.get(canonical(d.requested_url), (None, ""))[0]
+            if d.discovery_source not in ("extra_url", "homepage", "") and not (d.pdf_metadata or {}).get("listed_on") and _offsite(url, names, domains) \
+                    and (_standards_body(url) or (body.strip() and not _mentions(body[:60000] + " " + url, names))):
+                if not (ks and ks[0] in POLICIES and not _standards_body(url)):
+                    trust.setdefault("foreign", []).append(url)
+                    continue
+            if not ks and re.search(r"(?i)\b(?:guide|ebook|e-book|brochure|datasheet|data sheet|case study|checklist|playbook|buyers?)\b", loosen(title + " " + _filename(url))):
+                continue
             for k in ks:
                 if k in CERTS and _foreign_pdf(d, body, names, origin):
                     trust.setdefault("foreign", []).append(url)
                     continue
-                docs_out.append(row(k, title or TYPES[k][0], PUBLIC, url, "", "Public PDF", **document_facts(body, _fact_kind(k))))
+                facts = document_facts(body, _fact_kind(k))
+                note = ""
+                if facts["freshness"] == "expired" and k in CERTS:
+                    note = f"Expired{' on ' + facts['expires'] if facts['expires'] else ''}. This certificate is out of date."
+                docs_out.append(row(k, title or TYPES[k][0], PUBLIC, url, note, "Public PDF", **facts))
             if not ks and origin is not None and (id(origin) in centre_ids or _trusted(origin)):
                 docs_out.append(row("other", title, PUBLIC, url, "", "Public PDF", **document_facts(body, "certificate" if len(body) < 6000 and _CERT_MARK.search(body) else "policy")))
+            if "dpa" not in ks and (not ks or ks[0] in POLICIES) and len(body) > 4000 and _dpa_section(body):
+                docs_out.append(row("dpa", f"Data processing agreement (in {title or 'this document'})"[:120], PUBLIC, url, "", "Public PDF"))
             if not ks or ks[0] in ("security_policy", "dpa", "other"):
                 if ks or (not re.search(r"(?i)responsibilit|obligations|customer guide", title + " " + body[:400] + " " + _filename(url)) and re.search(r"(?i)security|trust|compliance|privacy", title + " " + body[:300])):
                     for kind, sent, verdict, gated in scan_claims(_reflow(body), trusted=True, names=names):
@@ -748,6 +1125,8 @@ def extract_assurance_profile(documents, *, vendor_name="", vendor_url="", timeo
             if cat.get("source") == "embedded data":
                 continue
 
+        if id(d) not in centre_ids and not_assurance_page(d, names):
+            continue
         if id(d) not in centre_ids or not (getattr(d, "platform_tag", "")):
             kind, title = _page_kind(d)
         else:
@@ -763,10 +1142,16 @@ def extract_assurance_profile(documents, *, vendor_name="", vendor_url="", timeo
                                            r"^(?:annex|schedule|appendix|exhibit|attachment)[^\n]{0,20}(?:information )?security[^\n]{0,40}$", body):
                 docs_out.append(row("security_policy", "Security measures (annex to the DPA)", PUBLIC, url, "", "Public web page"))
 
-        if kind != "subprocessors" and (kind in ("dpa", "privacy_policy", "security_policy") or role in ("privacy_more", "compliance", "trust", "legal")):
+        if kind != "dpa" and (role in ("terms", "legal", "privacy_more", "compliance", "trust") or kind in ("privacy_policy", "security_policy") or re.search(r"(?i)terms|agreement|legal|policies", urlsplit(url).path)):
+            if _dpa_section(d.extracted_text):
+                docs_out.append(row("dpa", f"Data processing agreement (in {_holder_title(d, title, names) or 'this page'})"[:120], PUBLIC, url, "", "Public web page"))
+                if not kind:
+                    for k, sent, verdict, gated in scan_claims(_reflow_keep(d.extracted_text), trusted=True, names=names):
+                        add_claim(k, sent, verdict, gated, url, "Vendor web page", 2)
+        if kind != "subprocessors" and (kind in ("dpa", "privacy_policy", "security_policy") or role in ("privacy_more", "compliance", "trust", "legal", "terms")):
             sect = _sub_section(d)
             if sect:
-                docs_out.append(row("subprocessors", f"Subprocessor list (in {title or 'this page'})"[:120], PUBLIC, url, "", "Public web page"))
+                docs_out.append(row("subprocessors", f"Subprocessor list (in {_holder_title(d, title, names) or 'this page'})"[:120], PUBLIC, url, "", "Public web page"))
 
         centre = id(d) in centre_ids
         trusted = centre or _trusted(d, kind)
@@ -779,8 +1164,25 @@ def extract_assurance_profile(documents, *, vendor_name="", vendor_url="", timeo
             scan_trusted = trusted
         if role == "subprocessors":
             continue
-        for k, sent, verdict, gated in scan_claims(_reflow_keep(d.extracted_text), trusted=scan_trusted, names=names, headings=centre or trusted):
+        text = _reflow_keep(d.extracted_text)
+        listed_here = bool(cat.get("documents")) or (trust["status"] == "read" and centre and any((c.catalogue or {}).get("documents") for c, _ in centres))
+        blanket = blanket_gate(text) if scan_trusted and not listed_here and kind != "dpa" else ""
+        for k, sent, verdict, gated in scan_claims(text, trusted=scan_trusted, names=names, headings=centre or trusted):
+            if gated and listed_here and not re.search(r"(?i)request|nda|non[- ]?disclosure", sent):
+                gated = False  # the centre's own listing says what is gated
+            if blanket and not gated and verdict == "yes" and k in CERTS and k not in ("soc3", "csa_star", "iso9001"):
+                gated, sent = True, f"{sent[:200].rstrip('.')}. {blanket}"[:400]
             add_claim(k, sent, verdict, gated, url, "Trust centre page" if centre else "Vendor web page", weight)
+        if kind == "dpa":
+            for m in re.finditer(r"(?i)sub[- ]?processors?\b[^\n]{0,120}?(https?://[^\s<>\"')\]]+)", text):
+                href = m[1].rstrip(".,;")
+                if (browser.fetch_restriction("", href) or browser.login_gated(href)) and re.search(r"(?i)list|available|found|located|set out|published", m[0]):
+                    docs_out.append(row("subprocessors", "Subprocessor list", UNREAD, href, "The DPA says the list is held in a trust centre that was not read.", "Unread source"))
+                    break
+        if kind != "dpa":
+            for k, sent in policy_offers(text, names):
+                if k != kind:
+                    add_claim(k, sent, "yes", True, url, "Vendor web page", weight)
 
         # Links from trust and legal pages to documents elsewhere.
         if trusted or role in ("legal", "dpa", "privacy"):
@@ -797,8 +1199,17 @@ def extract_assurance_profile(documents, *, vendor_name="", vendor_url="", timeo
                 if href.lower().split("?")[0].endswith(".pdf") and trusted:
                     ks = kinds_in(loosen(label), True) or kinds_in(loosen(_filename(href)))
                     t = label if not _GENERIC_LABEL.match(label) else loosen(_filename(href))
+                    if _standards_body(href) or (_offsite(href, names, domains) and not _mentions(href + " " + label, names)):
+                        continue
                     for k in ks:
                         if k in CERTS and _foreign_name(href + " " + label, names):
+                            continue
+                        if k in CERTS or k in ("pen_test", "cyber_insurance"):
+                            # Not called public until the file itself has been opened.
+                            if canonical(href) not in tried:
+                                why = "Linked from the supplier's site but not opened in this run. Open it to check."
+                                docs_out.append(row(k, t, UNREAD, href, why, "Unread source"))
+                                unread.append({"title": t[:120], "url": stable_url(href), "reason": why, "terms_url": ""})
                             continue
                         docs_out.append(row(k, t, PUBLIC, href, "Linked from " + url, "Linked PDF"))
         if centre and not cat.get("documents"):
@@ -866,7 +1277,7 @@ def _assemble(docs_out, claims, unread, denials, trust):
         aside = bool(re.search(r"\b(?:ai|faqs?)\b|\((?:in|annex) ", r["title"], re.I))
         src = {"Public PDF": 0, "security.txt": 0, "Linked PDF": 2}.get(r["provenance"], 0 if r["provenance"] == "Public web page" else 1)
         vague = r["type"] == "security_policy" and not re.search(r"(?i)polic|overview|white ?paper|practices|standards|measures|security at", r["title"])
-        return (-RANK[r["status"]], aside, src == 2, vague, src, 0 if src == 1 else len(r["url"]))
+        return (-RANK[r["status"]], r.get("freshness") == "expired", aside, src == 2, vague, src, 0 if src == 1 else len(r["url"]))
 
     docs_out.sort(key=rank)
     held = {}
@@ -905,6 +1316,9 @@ def _assemble(docs_out, claims, unread, denials, trust):
                     break
     if trust["status"] == UNREAD:
         rows.append(row("other", unread[0]["title"], UNREAD, trust["url"], trust["reason"], "Unread source"))
+        for r in rows:
+            if r["status"] == CLAIM and (r["type"] in CERTS or r["type"] == "pen_test"):
+                r["summary"] = f"{CHECK_CENTRE} {r['summary']}"[:400]
     rows = [r for r in rows if not (r["status"] == UNREAD and r["type"] != "other" and any(o["type"] == r["type"] and o["status"] in (PUBLIC, GATED) for o in rows))]
     rows.sort(key=lambda r: (-RANK[r["status"]], order[r["type"]]))
     for r in rows:
@@ -942,21 +1356,70 @@ def mark_documents(documents, profile):
     """Tell the checks which PDFs the inventory treated as the supplier's own (or another's) certificate."""
     foreign = set(profile[1].get("foreign", []))
     proven = {r["url"] for r in profile[0] if r["type"] in CERTS and r["provenance"] == "Public PDF" and (r["issuer"] or r["identifier"] or r["expires"])}
+    live = {r["url"] for r in profile[0] if r["type"] in CERTS and r["freshness"] != "expired"}
+    stale = {r["url"] for r in profile[0] if r["type"] in CERTS and r["freshness"] == "expired"} - live
     out = []
     for d in documents:
-        flag = {"foreign_certificate": True} if d.final_url in foreign else {"certificate_facts": True} if d.is_pdf and d.final_url in proven else None
+        flag = {"foreign_certificate": True} if d.final_url in foreign or (d.is_pdf and d.final_url in stale) else {"certificate_facts": True} if d.is_pdf and d.final_url in proven else None
         out.append(replace(d, pdf_metadata={**d.pdf_metadata, **flag}) if flag else d)
     return out
 
 _SUB_HEAD = re.compile(r"(?im)^[\d.]*\s*(?:(?:annex|schedule|appendix|exhibit|attachment)\s*\w*\s*[:.\-–]?\s*)?(?:(?:our|current|list of|authori[sz]ed|approved|third[- ]party)\s+)*(?:sub[- ]?processors|data processors)(?:\s+list)?\s*:?\s*$")
 
 
+_SUB_HEAD2 = re.compile(r"(?im)^[\d.)\s]*(?:(?:annex|schedule|appendix|exhibit|attachment|part)\s*\w*\s*[:.\-–—]?\s*)?[^\n.!?]{0,40}?\b(?:sub[- ]?processors|data processors|list of (?:[\w-]+ ){0,2}processors)(?:\s+(?:list|we use|used(?: by [\w .-]{1,30})?|engaged(?: by [\w .-]{1,30})?))?\s*:?\s*$|"
+                        r"^[^\n]{0,160}?\b(?:the following|below|these)\b[^\n]{0,80}?\b(?:list|table)\b[^\n]{0,80}?sub[- ]?processors\b|^[^\n]{0,120}?\b(?:list|table)\b[^\n]{0,60}?sub[- ]?processors\b[^\n]{0,80}?(?:below|as follows|:)[^\n]{0,40}$|"
+                        r"^[^\n]{0,120}?sub[- ]?processors\b[^\n]{0,60}?\b(?:are|is) (?:listed|set out|shown) (?:below|in the (?:table|following))[^\n]{0,80}$|^[^\n]{0,100}?\b(?:use|engage|uses|engages) the following (?:[\w-]+ ){0,2}sub[- ]?processors[^\n]{0,100}$")
+_COL = re.compile(r"(?i)^(?:(?:sub[- ]?processor|entity|company|vendor|service|third[- ]party|data|processing)\s+)?(?:name|entity|company|vendor|service providers?|providers?|processors?|sub[- ]?processors?|description|"
+                  r"purpose(?:s)?|services?(?: provided)?|function|country|locations?|region|place of processing|nature of processing|activit(?:y|ies)|website|data (?:collected|processed|shared)|categor(?:y|ies) of)\b.{0,40}$")
+_FIRM_LINE = re.compile(r"(?m)^[^\n]{2,60}?\b(?:Inc|Ltd|LLC|Limited|GmbH|Corp|Corporation|B\.V|S\.A|SAS|AB|Pty|plc|AG|ApS|Oy)\b\.?[^\n]{0,40}$")
+
+
 def _sub_section(doc):
     """A subprocessor table that sits inside another policy page."""
+    if _sub_section_strict(doc):
+        return True
+    text = doc.extracted_text or ""
+    for m in list(_SUB_HEAD2.finditer(text))[:8]:
+        head = m[0].strip()
+        if re.search(r"(?i)\b(?:changes?|notif\w*|object\w*|obligations?|authori[sz]ation|appointment|engagement|rights?|new|updates?)\b", head) and len(head) < 80:
+            continue
+        window = text[m.end():m.end() + 2500]
+        tail = [l.strip() for l in window.splitlines() if l.strip()]
+        if re.search(r"(?im)\[(?:insert|enter|add|name|tbc|tbd)[^\]]*\]|^(?:e\.g\.|example:|\[)", "\n".join(tail[:12])):
+            continue  # an unfilled template
+        cols = {l.lower() for l in tail[:14] if len(l) <= 45 and _COL.match(l)}
+        firms = len(_FIRM_LINE.findall(window))
+        if (len(cols) >= 2 and len(tail) >= 8) or (firms >= 3 and (cols or len(head) > 60 or re.search(r"(?i)annex|schedule|appendix|exhibit|list", head))):
+            return True
+    return False
+
+
+_DPA_HEAD = re.compile(r"(?im)^[ \t]*(?:(?:annex|schedule|appendix|exhibit|attachment|part|addendum)\s*[\w.]{0,6}\s*(?:to [^\n:]{0,40})?[:.\-–—]?\s*|[\dIVX]+[.)]\s*)?"
+                       r"(?:(?:[\w.&'-]+\s+){0,3})?(?:data[ -](?:processing|protection)[ -](?:agreement|addendum|terms|schedule|exhibit)|dpa)(?:\s*\([^)]{0,20}\))?[ \t]*:?[ \t]*$")
+
+
+def _dpa_section(text):
+    """A full DPA held as an attachment or tab inside another page."""
+    for m in list(_DPA_HEAD.finditer(text or ""))[:10]:
+        body = text[m.end():m.end() + 14000]
+        if len(body) < 3000:
+            continue
+        low = body.lower()
+        intro = re.search(r"this (?:[\w-]+ ){0,2}(?:data (?:processing|protection) (?:agreement|addendum|terms|schedule|exhibit)|dpa|addendum|schedule|exhibit|attachment|annex)\b", low[:5000])
+        topics = sum(bool(re.search(p, low)) for p in (r"controller", r"processor", r"sub[- ]?process", r"instructions", r"data subjects?", r"breach", r"delet|return", r"audit"))
+        if intro and topics >= 6 and re.search(r"\b(?:shall|will|agrees?)\b", low):
+            return " ".join(m[0].split())
+    return ""
+
+
+def _sub_section_strict(doc):
     m = _SUB_HEAD.search(doc.extracted_text or "")
     if not m:
         return False
     tail = [l.strip() for l in doc.extracted_text[m.end():m.end() + 1500].splitlines() if l.strip()][:10]
+    if re.search(r"(?im)\[(?:insert|enter|tbc|tbd)[^\]]*\]|^(?:e\.g\.|example:)", "\n".join(tail)):
+        return False
     heads = sum(bool(re.fullmatch(r"(?i)(?:(?:sub[- ]?processor|entity|company|vendor|service)\s+)?(?:name|entity|company|vendor|service provider|provider|sub[- ]?processor|description|purpose(?: of processing)?|"
                                   r"services?|function|country|location|region|processing location|location of processing|nature of processing|activity|website)\b.{0,25}", l)) for l in tail)
     return heads >= 2 and not (heads < 3 and len(tail) < 6)

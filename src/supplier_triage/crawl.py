@@ -69,9 +69,9 @@ ROLES = [
     ("dpa", 96, r"\b(?:dpa|data\s*processing\s*(?:addendum|agreement|terms|exhibit|appendix)|data\s+protection\s+(?:addendum|agreement)|processing\s+addendum|(?:dpa|data\s+processing\s+\w+)\s*(?:request\s*)?form)\b"),
     ("subprocessors", 95, r"\b(?:sub\s*processors?|subprocessors?(?:list)?|third\s+party\s+(?:sub\s*)?processors|data\s+processors|list\s+of\s+processors|authori[sz]ed\s+processors)\b"),
     ("privacy", 94, r"^(?:(?:our|global|website|online|customer|company|data)\s+)?privacy(?:\s+(?:policy|notice|statement|centre|center|hub))?$"),
-    ("security", 93, r"^(?:(?:our|company|information|info|data|platform|about|enterprise)\s+)?security(?:\s+(?:policy|policies|overview|practices|measures|program(?:me)?|standards?|documentation|white\s*paper|faqs?|statement|page|at\s+\w+))?$|\b(?:information|info|data|it|technical\s+and\s+organi[sz]ational)\s+security\s+(?:policy|policies|measures|standards?|practices|overview)\b|\bsecurity\s+(?:policy|measures|practices|addendum|exhibit|white\s*paper|overview|standards)\b|\btechnical\s+and\s+organi[sz]ational\s+measures\b|^security\s+at\b"),
-    ("legal", 92, r"^(?:(?:our|company)\s+)?(?:legal|legals|legal\s+(?:cent(?:er|re)|hub|information|info|documents?|docs|policies|notices?|resources|overview|terms)|policies|policy\s+(?:cent(?:er|re)|hub)|terms\s+(?:and\s+)?policies|legal\s+and\s+(?:policies|privacy|compliance|trust)|trust\s+(?:and\s+)?legal)$"),
-    ("certificate", 85, r"\b(?:iso(?:\s*iec)?(?:\s*\d{4,5})?|27001|27017|27018|27701|42001|22301|soc\s*(?:for\s+service\s+organi[sz]ations\s+)?[123]|cyber\s*essentials|pci(?:\s*dss)?|csa\s+star|certificat(?:e|ion)s?|accreditations?|attestations?|pen(?:etration)?\s*test\w*|caiq|insurance)\b"),
+    ("security", 93, r"^(?:(?:our|company|information|info|data|platform|about|enterprise)\s+)?security(?:\s+(?:policy|policies|overview|practices|measures|program(?:me)?|standards?|documentation|white\s*paper|faqs?|statement|page|at\s+\w+|(?:and\s+)?(?:reliability|availability|resilience)))?$|\b(?:information|info|data|it|technical\s+and\s+organi[sz]ational)\s+security\s+(?:policy|policies|measures|standards?|practices|overview)\b|\bsecurity\s+(?:policy|measures|practices|addendum|exhibit|white\s*paper|overview|standards)\b|\btechnical\s+(?:and\s+)?organi[sz]ational\s+(?:security\s+)?measures\b|^security\s+at\b"),
+    ("legal", 92, r"^(?:(?:our|company)\s+)?(?:legal|legals|legal\s+(?:cent(?:er|re)|hub|information|info|documents?|docs|policies|notices?|resources|overview|terms)|policies|policy\s+(?:cent(?:er|re)|hub)|terms\s+(?:and\s+)?policies|legal\s+and\s+(?:policies|privacy|compliance|trust)(?:\s+(?:cent(?:er|re)|hub))?|trust\s+(?:and\s+)?legal|(?:our\s+|company\s+|corporate\s+)?(?:polic(?:y|ies)|compliance|governance)\s+(?:and\s+\w+\s+)?(?:documents?|documentation|library|downloads|repository|centre|center|hub)(?:\s+downloads?)?|(?:legal|compliance)\s+(?:library|downloads|repository)|policies\s+and\s+(?:documents|procedures|statements))$"),
+    ("certificate", 85, r"\b(?:iso(?:\s*iec)?(?:\s*\d{4,5})?|27001|27017|27018|27701|42001|22301|soc\s*(?:for\s+service\s+organi[sz]ations\s+)?[123]|cyber\s*essentials|pci(?:\s*dss)?|csa\s+star|certificat(?:e|ion)s?|accreditations?|attestations?|pen(?:etration)?\s*test\w*|caiq|(?:cyber|cybersecurity|cyber\s+security)\s+(?:liability\s+)?insurance|(?:certificate|proof|evidence)\s+of\s+insurance|insurance\s+certificates?)\b|^insurance$"),
     ("compliance", 82, r"\bcompliance\b|^security\s*(?:and\s+)?(?:privacy|compliance)|^privacy\s+(?:and\s+)?security|^trust\s+(?:and\s+)?\w+$"),
     ("disclosure", 72, r"\b(?:(?:responsible|vulnerability|coordinated)\s+disclosure|bug\s*bounty|report\s+a\s+vulnerability|product\s+security|psirt|vdp)\b"),
     ("resilience", 64, r"\b(?:business\s+continuity|disaster\s+recovery|incident\s+response|bcp|continuity\s+plan)\b"),
@@ -90,7 +90,9 @@ _NOISE = set(("blog blogs news newsroom press pressroom events event webinar web
               "wiki lexicon encyclopedia careers career jobs job recruiting case-studies case-study customers customer-stories stories testimonials "
               "changelog release-notes whats-new tags tag category categories author authors templates template compare comparison comparisons vs alternatives "
               "integrations integration marketplace apps solutions industries use-cases academy courses training learn university community forum forums "
-              "topics insights guides ebooks store shop pricing login signin sign-in signup sign-up register demo "
+              "topics topic contract-templates posts insights guides ebooks store shop marketplace extensions plugins search search-results pricing login signin sign-in signup sign-up register demo "
+              "press-releases press-release media-releases media-centre media-center explainers explainer definitions terminology knowledge-hub learning "
+              "learning-center learning-centre education library-articles tutorials product-updates industry verticals "
               "partners partner speakers research labs teams team audience audiences personas").split())
 _SOFT_NOISE = {"resources", "products", "product", "features", "platform", "services", "solutions"}
 _NICHE = re.compile(r"\b(?:candidates?|applicants?|recruit\w*|hiring|job|careers?|employees?|workforce|staff|workers?|hr|personnel|sms|text\s+messag\w*|cookies?|children|child|kids|"
@@ -129,7 +131,47 @@ def role_of(text: str) -> tuple[str, int]:
 def is_niche(url: str, title: str = "") -> bool:
     segs = segments(url)
     w = words(" ".join([segs[-1] if segs else "", title.split("|")[0]]))
+    # "Privacy and cookies" is the main privacy policy under a combined name.
+    w = re.sub(r"\b(privacy(?:\s+(?:policy|notice|statement))?)\s+(?:and\s+)?cookies?(?:\s+(?:policy|notice|statement))?\b", r"\1", w)
+    w = re.sub(r"\bcookies?(?:\s+(?:policy|notice))?\s+and\s+(privacy)\b", r"\1", w)
     return bool(_NICHE.search(w) or _ARCHIVE.search(words(" ".join(segs[-2:]))))
+
+
+# Sections and slugs of explainer, editorial and shopping content.
+_EDU_SEG = re.compile(r"(?:^|-)(?:101|glossar(?:y|ies)|wiki|encyclopedia|encyclopaedia|dictionary|explained|explainer|definition|basics|fundamentals|"
+                      r"blog-[\w-]+|[\w-]+-blog|newsroom|insights|masterclass(?:es)?|workshops?|press-releases?|news|ebooks?|e-books?|checklists?|best-practices|ultimate|beginners?|buyers?-guide|"
+                      r"complete-guide|definitive-guide|guide-to|playbook|how-much|costs?|pricing|for-dummies|everything-you-need)(?:-|$)")
+_GUIDE_SEG = re.compile(r"(?:^|-)guides?(?:-|$)")
+_OWN_AREA = re.compile(r"^(?:legal|legals|trust|trust-cent(?:er|re)|policies|policy|compliance|security|company|about)$")
+_SEARCH_KEY = re.compile(r"^(?:q|query|search|s|keyword|keywords|term|filter|category|cat|tag|sort)$", re.I)
+
+
+def is_search(url: str) -> bool:
+    p = urlsplit(url)
+    segs = [s.lower() for s in segments(url)]
+    if (p.hostname or "").startswith(("trust", "security.")):
+        return False
+    if segs and re.fullmatch(r"(?:site-?)?search(?:[-_]?results?)?(?:\.\w+)?", segs[-1]):
+        return True
+    return any(_SEARCH_KEY.match(k) for k, _ in parse_qsl(p.query))
+
+
+def is_explainer(url: str) -> bool:
+    """Educational and editorial sections, judged from the path."""
+    segs = [s.lower().replace("_", "-") for s in _strip_locale(segments(url))[0]]
+    if not segs or segs[-1].endswith(".pdf"):
+        return False
+    if any(s in ("articles", "article") for s in segs[:-1]) and (urlsplit(url).hostname or "").split(".")[0] not in ("privacy", "trust", "security", "legal", "help", "support", "docs", "kb") \
+            and segs[0] not in ("help", "support", "hc", "kb", "docs", "documentation", "legal", "trust", "security"):
+        return True
+    if any(_EDU_SEG.search(s) for s in segs) and not (any(_OWN_AREA.match(s) for s in segs[:-1]) and not any(_EDU_SEG.search(s) for s in segs[:-1])):
+        # Help-centre articles live under /articles/ and can hold real policies.
+        if not (segs[0] in ("help", "support", "hc", "kb", "docs", "documentation") or (urlsplit(url).hostname or "").split(".")[0] in ("help", "support", "docs", "kb")):
+            return True
+    if any(_GUIDE_SEG.search(s) for s in segs):
+        own = any(_OWN_AREA.match(s) for s in segs[:-1]) or re.search(r"(?:^|-)(?:our|dpa|data-processing|sub-?processors?)(?:-|$)", segs[-1])
+        return not own
+    return False
 
 
 def is_noise(url: str) -> bool:
@@ -137,7 +179,26 @@ def is_noise(url: str) -> bool:
     segs = [s.lower() for s in segments(url)]
     if host.split(".")[0] in ("blog", "community", "careers", "jobs", "news", "newsroom", "academy", "learn", "events", "forum", "store", "shop", "marketplace"):
         return True
+    if is_search(url) or is_explainer(url):
+        return True
     return any(s in _NOISE for s in segs[:-1] or segs) or bool(segs and re.search(r"(?:^|-)(?:what-is|how-to|vs|alternatives?|webinar|ebook|whitepaper-download)(?:-|$)", segs[-1]))
+
+
+def _unbrand(text, host):
+    """Drop the site's own name from a slug, so a brand containing 'staff' or 'hr' is not read as a niche page."""
+    brand = re.sub(r"[^a-z0-9]", "", host.removeprefix("www."))
+    toks = text.split()
+    out, i = [], 0
+    while i < len(toks):
+        for n in (3, 2, 1):
+            chunk = "".join(toks[i:i + n])
+            if len(toks[i:i + n]) == n and len(chunk) >= (6 if n > 1 else 4) and chunk in brand and not (n == 1 and chunk in ("security", "trust", "legal", "privacy")):
+                i += n
+                break
+        else:
+            out.append(toks[i])
+            i += 1
+    return " ".join(out)
 
 
 def classify(url: str, label: str = "", *, in_nav: bool = False, from_hub: bool = False, external: bool = False) -> tuple[str, int]:
@@ -179,13 +240,15 @@ def classify(url: str, label: str = "", *, in_nav: bool = False, from_hub: bool 
     docs_path = segs[0].lower() in ("docs", "help", "support", "kb", "documentation")
     if any(s.lower() in _SOFT_NOISE for s in segs[:-1]) and not pdf and not (docs_path and role in CORE):
         score -= 25 if role not in CORE else 12
+    if sub in ("app", "my", "dashboard", "portal", "console", "admin", "account", "accounts") and role in CORE and host.count(".") >= 2:
+        score -= 20  # the same page on the main site is the likelier public copy
     if sub in ("docs", "help", "support", "kb", "community", "developers", "developer", "answers", "faq") or (segs[0].lower() in ("docs", "help", "support", "kb", "documentation") and len(segs) > 1):
         score -= 8 if role in ("dpa", "subprocessors", "certificate", "compliance", "disclosure") else 18
     if any(words(s) in ("legal", "trust", "company", "policies", "security", "about", "about us", "trust center", "trust centre") for s in segs[:-1]):
         score += 4
     if _ARCHIVE.search(joined):
         score -= 50
-    elif _NICHE.search(last + " " + words(lab)):
+    elif _NICHE.search(_unbrand(last, host) + " " + words(lab)) and not (role in ("subprocessors", "dpa") and not _NICHE.search(re.sub(r"\b(?:ccpa|cpra|california|gdpr|hipaa)\b", "", last + " " + words(lab)))):
         score -= 40
     if sub in _LANGS and host.count(".") >= 2:
         foreign = True  # a translated copy on a language subdomain
@@ -196,6 +259,13 @@ def classify(url: str, label: str = "", *, in_nav: bool = False, from_hub: bool 
         score -= 25  # a page about one regulation is usually about the customer's compliance
     if role == "compliance" and re.search(r"\bfaqs?\b", last):
         score += 4
+    if role == "certificate" and not re.search(r"2700|2701|2770|4200|2230|soc\s*[123]|cyber\s*essentials|pci|star|pen|caiq|insurance", joined):
+        if re.search(r"\biso(?:\s*iec)?\s*\d{4,5}\b|\b(?:environmental|quality|declaration|conformity|training|course|exam)\b", joined) and "9001" not in joined:
+            score -= 45  # a certificate for something other than security
+        elif "9001" in joined:
+            score -= 20
+    if role in ("certificate", "compliance", "resilience", "ai", "security_more") and not pdf and re.search(r"\b(?:training|courses?|software|automation|management\s+system\s+software|for\s+(?:msps|businesses|enterprises?|startups))\b", last + " " + words(lab)):
+        score -= 35  # usually a product sold to help the customer
     if re.search(r"\b(?:quiz|calculator|assessment\s+tool)\b", last):
         score -= 40
     if re.search(r"\b20[01]\d\b|\b202[0-3]\b", last) and not pdf:
@@ -212,7 +282,7 @@ def classify(url: str, label: str = "", *, in_nav: bool = False, from_hub: bool 
     return role, max(0, score)
 
 
-_CAPS = {"pdf": 3, "certificate": 5, "trust": 2, "legal": 2, "dpa": 2, "privacy": 1, "subprocessors": 2, "security": 3, "compliance": 2,
+_CAPS = {"pdf": 3, "certificate": 6, "trust": 2, "legal": 2, "dpa": 2, "privacy": 1, "subprocessors": 2, "security": 3, "compliance": 2,
          "disclosure": 2, "ai": 2, "security_more": 2, "privacy_more": 2, "resilience": 2}
 
 

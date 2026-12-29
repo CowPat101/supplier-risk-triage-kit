@@ -40,33 +40,58 @@ NO_RENDER_PLATFORMS = {
 }
 
 
+# Platforms host customers on several domains (for example .io, .us, .eu, .app).
+_PLATFORM_TLDS = r"(?:com|io|us|eu|app|net|co|ai|cloud|dev|(?:co|com)\.(?:uk|au)|de|ca)"
+
+
+def platform_domain(host: str) -> tuple[str, str] | None:
+    """(platform, hosting domain) when the host is on any domain variant of a restricted platform."""
+    m = re.search(rf"(?:^|\.)(({'|'.join(NO_RENDER_PLATFORMS)})\.{_PLATFORM_TLDS})\.?$", (host or "").lower())
+    return (m[2], m[1]) if m else None
+
+
 def platform_restriction(platform: str, url: str = "") -> tuple[str, str] | None:
     host = (urlsplit(url).hostname or "").lower()
+    on = platform_domain(host)
     for name, (domain, terms) in NO_RENDER_PLATFORMS.items():
-        if name in (platform or "").lower() or host == domain or host.endswith("." + domain):
+        if name in (platform or "").lower() or (on and on[0] == name):
             return name, terms
     return None
 
 
-# Of these, the platforms whose terms address every visitor and plainly forbid any automated access,
-# so the kit does not read their pages with a plain fetch either.
-NO_FETCH_PLATFORMS = {"vanta", "drata", "safebase"}
+# Of these, the platforms whose terms restrict automated collection clearly enough that
+# the kit does not read their pages with a plain fetch either.
+NO_FETCH_PLATFORMS = {"vanta", "drata", "safebase", "wolfia"}
 NO_FETCH_REASON = "The platform's terms do not allow automated reading, so this page was not read."
+# Platforms whose hosted profiles keep documents behind registration or login.
+LOGIN_GATED_PLATFORMS = {"whistic"}
+LOGIN_GATED_REASON = "Documents on this platform need registration or login, so this profile was not read. Check it yourself."
 
 
 def fetch_restriction(platform: str, url: str = "") -> tuple[str, str] | None:
     host = (urlsplit(url).hostname or "").lower()
+    on = platform_domain(host)
     for name in sorted(NO_FETCH_PLATFORMS):
-        domain, terms = NO_RENDER_PLATFORMS[name]
+        terms = NO_RENDER_PLATFORMS[name][1]
         # The platform's own website is not a hosted trust centre.
-        if name in (platform or "").lower() or (host.endswith("." + domain) and host != "www." + domain):
+        if name in (platform or "").lower() or (on and on[0] == name and host.removeprefix("www.") != on[1]):
             return name, terms
     return None
 
 
+def login_gated(url: str) -> str:
+    """Platform name when the URL is a hosted profile that keeps documents behind login."""
+    host = (urlsplit(url).hostname or "").lower()
+    on = platform_domain(host)
+    if on and on[0] in LOGIN_GATED_PLATFORMS and host.split(".")[0] not in ("www", "help", "support", "docs", "status", "blog", "info", "go") \
+            and host != on[1] and urlsplit(url).path.strip("/"):
+        return on[0]
+    return ""
+
+
 def hosted_by(name: str, html: str) -> bool:
     """True when the page is built from the platform's own application files, not merely mentioning it."""
-    domain = re.escape(NO_RENDER_PLATFORMS[name][0])
+    domain = re.escape(name) + r"\." + _PLATFORM_TLDS
     return bool(re.search(rf"""(?i)<(?:script|link)\b[^>]{{0,400}}?(?:src|href)\s*=\s*["']?(?:https?:)?//[a-z0-9.-]+\.{domain}(?:["'/?\s>])""", html[:200_000]))
 
 

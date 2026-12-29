@@ -22,18 +22,24 @@ The Vercel deployment has no browser. Pages that need one are shown there as **C
 
 Reviewed on 29 December 2026. This is a cautious reading of published terms, not legal advice. The rule depends only on the platform, never on the supplier.
 
-Where a platform's terms address every visitor and plainly forbid automated access, the kit does not read that platform's pages at all, by plain fetch or by browser. A page on the platform's own hosting domain is not requested. A page on a supplier's custom domain can only be recognised after one request; its content is then discarded unread. Either way the page is listed under **Could not read** with links to it and to the terms.
+Where a platform's terms forbid automated access, or the restriction is specific enough that the cautious course is to stay out, the kit does not read that platform's pages at all, by plain fetch or by browser. This applies to Vanta, Drata, SafeBase and Wolfia. A page on any of the platform's hosting domains is not requested. The rule matches the platform's name on common domain endings and subdomains, such as safebase.io, safebase.us and app.eu.vanta.com. A page on a supplier's custom domain can only be recognised after one request; its content is then discarded unread. Either way the page is listed under **Could not read** with links to it and to the terms. A link to such a centre on any page the kit opened is enough to flag it.
+
+When a centre is unread, the kit relies on the supplier's own pages instead. A certification the supplier claims stays a **Vendor claim** marked "Check the trust centre", unless a page says the document can be requested, needs an NDA or is provided through the trust centre. Then it is shown as **Request access**.
 
 | Platform | What the terms say | robots.txt seen | Plain fetch | Rendering |
 | :--- | :--- | :--- | :--- | :--- |
 | Vanta | [External User Terms](https://www.vanta.com/legal/external-user-terms): "You agree not to: (i) use any automated means, including bots, spiders, or scrapers, to access or collect data from the Vanta Services". | `/robots.txt` returns the application shell, so there are no rules. | Off | Off |
 | Drata | [Trust Center Terms of Use](https://drata.com/trust-center-terms-of-use): "In connection with your use of the Service you will not engage in or use any data mining, robots, scraping or similar data gathering or extraction methods." | Allows `/`; disallows `/api/` (except share paths), `/_next/data/`, `/preview`, `/*/external`. | Off | Off |
 | SafeBase | Owned by [Drata](https://help.drata.com/en/articles/10524109-safebase-acquisition). SafeBase trust centres link their "Terms of Use" to the same [Drata terms](https://drata.com/trust-center-terms-of-use). | Same as Drata. | Off | Off |
-| Wolfia | [Terms of Service](https://wolfia.com/terms) §4.5: "Customer and its Authorized Users will not: … (f) use robots, scrapers, or similar tools except through documented APIs". This is a customer agreement; no terms for visitors were found. | Allows `/`. | On (doubtful) | Off |
+| Wolfia | [Terms of Service](https://wolfia.com/terms) §4.5: "Customer and its Authorized Users will not: … (f) use robots, scrapers, or similar tools except through documented APIs". This is a customer agreement and no terms for visitors were found, but the ban on robots and scrapers is specific, so the kit does not read Wolfia pages. | Allows `/`. | Off | Off |
 | Secureframe | [Web Site Terms](https://secureframe.com/websiteterms) cover pages "powered" by Secureframe and list "crawling" and "using bots or scripts" inside a ban on attacking or abusing systems. | Empty file. | On (doubtful) | Off |
 | Sprinto | [Terms of Service](https://sprinto.com/terms/) forbid crawling, scraping or spidering. They are addressed to customers and account holders. | Allows listed trust-centre paths and blocks the rest. | On (doubtful) | Off |
-| Whistic | [Terms of Service](https://www.whistic.com/terms) govern use of the website, but the ban on automated scraping and access by robots or spiders is worded as what a "Customer may not" do. | Disallows `/error/` only. | On (doubtful) | Off |
+| Whistic | [Terms of Service](https://www.whistic.com/terms) govern use of the website, but the ban on automated scraping and access by robots or spiders is worded as what a "Customer may not" do. | Disallows `/error/` only. | Off for hosted profiles, which keep documents behind registration or login and are flagged as **Could not read** | Off |
 | Conveyor | The [Acceptable Use Policy](https://www.conveyor.com/legal/acceptable-use) forbids crawling only where it "impairs or disrupts" a system. No wider ban was found in the [Terms of Service](https://www.conveyor.com/legal/terms-of-service). | Blocks only Baiduspider. | On | On |
+
+### Scanned certificates
+
+Some certificate PDFs are images with no text. The kit lists them under **Could not read** and says so. It does not run OCR: the Vercel deployment has no OCR engine, and adding one would not fit its size and time limits.
 
 ### Document lists in page data
 

@@ -888,8 +888,9 @@ button,a,label{touch-action:manipulation}
     const key = (t) => t.toLowerCase().replace(/[^a-z0-9]/g, "").replace("iec", "");
     const bits = [];
     if (d.type !== "other" && /^(iso|soc|pen_|cyber_|csa_|pci|dpa)/.test(d.type || "") && !key(name).includes(key(label)) && !/^data processing/i.test(name) && !/pen.?test|pentest/i.test(name)) bits.push(escapeHtml(label));
-    for (const v of [d.issuer, d.identifier, d.issued && "Dated " + d.issued, d.period, d.expires && "Expires " + d.expires]) if (v) bits.push(escapeHtml(v));
-    if (d.freshness === "expired" || d.freshness === "expiring_soon") bits.push('<span class="bad">' + FRESH_LABEL[d.freshness] + '</span>');
+    for (const v of [d.issuer, d.identifier, d.issued && "Dated " + d.issued, d.period, d.freshness !== "expired" && d.expires && "Expires " + d.expires]) if (v) bits.push(escapeHtml(v));
+    if (d.freshness === "expired") bits.unshift('<span class="bad">Expired' + (d.expires ? " " + escapeHtml(d.expires) : "") + '</span>');
+    else if (d.freshness === "expiring_soon") bits.push('<span class="bad">' + FRESH_LABEL[d.freshness] + '</span>');
     if (d.scope) bits.push("Scope: " + escapeHtml(clip(d.scope, compact() ? 90 : 140)));
     if (state === "Vendor claim" || d.provenance === "Request form" || /^Listed as publicly/.test(d.summary || "")) bits.push(escapeHtml(clip(d.summary, compact() ? 90 : 170)));
     const href = safeHref(d.url);

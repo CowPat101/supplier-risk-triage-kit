@@ -166,10 +166,10 @@ def _doc_parts(d: dict) -> tuple[str, str, str]:
     bits = []
     if d.get("type") != "other" and label.lower() not in name.lower():
         bits.append(label)
-    for k, pre in (("issuer", ""), ("identifier", "No. "), ("issued", "Dated "), ("expires", "Expires "), ("period", ""), ("scope", "Scope: ")):
+    for k, pre in (("issuer", ""), ("identifier", "No. "), ("issued", "Dated "), ("expires", "Expired " if d.get("freshness") == "expired" else "Expires "), ("period", ""), ("scope", "Scope: ")):
         if d.get(k):
             bits.append(pre + str(d[k]))
-    if d.get("freshness") in ("expired", "expiring_soon"):
+    if d.get("freshness") == "expiring_soon" or (d.get("freshness") == "expired" and not d.get("expires")):
         bits.append(FRESHNESS_LABELS[d["freshness"]])
     if d.get("summary") and d.get("status") != "Request access":
         bits.append(str(d["summary"]))

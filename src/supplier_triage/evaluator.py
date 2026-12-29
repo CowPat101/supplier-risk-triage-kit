@@ -129,6 +129,9 @@ def _usable_docs(documents: list[FetchedDocument]) -> list[FetchedDocument]:
             continue
         if d.discovery_source not in A.PROBE_SOURCES and not d.is_pdf and attribution.excluded_page(d.final_url, d.title):
             continue
+        if d.discovery_source not in A.PROBE_SOURCES and d.discovery_source not in ("homepage", "extra_url") and not d.is_pdf and not d.platform_tag \
+                and not re.search(r"/(?:blog|help|support|docs)/", d.final_url) and A.not_assurance_page(d, attribution.names_from_url(d.final_url)):
+            continue
         if d.is_pdf and d.pdf_metadata.get("text_extractor") in ("pypdf", "pdftotext") and d.extracted_text:
             d = replace(d, extracted_text=A._reflow_keep(d.extracted_text))
         out.append(d)
@@ -1798,7 +1801,7 @@ def _c01_from_rows(cfg, finding: CheckFinding, profile, bodies) -> CheckFinding:
         if pending or not groups["listed"]:
             want = ", ".join(pending[:4]) + (" and the rest" if len(pending) > 4 else "") if pending else "ISO 27001 or SOC 2 Type II"
             parts.append(f"Request the current certificate or report for {want}, with scope and dates.")
-    items = [x for g in groups.values() for x in g]
+    items = [x for g, xs in groups.items() for x in xs if g != "expired"] + [f"{x} (expired)" for x in groups["expired"]]
     if not strong and (groups["claimed"] or groups["gated"]):
         items.append("Self-claimed (unverified)")
     out = _make_finding(cfg, "GREEN" if strong else "AMBER", " ".join(parts),

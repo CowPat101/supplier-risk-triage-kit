@@ -24,11 +24,11 @@ def _k(key) -> str:
 
 _OPEN_FLAGS = ("ispublic", "public", "publicaccess", "publiclyaccessible", "ispubliclyaccessible", "ispublicdocument", "openaccess")
 _SHUT_FLAGS = ("isprivate", "private", "isrestricted", "restricted", "isgated", "gated", "requiresaccess", "accessrequired",
-               "islocked", "locked", "isprotected", "protected", "requiresauth", "requiresrequest", "ndarequired", "requiresnda")
-_LEVEL_KEYS = ("accesslevel", "access", "accesstype", "documentaccesstype", "visibility", "accessmode", "permission", "privacy")
+               "islocked", "locked", "isprotected", "protected", "requiresauth", "requiresrequest", "ndarequired", "requiresnda", "needsnda", "nda", "isnda", "undernda", "onrequest", "availableonrequest", "requestrequired", "requestonly", "isrequestable", "requestable", "needsapproval", "requiresapproval", "approvalrequired")
+_LEVEL_KEYS = ("availability", "accesspolicy", "accessrestriction", "restriction", "accesslevel", "access", "accesstype", "documentaccesstype", "visibility", "accessmode", "permission", "privacy")
 _OPEN_WORDS = {"public", "open", "anyone", "everyone", "unrestricted", "free", "ungated"}
 _SHUT_WORDS = {"private", "protected", "restricted", "gated", "nda", "request", "onrequest", "requestaccess", "internal",
-               "confidential", "locked", "authenticated", "customers", "approved", "requiresaccess"}
+               "confidential", "locked", "authenticated", "customers", "approved", "requiresaccess", "uponrequest", "availableonrequest", "requestonly", "requestrequired", "undernda", "ndarequired", "requiresnda", "byrequest", "customersonly", "loginrequired"}
 
 
 def access_of(obj: dict) -> str:
@@ -267,7 +267,7 @@ def read_json_catalogue(data, base: str) -> dict:
 # ---------------- HTML cards ----------------
 GATE_CONTROL = re.compile(r"^(?:🔒\s*)?(?:request(?:\s+(?:access|download|document|a\s+copy|report))?|get\s+access|request\s+to\s+view|"
                           r"access\s+required|restricted(?:\s+access)?|private|locked|nda\s+required|requires\s+nda|"
-                          r"(?:log|sign)[ -]?in\s+to\s+(?:view|access|download)(?:\s+document)?|unlock|confidential)$", re.I)
+                          r"(?:available\s+)?(?:(?:up)?on\s+request|under\s+nda|by\s+request)|(?:log|sign)[ -]?in\s+to\s+(?:view|access|download)(?:\s+document)?|unlock|confidential)$", re.I)
 OPEN_CONTROL = re.compile(r"^(?:view|download|open|preview|get)(?:\s+(?:document|file|pdf|report|certificate|now))?$", re.I)
 _BADGE = {"restricted", "restricted access", "private", "locked", "confidential", "nda required", "requires nda", "access required"}
 _VOID = {"br", "img", "input", "meta", "link", "hr", "source", "wbr", "col", "area", "embed"}

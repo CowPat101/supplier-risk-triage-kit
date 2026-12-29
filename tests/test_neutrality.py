@@ -28,6 +28,7 @@ HOST = re.compile(r"(?<![\w.-])((?:[a-z0-9-]+\.)+(?:com|org|net|io|app|ai|so|dev
 # Suppliers the kit has been developed against, and one-off paths once written for a single supplier.
 NAMES = re.compile(r"\b(?:openai|chatgpt|anthropic|claude|salesforce|figma|zapier|plausible|airtable|supabase|typeform|dropbox|1password|grafana|miro|claroty|perplexity|"
                    r"synthesia|savvycal|tally\.so|incident\.io|cal\.com|linear\.app|slack\.com|cursor\.com|loom\.com|buttondown|posthog|"
+                   r"charliehr|breathehr|pinpointhq|juro|raycast|staffcircle|capsulecrm|calendly|contentful|ashby|speechmatics|polyai|luminance|nozomi|armis|huntress|renishaw|bunzl|travisperkins|"
                    r"notion-ai|reporting-hub|support-for-residents|group-policies|news-and-projects|gas[- ]safe|constructionline)\b|"
                    r"""["'](?:linear|cursor|loom|slack|notion|tally|zoom|stripe)["']""", re.I)
 

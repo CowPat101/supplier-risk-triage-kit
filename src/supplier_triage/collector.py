@@ -361,6 +361,11 @@ def detect_platform_fingerprint(url: str, html_raw: str = "", title: str = "") -
     host = urllib.parse.urlparse(low_url).netloc.split(":")[0]
     sample_html = f"{title.lower()}\n{html_raw[:45_000].lower()}"
 
+    variant = browser.platform_domain(host)
+    if variant and host.removeprefix("www.") != variant[1]:
+        for label, _hp, _tp, pref_cat in PLATFORM_FINGERPRINTS:
+            if label.lower().startswith(variant[0]):
+                return label, pref_cat
     for label, host_pats, html_pats, pref_cat in PLATFORM_FINGERPRINTS:
         if any(host == hp or host.endswith("." + hp) for hp in host_pats):
             # The platform's own marketing site is not a hosted trust centre.
@@ -384,6 +389,9 @@ def is_allowed_discovery_host(candidate_url: str, primary_domain: str) -> tuple[
         return False, False
     if host == primary_domain or host.endswith("." + primary_domain):
         return True, False
+    variant = browser.platform_domain(host)
+    if variant:
+        return (host.removeprefix("www.") != variant[1]), True
     if any(host == h or host.endswith("." + h) for h in EXTERNAL_DOC_HOSTS):
         # A platform's own site, or a hosted code forge's legal pages, belongs to the host.
         bare = host.removeprefix("www.")
@@ -1001,9 +1009,14 @@ def page_from_html(url: str, final_url: str, body_text: str, *, status: int = 20
     outcome, note = detect_bot_or_js_shell(body_text, title, shell_text, parser.script_count)
     category = classify_document(final_url, title=title, text=text, platform_category=plat_cat)
 
+    if not platform_tag and outcome == "js_shell":
+        for name in sorted(browser.NO_FETCH_PLATFORMS):
+            if browser.hosted_by(name, body_text):
+                platform_tag, plat_cat = f"{name.capitalize()} Trust Centre", "Trust & Security"
+                break
     rule = browser.fetch_restriction(platform_tag, final_url) if platform_tag else None
     if rule and (outcome == "js_shell" or browser.fetch_restriction("", final_url) or browser.hosted_by(rule[0], body_text)
-                 or (registrable_domain(final_url) == browser.NO_RENDER_PLATFORMS[rule[0]][0])):
+                 or (browser.platform_domain(urllib.parse.urlsplit(final_url).hostname or "") or ("",))[0] == rule[0]):
         return _withheld(url, final_url, status, platform_tag, rule[1], outcome="js_shell" if outcome == "js_shell" else "blocked",
                          content_type=content_type, discovery_source=discovery_source, fetched_at=fetched_at)
 
@@ -1081,6 +1094,10 @@ def fetch_url(
     rule = browser.fetch_restriction("", url)
     if rule:
         return _withheld(url, url, None, detect_platform_fingerprint(url)[0], rule[1], discovery_source=discovery_source, fetched_at=fetched_at)
+    if browser.login_gated(url):
+        doc = _withheld(url, url, None, detect_platform_fingerprint(url)[0], "", discovery_source=discovery_source, fetched_at=fetched_at)
+        doc.unread_reason = doc.note = browser.LOGIN_GATED_REASON
+        return doc
     ctx = ssl_context or ssl.create_default_context()
     req = urllib.request.Request(
         url,
@@ -1161,7 +1178,7 @@ def fetch_url(
                 unread = ""
                 if not pdf_meta.get("extracted_text_chars"):
                     unread = pdf_meta.get("unreadable") or ("The PDF is larger than the download limit." if truncated
-                                                            else "No text could be read from this PDF; it may be a scanned image.")
+                                                            else "This PDF has no readable text; it looks like a scanned image. Open it to check the details.")
                 extra_txt = (
                     f", {pdf_meta['extracted_text_chars']:,} text chars via {pdf_meta.get('text_extractor', 'stdlib')}"
                     if pdf_meta.get("extracted_text_chars")
@@ -1683,6 +1700,46 @@ def _plan_link(url: str, anchor: str, primary_domain: str, in_nav_footer: bool =
     return "", 0
 
 
+def docs_host(doc, domain: str) -> str:
+    for href, _, _ in (doc.discovered_links if doc is not None else []):
+        h = (urllib.parse.urlparse(href).hostname or "").lower()
+        if h in (f"docs.{domain}", f"documentation.{domain}", f"developers.{domain}"):
+            return h
+    return ""
+
+
+def catch_all_redirect(doc, primary_domain: str) -> bool:
+    """A guessed subdomain bounced to app.example.com/<guess>/ is a catch-all route, not that service."""
+    if doc.discovery_source != "subdomain_probe" or doc.platform_tag or doc.outcome != "js_shell":
+        return False
+    a, b = urllib.parse.urlsplit(doc.requested_url), urllib.parse.urlsplit(doc.final_url or "")
+    src, dst = (a.hostname or ""), (b.hostname or "").removeprefix("www.")
+    guess = src.split(".")[0]
+    return dst != src and dst.endswith("." + primary_domain) and b.path.strip("/").lower() == guess
+
+
+def alternate_host(url: str, primary_domain: str) -> str:
+    """The www form of an apex address, or the apex form of a www address."""
+    p = urllib.parse.urlparse(url)
+    host = p.netloc.lower()
+    if host == primary_domain:
+        other = "www." + host
+    elif host == "www." + primary_domain:
+        other = primary_domain
+    else:
+        return ""
+    return urllib.parse.urlunparse(p._replace(netloc=other))
+
+
+def entry_failed(doc: FetchedDocument | None) -> bool:
+    return doc is None or (not doc.terms_url and (doc.outcome in ("timeout", "error", "blocked") or (doc.http_status or 0) >= 500))
+
+
+_FILE_KINDS = re.compile(r"2700|2701|2770|4200|2230|\bsoc\s*[123]|cyber\s*essentials|\bpci|csa\s*star|pen(?:etration)?\s*test|caiq|insurance|"
+                         r"incident|continuity|disaster|resilience|\bbcp|security|white\s*paper|\bdpa\b|data\s*processing|sub\s*processors?|disclosure|"
+                         r"certific|attestation|organi[sz]ational")
+
+
 def fetch_nvd_cves(
     vendor_name: str,
     primary_domain: str,
@@ -1960,6 +2017,17 @@ def collect_vendor_evidence(
             ): (u, src)
             for u, src in wave1_urls[:max_pages]
         }
+        docs_fut = None
+
+        def _start_docs(d):
+            nonlocal docs_fut
+            if docs_fut is None and d is not None and not is_local and include_deep and _remaining() > 8:
+                h = docs_host(d, primary_domain)
+                if h:
+                    dpool = ThreadPoolExecutor(max_workers=1)
+                    docs_fut = dpool.submit(discover_sitemap_urls, f"https://{h}", primary_domain, _req_timeout(4.0), ssl_ctx, 40)
+                    dpool.shutdown(wait=False)
+
         sitemap_fut = (
             pool1.submit(discover_sitemap_urls, homepage, primary_domain, _req_timeout(4.0), ssl_ctx, 40)
             if not is_local
@@ -1993,7 +2061,23 @@ def collect_vendor_evidence(
             else None
         )
 
-        w1_wait = max(2.0, min(6.5, _remaining()))
+        alt_home = "" if is_local else alternate_host(homepage, primary_domain)
+        alt_fut = None
+        home_fut = next((f for f, (_, s) in url_futures.items() if s == "homepage"), None)
+        if alt_home and home_fut is not None and not browser.fetch_restriction("", homepage):
+            try:
+                first_try = home_fut.result(timeout=min(2.5, max(0.5, _remaining() / 4)))
+            except Exception:
+                first_try = None
+            if entry_failed(first_try):
+                alt_fut = pool1.submit(fetch_url, alt_home, _req_timeout(), ssl_ctx, "homepage")
+                url_futures.pop(home_fut)
+                if first_try is not None:
+                    documents.append(first_try)
+                else:
+                    documents.append(FetchedDocument(homepage, homepage, None, "timeout", classify_document(homepage), note="The page timed out.",
+                                                     fetched_at_london=now_london_str(), discovery_source="homepage"))
+        w1_wait = max(2.0, min(6.5 - (time.monotonic() - started if alt_home else 0), _remaining()))
         try:
             for fut in as_completed(url_futures, timeout=w1_wait):
                 try:
@@ -2002,9 +2086,11 @@ def collect_vendor_evidence(
                         doc.discovery_source == "subdomain_probe"
                         and (doc.http_status is None or doc.http_status == 404)
                         and not doc.platform_tag
-                    ):
+                    ) or catch_all_redirect(doc, primary_domain):
                         continue
                     documents.append(doc)
+                    if doc.discovery_source == "homepage":
+                        _start_docs(doc)
                     if doc.final_url:
                         seen_urls.add(_canonical(doc.final_url))
                     _consider_render(doc)
@@ -2012,6 +2098,41 @@ def collect_vendor_evidence(
                     continue
         except TimeoutError:
             skipped_stages.append("Some first-round pages")
+
+        if alt_fut is not None:
+            try:
+                alt_doc = alt_fut.result(timeout=max(0.5, min(timeout, _remaining() - 6)))
+            except Exception:
+                alt_doc = None
+            if (alt_doc is None or alt_doc.outcome not in ("ok", "js_shell")) and home_fut is not None:
+                try:
+                    slow = home_fut.result(timeout=max(0.1, min(2.0, _remaining() - 6)))
+                    documents[:] = [slow if d.discovery_source == "homepage" else d for d in documents]
+                    seen_urls.add(_canonical(slow.final_url))
+                    _consider_render(slow)
+                except Exception:
+                    pass
+            if alt_doc is not None and alt_doc.outcome in ("ok", "js_shell"):
+                documents[:] = [d for d in documents if d.discovery_source != "homepage" and not (d.discovery_source == "well_known" and d.outcome == "timeout")]
+                alt_doc.requested_url = homepage
+                documents.insert(0, alt_doc)
+                seen_urls.add(_canonical(alt_doc.final_url))
+                _consider_render(alt_doc)
+                sitemap_fut = pool1.submit(discover_sitemap_urls, alt_home, primary_domain, _req_timeout(3.0), ssl_ctx, 40)
+                wk = pool1.submit(fetch_url, f"{urllib.parse.urlparse(alt_home).scheme}://{urllib.parse.urlparse(alt_home).netloc}/.well-known/security.txt",
+                                  _req_timeout(3.0), ssl_ctx, "well_known")
+                try:
+                    sitemap_hits = sitemap_fut.result(timeout=max(0.5, min(4.0, _remaining() - 6)))
+                except Exception:
+                    sitemap_hits = []
+                    skipped_stages.append("Sitemap discovery")
+                sitemap_fut = None
+                try:
+                    wk_doc = wk.result(timeout=0.5)
+                    if wk_doc.outcome == "ok":
+                        documents.append(wk_doc)
+                except Exception:
+                    pass
 
         if sitemap_fut is not None:
             try:
@@ -2126,6 +2247,8 @@ def collect_vendor_evidence(
         r, _ = crawl.classify(d.final_url or d.requested_url)
         if "Trust" in (d.platform_tag or "") or (d.catalogue or {}).get("documents"):
             r = "trust"
+        if d.terms_url or d.unread_reason == browser.LOGIN_GATED_REASON:
+            continue  # an unread centre leaves room for the supplier's own pages
         if r and d.discovery_source != "homepage" and d.outcome in ("ok", "js_shell", "blocked"):
             have[r] += 1
 
@@ -2139,6 +2262,16 @@ def collect_vendor_evidence(
         _offer(f"https://{host}", score if score else 30, r or "other_host", "ct_subdomain")
     for score, u in sitemap_hits:
         _offer(u, score - 2, crawl.classify(u)[0], "sitemap")
+    # Documentation sites often keep the compliance page that the main site omits.
+    _start_docs(home_doc)
+    if docs_fut is not None:
+        try:
+            hits = [x for x in docs_fut.result(timeout=max(0.5, min(4.0, _remaining() - 8))) if re.search(r"/(?:legal|trust|compliance|security-and-compliance|security-compliance|privacy-and-security|trust-and-safety)(?:/|$)", x[1].lower())
+                    and crawl.classify(x[1])[0] in ("compliance", "trust", "security", "dpa", "subprocessors", "certificate")]
+            for score, u in hits[:2]:
+                _offer(u, max(score, 70), crawl.classify(u)[0], "sitemap")
+        except Exception:
+            skipped_stages.append("Documentation sitemap")
     if not is_local and len(request.extra_urls) < 4:
         strong = {v[1] for v in plan.values() if v[0] >= 60} | set(have)
         for r, paths in COMMON_PUBLIC_PATHS.items():
@@ -2177,7 +2310,7 @@ def collect_vendor_evidence(
             doc.category = classify_document(doc.final_url, title=doc.link_title, text=doc.extracted_text, is_pdf=True)
         documents.append(doc)
         seen_urls.add(_canonical(doc.final_url or doc.requested_url))
-        if role not in gone_roles and (doc.outcome in ("ok", "js_shell", "blocked")):
+        if role not in gone_roles and not doc.terms_url and (doc.outcome in ("ok", "js_shell", "blocked")):
             have["trust" if "Trust" in (doc.platform_tag or "") else role] += 1
         _consider_render(doc, role)
         if _closable(doc):
@@ -2185,6 +2318,7 @@ def collect_vendor_evidence(
         return True
 
     gone_roles = {"", "other_host"}
+    opened_files = [0]
 
     def _take(n: int, floor: int = 24) -> list[tuple[str, str, str]]:
         live = {k: v for k, v in plan.items() if k not in seen_urls and urllib.parse.urlparse(v[2]).netloc not in closed_hosts}
@@ -2192,6 +2326,12 @@ def collect_vendor_evidence(
         guesses = [(k, v) for k, v in live.items() if v[3] == "common_path"]
         real = {k: v for k, v in live.items() if v[3] != "common_path"}
         files = sorted(((k, v) for k, v in real.items() if v[1] == "listed_file"), key=lambda kv: kv[1][2])[:4]
+        # Assurance files linked from the site get their own slots, so they are opened before being reported.
+        extra = sorted(((k, v) for k, v in real.items() if v[3] == "pdf_link" and v[1] not in ("listed_file", "governance", "pdf") and v[0] >= 60
+                        and _FILE_KINDS.search(crawl.words(urllib.parse.urlparse(v[2]).path.rsplit("/", 1)[-1] + " " + labels.get(k, "")))),
+                       key=lambda kv: (-kv[1][0], kv[1][2]))[:max(0, 8 - opened_files[0])]
+        opened_files[0] += len(extra)
+        files += extra
         for k, _ in files:
             real.pop(k)
         real = {k: v for k, v in real.items() if v[1] != "listed_file"}
@@ -2257,7 +2397,7 @@ def collect_vendor_evidence(
             if s not in guess_sources and role_by_key[k] in crawl.CORE:
                 documents.append(FetchedDocument(u, u, None, "skipped", classify_document(u), note="Not opened before time ran out.", discovery_source=s))
 
-    wave3_batch = _take(min(max(0, budget), 8), 30) if budget > 0 else []
+    wave3_batch = _take(min(max(0, budget), 8), 30) if budget > 0 or any(v[3] == "pdf_link" and k not in seen_urls for k, v in plan.items()) else []
     wave3_urls = [(u, s) for _, u, s in wave3_batch]
 
     # Identify enrichment targets from Waves 1+2
@@ -2321,7 +2461,18 @@ def collect_vendor_evidence(
                 for reg in uk_ico_regs[:2]
             ]
 
-            _collect(w3_futs, max(1.2, min(_remaining(), 7.0)))
+            late = _collect(w3_futs, max(1.2, min(_remaining(), 7.0)))
+            for d in late:
+                _harvest(d, True)
+            tail = [(k, v) for k, v in plan.items() if k not in seen_urls and v[3] == "pdf_link" and v[0] >= 60
+                    and urllib.parse.urlparse(v[2]).netloc not in closed_hosts]
+            if tail and _remaining() > 2.5:
+                batch = []
+                for k, (score, role, u, src) in sorted(tail, key=lambda kv: -kv[1][0])[:4]:
+                    seen_urls.add(k)
+                    role_by_key[k] = role
+                    batch.append((k, u, src))
+                _collect(_run_wave(batch, pool3), max(1.2, _remaining()))
 
             if sp_fut is not None:
                 try:
