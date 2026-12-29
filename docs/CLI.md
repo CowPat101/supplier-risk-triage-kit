@@ -12,7 +12,7 @@ If the package is not installed, run it from the repository root with:
 PYTHONPATH=src python3 -m supplier_triage --help
 ```
 
-Requires Python 3.10 or later. There are no third-party runtime dependencies. If `pdftotext` (poppler-utils) is installed, it is used for PDF text extraction; otherwise a standard-library fallback is used.
+Requires Python 3.10 or later. The one runtime dependency is `pypdf`, used to read PDFs. Without it the kit falls back to `pdftotext` (poppler-utils) if installed, or to a standard-library reader.
 
 ## `srtk triage`
 
@@ -40,8 +40,13 @@ srtk triage <vendor> [options]
 | `--time-budget SECONDS` | Overall scrub time budget (default 20). |
 | `--skip-nvd` | Skip the live NVD CVE API lookup. |
 | `--skip-tls` | Skip the live TLS/HSTS inspection. |
+| `--no-hibp` | Skip the Have I Been Pwned lookup. It is on by default; `--hibp` is still accepted. |
+| `--no-render` | Do not use a headless browser for JavaScript-only pages. See [RENDERING.md](RENDERING.md). |
+| `--previous-dir DIR` | Compare observations with a prior supplier JSON in a separate directory. |
 
 `srtk <vendor> [options]` is shorthand for `srtk triage <vendor> [options]`.
+
+See [public threat intelligence](THREAT_INTELLIGENCE.md) for sources, limits and examples. Threat signals are unscored and appear in the JSON, the briefs and the Web UI.
 
 ### Examples
 
@@ -71,7 +76,7 @@ The terminal summary line reports the tier, elapsed time, status counts, pages f
 
 ## `srtk serve`
 
-Start the local Web UI and document puller.
+Start the local Web UI.
 
 ```bash
 srtk serve [--host HOST] [--port PORT] [--benchmark-dir DIR]
@@ -81,20 +86,17 @@ srtk serve [--host HOST] [--port PORT] [--benchmark-dir DIR]
 | :--- | :--- |
 | `--host HOST` | Bind address (default `127.0.0.1`). |
 | `--port PORT` | Port number (default `8080`). |
-| `--benchmark-dir DIR` | Optional directory of pre-generated benchmark briefs to browse in the UI. |
+| `--benchmark-dir DIR` | Optional directory of pre-generated benchmark briefs served by the API. |
 
-Open `http://127.0.0.1:8080`. Enter a company name or domain, set the use case and the sensitive-data, autonomous-writes, and AI applicability options, then select **Run Triage & Pull Docs**. The page shows:
-
-- the **Pulled Public Documentation Library**, filterable by category (Certifications & ISO, Trust & Security, Privacy & DPA, Subprocessors, Resilience & Status, Vulnerability & Advisories, AI Governance), with **Download Document Bundle (ZIP)**;
-- the **Interactive One-Page Triage Brief**, with **Export Markdown** and **Export HTML**.
+Open `http://127.0.0.1:8080`. Enter a supplier's domain, set the AI checks, sensitive-data and autonomous-writes switches, then select **Run triage**. The page shows pages that could not be read, then documents held and documents to request, follow-up questions, every check, and threat signals. The full list of fetched pages is in the Markdown, HTML and ZIP exports.
 
 ## `srtk benchmark`
 
-Run live triage across a JSON list of public vendors.
+Run live triage across a JSON list of public vendors. Each gets the standard pipeline; `seed_urls`, `nvd_query` and `nvd_product_tokens` in the config are ignored.
 
 ```bash
 srtk benchmark [--config CONFIG] [--output-dir DIR] [--format FORMAT] [--bundle-zip] \
-  [--max-pages N] [--timeout SECONDS] [--time-budget SECONDS] [--skip-nvd] [--skip-tls]
+  [--max-pages N] [--timeout SECONDS] [--time-budget SECONDS] [--skip-nvd] [--skip-tls] [--no-hibp] [--no-render] [--previous-dir DIR]
 ```
 
 | Option | Purpose |
@@ -103,11 +105,14 @@ srtk benchmark [--config CONFIG] [--output-dir DIR] [--format FORMAT] [--bundle-
 | `--output-dir DIR` | Directory for generated briefs. |
 | `--format FORMAT` | Output formats: `md`, `html`, or `md,html`. |
 | `--bundle-zip` | Also write ZIP evidence packs per vendor. |
-| `--max-pages N` | Maximum public pages per vendor (default 18). |
+| `--max-pages N` | Maximum public pages per vendor (default 24). |
 | `--timeout SECONDS` | Per-request HTTP timeout (default 6). |
 | `--time-budget SECONDS` | Per-vendor scrub time budget (default 20). |
 | `--skip-nvd` | Skip live NVD CVE API lookups. |
 | `--skip-tls` | Skip live TLS/HSTS inspection. |
+| `--no-hibp` | Skip the breach catalogue lookup, which otherwise shares one download across the batch. |
+| `--no-render` | Do not use a headless browser. |
+| `--previous-dir DIR` | Compare with earlier JSON files by vendor slug and URL. |
 
 ## Tests
 

@@ -1,0 +1,123 @@
+{
+  "vendor": "Linear",
+  "scope": "Issue tracking with AI. ZDR depends on provider support. Agent installation permissions do not prove an approval gate. Only workspace events are shown.",
+  "ai_applicable": true,
+  "documents": [
+    {
+      "url": "https://linear.app/security",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:11 GMT",
+      "category": "Trust & Security",
+      "quotes": {
+        "login": "Linear offers SAML via most identity providers",
+        "encryption": "encrypts data in-transit with TLS 1.2. All data at-rest is secured using AES 256-bit encryption."
+      }
+    },
+    {
+      "url": "https://linear.app/dpa",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:11 GMT",
+      "category": "Privacy & DPA",
+      "quotes": {
+        "incident": "Personal Data Breach, Linear shall, without undue delay, inform Customer",
+        "notice": "prior notice of sub-processor changes",
+        "transfer": "deemed to have signed the UK Addendum"
+      }
+    },
+    {
+      "url": "https://linear.app/.well-known/security.txt",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:11 GMT",
+      "category": "Vulnerability & Advisories",
+      "quotes": {
+        "channel": "Contact: mailto:security@linear.app",
+        "expires": "Expires: 2027-12-31T23:59:00.000Z"
+      }
+    },
+    {
+      "url": "https://linear.app/docs/audit-log",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:12 GMT",
+      "category": "Trust & Security",
+      "quotes": {
+        "logs": "Audit logs show you a record of workspace events over the last 90 days."
+      }
+    },
+    {
+      "url": "https://linear.app/legal/ai-addendum",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:12 GMT",
+      "category": "AI Governance",
+      "quotes": {
+        "retention": "process Customer Data in a zero-data-retention manner, where such processing is commercially available and technically supported by the subprocessor.",
+        "providers": "Linear engages third-party AI model providers"
+      }
+    },
+    {
+      "url": "https://linear.app/docs/security",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:12 GMT",
+      "category": "Trust & Security",
+      "quotes": {
+        "audit": "Linear is compliant with GDPR, SOC 2 Type II, ISO 27001, FedRAMP, and HIPAA.",
+        "agreement": "Refer to our Data Processing Agreement (DPA) for specific details."
+      }
+    },
+    {
+      "url": "https://linear.app/changelog/2024-05-23-european-union-data-hosting",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:12 GMT",
+      "category": "Trust & Security",
+      "quotes": {
+        "location": "You can now choose to store your data in the European Union or the United States when creating a Linear workspace."
+      }
+    },
+    {
+      "url": "https://linear.app/docs/agents-in-linear",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:12 GMT",
+      "category": "Trust & Security",
+      "quotes": {
+        "permissions": "Depending on the permissions granted during installation, agents can be mentioned, delegated issues through assignment, create and reply to comments"
+      }
+    },
+    {
+      "url": "https://linear.app/docs/triage-intelligence",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:13 GMT",
+      "category": "Trust & Security",
+      "quotes": {
+        "training": "Linear does not utilize your data to train its own AI models."
+      }
+    },
+    {
+      "url": "https://linear.app/privacy",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:13 GMT",
+      "category": "Privacy & DPA",
+      "quotes": {
+        "removal": "Erasure: You can request that we erase some or all of your Personal Data from our systems."
+      }
+    }
+  ],
+  "labels": {
+    "C01": ["AMBER", "audit"],
+    "C02": ["GREEN", "location", "transfer"],
+    "C03": ["GREEN", "agreement", "audit", "transfer"],
+    "C04": ["AMBER", "incident"],
+    "C05": ["AMBER", "login"],
+    "C06": ["GREEN", "encryption"],
+    "C07": ["ASK_VENDOR", "audit"],
+    "C08": ["GREEN", "channel", "expires"],
+    "C09": ["ASK_VENDOR", "channel"],
+    "C10": ["AMBER", "removal"],
+    "C11": ["AMBER", "notice"],
+    "C12": ["GREEN", "training"],
+    "C13": ["AMBER", "retention"],
+    "C14": ["AMBER", "permissions"],
+    "C15": ["ASK_VENDOR", "training"],
+    "C16": ["ASK_VENDOR", "permissions"],
+    "C17": ["AMBER", "logs"],
+    "C18": ["AMBER", "providers"]
+  }
+}

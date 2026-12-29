@@ -1,0 +1,102 @@
+{
+  "vendor": "Dropbox",
+  "scope": "File storage without AI. A statement about when deletion begins is not a purge deadline. The sampled transit statement does not identify a TLS version.",
+  "ai_applicable": false,
+  "documents": [
+    {
+      "url": "https://www.dropbox.com/business/trust/security/architecture",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:25 GMT",
+      "category": "Trust & Security",
+      "quotes": {
+        "rest": "Dropbox files and Dropbox Paper docs at rest are encrypted using 256-bit Advanced Encryption Standard (AES).",
+        "transit": "the hosted services is encrypted via SSL/TLS."
+      }
+    },
+    {
+      "url": "https://www.dropbox.com/privacy",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:25 GMT",
+      "category": "Privacy & DPA",
+      "quotes": {
+        "deletion": "If you delete your account, we’ll initiate deletion of this information after 30 days."
+      }
+    },
+    {
+      "url": "https://www.dropbox.com/business/trust/compliance",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:25 GMT",
+      "category": "Certifications & ISO",
+      "quotes": {
+        "assurance": "ISO certifications SOC 1, 2 and 3 Reports",
+        "transfers": "EU-US Data Privacy Framework, the UK Extension to the EU-US Data Privacy Framework"
+      }
+    },
+    {
+      "url": "https://www.dropbox.com/.well-known/security.txt",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:25 GMT",
+      "category": "Vulnerability & Advisories",
+      "quotes": {
+        "channel": "Bug Bounty Program: https://app.intigriti.com/programs/dropbox/dropbox",
+        "disclosure": "Vulnerability Disclosure Program: https://app.intigriti.com/programs/dropbox/dropbox-vdp"
+      }
+    },
+    {
+      "url": "https://www.dropbox.com/en/features/security",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:25 GMT",
+      "category": "Trust & Security",
+      "quotes": {
+        "identity": "Two-factor authentication, user and device management, and a zero-knowledge password manager keeps your account secure from unknown login attempts."
+      }
+    },
+    {
+      "url": "https://www.dropbox.com/business/trust/privacy",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:25 GMT",
+      "category": "Privacy & DPA",
+      "quotes": {
+        "privacy": "Dropbox has invested heavily in GDPR compliance, forming a team of data-protection specialists and completing a full assessment of our practices."
+      }
+    },
+    {
+      "url": "https://status.dropbox.com/",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:25 GMT",
+      "category": "Resilience & Status",
+      "quotes": {
+        "status": "Welcome to Dropbox's home for real-time and historical data on system performance."
+      }
+    },
+    {
+      "url": "https://help.dropbox.com/security/physical-location-data-storage",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:25 GMT",
+      "category": "Trust & Security",
+      "quotes": {
+        "location": "Storage servers are located in data centers across the United States."
+      }
+    }
+  ],
+  "labels": {
+    "C01": ["AMBER", "assurance"],
+    "C02": ["GREEN", "location", "transfers"],
+    "C03": ["AMBER", "privacy"],
+    "C04": ["ASK_VENDOR", "privacy"],
+    "C05": ["AMBER", "identity"],
+    "C06": ["AMBER", "rest", "transit"],
+    "C07": ["AMBER", "status"],
+    "C08": ["GREEN", "channel", "disclosure"],
+    "C09": ["ASK_VENDOR", "disclosure"],
+    "C10": ["AMBER", "deletion"],
+    "C11": ["ASK_VENDOR", "privacy"],
+    "C12": ["N/A"],
+    "C13": ["N/A"],
+    "C14": ["N/A"],
+    "C15": ["N/A"],
+    "C16": ["N/A"],
+    "C17": ["N/A"],
+    "C18": ["N/A"]
+  }
+}

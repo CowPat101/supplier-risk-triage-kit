@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from urllib.parse import urlsplit
 
-_ABBREV = re.compile(r"\b(e\.g|i\.e|etc|vs|incl|approx|no|inc|ltd|corp|co)\.(?=\s)", re.I)
+_ABBREV = re.compile(r"\b(e\.\s?g|i\.\s?e|etc|vs|incl|approx|no|inc|ltd|corp|co)\.(?=\s)", re.I)
 _SPLIT = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9\"'(“])")
 
 
@@ -35,7 +35,7 @@ _THIRD = (
     r"expert|firm|test|accredit|certif|valid|review|verif|inspect|lab|examin|organi[sz]ations?\s+to\s+(?:audit|test)))|"
     r"sub[\s-]*(?:processors?|contractors?|service\s+organi[sz]ations?)|"
     r"(?:hosting|cloud(?:\s+(?:service|infrastructure|hosting))?|infrastructure|data[\s-]*cent(?:re|er)|colocation|"
-    r"critical|key|infrastructure\s+and\s+hosting)\s+(?:service\s+)?(?:providers?|partners?|vendors?|hosts?|suppliers?)|"
+    r"critical|key|(?:infrastructure|hosting|cloud)\s+and\s+(?:infrastructure|hosting|cloud))\s+(?:service\s+)?(?:providers?|partners?|vendors?|hosts?|suppliers?)|"
     r"(?:our|its)\s+(?:(?:\w+)\s+){0,2}(?:vendors?|suppliers?|partners?|hosts?|processors?)|"
     r"vendors|suppliers|(?<!own\s)(?<!our\s)data[\s-]*cent(?:re|er)s?|colocation\s+facilit(?:y|ies))"
 )
@@ -69,7 +69,7 @@ _HELPING = re.compile(
     re.I,
 )
 _ILLUSTRATIVE = re.compile(
-    r"(?:\be\.g\.|\bi\.e\.|\bfor\s+example\b|\bsuch\s+as\b|\bor\s+(?:an?\s+)?(?:equivalent|similar|comparable)\b|"
+    r"(?:\be\.\s?g\.|\bi\.\s?e\.|\bfor\s+example\b|\bsuch\s+as\b|\bor\s+(?:an?\s+)?(?:equivalent|similar|comparable)\b|"
     r"\bwhere\s+(?:such\s+is\s+)?(?:relevant|applicable|available)\b|\bif\s+(?:available|applicable)\b|\bif\s+any\b)",
     re.I,
 )
@@ -109,6 +109,78 @@ def clause_around(sentence: str, start: int, end: int) -> tuple[str, str]:
     return sentence[lo:start], sentence[end:hi]
 
 
+_HOSTING_SUBJECT = re.compile(r"\b(?:hosting|colocation|co-location|hosting\s+(?:infrastructure|environment|services?|platform|facilities))\s+"
+                              r"(?:(?:is|are|was|were|has\s+been|have\s+been|holds?|maintains?)\s+)(?:(?:also|fully|all|now)\s+)?(?:[\w/:.,-]+\s+){0,4}$", re.I)
+_INFRA_AFTER = re.compile(r"^[^.;]{0,60}?[\s-](?:certified|compliant|audited|accredited)\s+(?:\w+\s+)?(?:infrastructure|cloud|hosting|environments?)\b", re.I)
+
+
+def _hosting_subject(before: str, after: str) -> bool:
+    """'All of our hosting is ISO 27001 accredited' or 'stored on X, on ISO 27001 certified infrastructure'."""
+    if _HOSTING_SUBJECT.search(before[-120:]):
+        return True
+    return bool(_INFRA_AFTER.match(after) and not re.search(r"\b(?:our|its)\s+(?:own\s+)?$", before[-12:], re.I) and re.search(r"\b(?:hosted|stored|runs?|running|built|deployed|on|in|uses?|using)\b[^.;]{0,60}$", before[-80:], re.I)
+                and re.search(r"\b(?:hosted|stored|runs?|running|built|deployed|uses?|using|rel(?:y|ies))\b", before[-120:], re.I))
+
+
+_PROPER = r"([A-Z][\w&-]+(?:\s+[A-Z][\w&-]+){0,2})"
+_HOST_INTRO = re.compile(
+    r"\b(?:hosted|housed|stored|deployed|runs?|running|built|operated)\s+(?:\w+\s+){0,2}?(?:on|by|with|at|in)\s+(?:the\s+)?" + _PROPER + r"|"
+    r"\b(?:hosting|cloud|infrastructure|data[\s-]*cent(?:re|er)|colocation)\s+(?:service\s+)?(?:provider|partner|host)s?\s*(?:is|are|:|,)?\s*" + _PROPER + r"|"
+    r"\b" + _PROPER + r"\s*(?:,|\()\s*(?:is\s+)?(?:our|its|the)\s+(?:hosting|cloud|infrastructure|data[\s-]*cent(?:re|er)|colocation)\b|"
+    r"\b(?:uses?|using|utili[sz]es?|rel(?:y|ies)\s+on|leverages?)\s+" + _PROPER + r"\s+(?:for\s+(?:hosting|infrastructure)|(?:cloud|hosting|infrastructure|data\s*cent))")
+_NOT_HOST = set("the this that our their its a an all each one two europe european union united kingdom states america germany france ireland netherlands "
+                "london dublin frankfurt paris eu uk us usa eea emea apac cloud data centre center secure production iso soc company customer customers "
+                "service services platform processor controller provider client region regions north south east west central".split())
+_HOLDS = r"\s*(?:\([^)]{0,20}\)\s*)?(?:,\s*[^,]{0,60},\s*)?(?:'s)?\s+(?:(?:also|itself|too|currently|independently)\s+)?(?:is|are|has|have|holds?|maintains?|achieved|complies|undergoes|was|were|obtained)\b"
+
+
+def host_names(text: str, is_own=lambda w: False) -> set:
+    """Names a page introduces as the place its service is hosted."""
+    out = set()
+    for m in _HOST_INTRO.finditer(norm(text[:150000])):
+        name = next(g for g in m.groups() if g)
+        toks = [t for t in name.split() if t.lower() not in _NOT_HOST]
+        if not toks or name.split()[0].lower() in _NOT_HOST or is_own(name) or any(is_own(t) for t in toks):
+            continue
+        out.add(" ".join(toks))
+        if len(toks) > 1:
+            out.update(t for t in toks if len(t) >= 4)
+    return out
+
+
+_DC_PROVIDER = re.compile(r"\b(?:data[\s-]*cent(?:re|er)|colocation|hosting)\s+(?:service\s+)?(?:providers?|partners?|operators?)\b", re.I)
+_OWN_DC = re.compile(r"\b(?:our|its)\s+(?:own\s+)?data[\s-]*cent(?:re|er)s?\s+(?:(?:also|all)\s+)?(?:is|are|has|have|holds?|maintains?)\b[^.;]{0,60}$", re.I)
+
+
+def dc_by_provider(text: str) -> bool:
+    return bool(_DC_PROVIDER.search(text[:150000]))
+
+
+def own_dc_claim(before: str) -> bool:
+    """'Our data centres are certified' on a page that says a provider runs them."""
+    return bool(_OWN_DC.search(before[-120:]))
+
+
+def held_by_host(before: str, hosts, is_own=lambda w: False) -> bool:
+    """True when a host named elsewhere on the page is the one holding the certificate."""
+    if not hosts:
+        return False
+    tail = norm(before[-220:])
+    for h in hosts:
+        if h not in tail:
+            continue
+        m = None
+        for m in re.finditer(r"\b" + re.escape(h) + r"(?:\s+[A-Z][\w&-]+)?(?:'s\s+(?:[\w-]+\s+){0,3}?" + _HOLDS + r"|" + _HOLDS + r")", tail):
+            pass
+        if m:
+            rest = tail[m.end():]
+            if not re.search(r"\b(?:we|our|us)\b", rest, re.I) and not is_own(rest) and not re.search(r"\b(?:we|our)\s+(?:\w+\s+){0,2}$", tail[:m.start()], re.I):
+                return True
+        if re.search(r"\b" + re.escape(h) + r"(?:\s+[A-Z][\w&-]+)?'s\s+(?:[\w-]+\s+){0,2}$", tail):
+            return True
+    return False
+
+
 def foreign_claim(sentence: str, start: int, end: int) -> bool:
     """True when the standard named at [start:end] is not credited to the supplier."""
     s = norm(sentence)
@@ -145,7 +217,22 @@ def foreign_claim(sentence: str, start: int, end: int) -> bool:
         if re.match(r"[^.;]{0,50}?(?:certified|compliant|audited)[\s-]+(?:\w+\s+)?(?:infrastructure|cloud|data|hosting|providers?|partners?|company|compan)", after, re.I) \
                 and not re.search(r"\b(?:certified|accredited|attested)\s+(?:on|in|with)\s*$", near, re.I):
             return True
+    if _hosting_subject(near, after):
+        return True
+    # "(e.g. ISO 27001), (iv) ..., or (v) other appropriate certificates": one example among alternatives.
+    if re.search(r"\(\s*(?:e\.\s?g|i\.\s?e)\.?,?\s*[^()]{0,30}$", near[-50:], re.I) and not _STRONG_OWN.search(clause) \
+            and re.search(r"\bor\s+(?:\(\w{1,4}\)|other|any|an?\b|another|such other|similar|equivalent)", clause, re.I) and not re.search(r"\b(?:will|shall)\s+(?:provide|make available)\b", clause, re.I):
+        return True
+    if re.search(r"\bor\s+\((?:ii|iii|iv|v|vi|b|c|d)\)\s+(?:an?|any)\s+(?:\w+\s+){0,2}(?:suitable|appropriate|equivalent|comparable|recogni[sz]ed|similar|relevant|other)\b", before[-200:], re.I) \
+            and re.search(r"\(\s*(?:e\.\s?g|i\.\s?e|such as)", before[-60:], re.I):
+        return True
+    if re.search(r"\bor\s+(?:\(\w{1,4}\)\s+)?(?:any\s+)?(?:other|equivalent|comparable|similar)\s+(?:\w+\s+){0,2}(?:certif|audit|report|standard)", clause, re.I) \
+            and not _STRONG_OWN.search(clause):
+        return True
     m = _HOSTED_AFTER.match(after)
+    if re.search(r"\b(?:fields?|tags?|labels?|frameworks?|standards?|mappings?|mapped|mapping|map)\s+(?:to|with|for|against)?\s*(?:like|such\s+as|including|e\.g\.)?[\s,\w/-]{0,30}$", near[-70:], re.I) \
+            and re.search(r"\b(?:like|such\s+as|fields?|tags?|labels?|map(?:s|ped|ping)?)\b", near[-70:], re.I) and not _STRONG_OWN.search(clause):
+        return True
     if m and re.search(r"certified|compliant|audited|attested", m[0], re.I) and not re.search(r"\b(?:for|to|and\s+(?:our|we)|that|which|so)\b", m[0], re.I):
         return True
     if re.search(r"\b(?:held|maintained|achieved|obtained)\s+by\s+(?:our\s+|the\s+|its\s+)?(?:\w+\s+)?" + _THIRD, after, re.I) or \
@@ -154,6 +241,8 @@ def foreign_claim(sentence: str, start: int, end: int) -> bool:
     if _HELPING.search(near[-160:]) or re.match(r"[^.;]{0,30}?\b(?:readiness|automation|toolkit|templates?|made\s+easy|checklist)\b", after, re.I):
         if not re.search(r"\b(?:we|our)\b[^.]{0,40}\b(?:obtain|complete|maintain)", near[-80:], re.I) or re.search(r"\byour\b|\bhelp", near[-160:], re.I):
             return True
+    if re.search(r"\b(?:like|such\s+as|e\.g\.)\s+(?:[\w/ -]{2,20},?\s+){0,4}[\w/ -]*$", near[-50:], re.I) and re.search(r"\s+or\s+(?:soc|iso|pci)", clause, re.I):
+        return True
     if _ILLUSTRATIVE.search(clause) and re.search(r"\b(?:or\s+)?(?:equivalent|similar|comparable|alternative)\b|\b(?:where|if|when)\s+(?:\S+\s+){0,3}(?:available|applicable|relevant)\b|\bif\s+any\b|"
                                                   r"(?:soc\s*[- ]?2|iso\S*\s*\d{4,5}|pci\S*)\s+or\s+(?:soc|iso|other|any)", clause, re.I) \
             and not _STRONG_OWN.search(clause) and not re.search(r"\b(?:performed|conducted|undergone)\s+by\b", clause, re.I):
@@ -195,6 +284,15 @@ def own_voice(sentence: str, start: int, names: tuple[str, ...] = ()) -> bool:
                                      r"received|receives|completed|recently|successfully|obtained|was)\b", before, re.I):
             return True
     return False
+
+
+# "<Company> computing environments are audited ...": infrastructure belonging to a named third party.
+_NAMED_HOST = re.compile(r"\b([A-Z][\w&.-]+(?:'s)?)\s+(?:(?:computing|compute|cloud|hosting|production)\s+)?(?:environments?|infrastructure|facilit(?:y|ies)|regions?|servers)\s+(?:(?:is|are|has|have)\b|holds?|maintains?)")
+
+
+def other_host(before: str, is_own) -> bool:
+    m = _NAMED_HOST.search(before[-300:])
+    return bool(m) and not is_own(m[1]) and not re.match(r"(?i)(?:our|the|all|these|this|its|their|production|cloud|company|corporate|internal|customer|global|core|it|security|enterprise|primary|managed|modern|secure|underlying|physical|network|server|application|platform|product|saas|both|each|every|any|such|where|and|in|of|for|with|to|that|as|a|an|on|by|at|from|across|within|entire|whole|dedicated|shared|multi|public|private|hybrid|compliant|certified|audited|independent|regular|annual|external|internal)(?:'s)?\b", m[1])
 
 
 def names_from_url(url: str) -> tuple[str, ...]:
@@ -244,3 +342,26 @@ def answer_polarity(question: str, answer: str) -> str:
     if _YES.match(a):
         return "affirmed"
     return ""
+
+
+# ---- Shared context rules for checks and inventory rows ----
+_RECRUIT = re.compile(r"\b(?:candidates?|applicants?|recruit\w*|hiring|job\s+(?:seekers?|applic\w*)|careers?|employees?|workforce|"
+                      r"staff|personnel|workers?|talent|interns?|contingent)\b")
+_NOTICE = re.compile(r"privacy|notice|policy|data|gdpr|statement", re.I)
+_JUNK_PATH = re.compile(r"/(?:testimonials?|case-stud(?:y|ies)|customer-stories|customers|stories|tutorials?|glossary|dictionary|"
+                        r"academy|courses|webinars?|videos?|podcasts?|events?|careers|jobs|compare|comparisons?|alternatives|vs|"
+                        r"templates|integrations|marketplace)(?:/|$)|/(?:what-is|how-to)-|-(?:vs|alternatives?)(?:-|/|$)", re.I)
+
+
+def excluded_page(url: str, title: str = "") -> bool:
+    """Recruitment and staff notices, testimonials, tutorials and similar pages say nothing about customer data."""
+    p = urlsplit(url)
+    segs = [s for s in p.path.lower().split("/") if s]
+    last = re.sub(r"[_.+-]+", " ", segs[-1]) if segs else ""
+    head = re.split(r"\s[|–—-]\s", (title or "").lower())[0]
+    if _JUNK_PATH.search(p.path):
+        return True
+    for text in (last, head if len(head) < 90 else ""):
+        if _RECRUIT.search(text) and _NOTICE.search(text) and not re.search(r"customer|user|global", text):
+            return True
+    return False

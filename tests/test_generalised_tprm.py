@@ -203,7 +203,7 @@ class TestGeneralisedTPRMUpgrades(unittest.TestCase):
         self.assertIn("certificate PDF", c01_q.question)
         self.assertIn("expiry date", c01_q.question)
 
-    def test_verified_iso_with_registrar_and_cert_number_is_green(self) -> None:
+    def test_iso_claim_with_registrar_and_cert_number_is_amber(self) -> None:
         verified_doc = _doc(
             "https://verified.co.uk/security",
             "Verified Ltd holds ISO/IEC 27001 certification (Certificate No. IS 712345) audited by BSI, valid until 15 March 2028.",
@@ -211,7 +211,7 @@ class TestGeneralisedTPRMUpgrades(unittest.TestCase):
             category="Certifications & ISO",
         )
         findings = {f.check_id: f for f in evaluate_all_checks(self.rubric, [verified_doc], ai_applicable=False)}
-        self.assertEqual(findings["C01"].status, "GREEN")
+        self.assertEqual(findings["C01"].status, "AMBER")
 
     def test_article28_and_special_category_auto_escalates_tier3_to_tier2(self) -> None:
         privacy_doc = _doc(
@@ -290,7 +290,7 @@ class TestGeneralisedTPRMUpgrades(unittest.TestCase):
                     "text/html; charset=utf-8",
                     b"<html><head><title>Reporting Hub</title></head><body><p>Access our group accreditations, ESG reports, and governance policies.</p>"
                     b"<a href='/reporting-hub/iso-27001/'>ISO 27001 Information Security</a>"
-                    b"<a href='/media/esg-impact-report-2025.pdf'>ESG Impact Report PDF</a></body></html>",
+                    b"<a href='/media/business-continuity-policy-2025.pdf'>Business Continuity Policy PDF</a></body></html>",
                 ),
                 "https://ukfirm.co.uk/group-policies/privacy-notice": (
                     200,
@@ -303,10 +303,10 @@ class TestGeneralisedTPRMUpgrades(unittest.TestCase):
                     b"<html><head><title>ISO 27001</title></head><body><h1>ISO 27001 Information Security Management</h1>"
                     b"<p>UK Firm maintains ISO/IEC 27001 certification across core IT operations, data governance, and service delivery teams.</p></body></html>",
                 ),
-                "https://ukfirm.co.uk/media/esg-impact-report-2025.pdf": (
+                "https://ukfirm.co.uk/media/business-continuity-policy-2025.pdf": (
                     200,
                     "application/pdf",
-                    b"%PDF-1.7\n1 0 obj << /Title (ESG Impact Report 2025) /Type /Page >> endobj\n"
+                    b"%PDF-1.7\n1 0 obj << /Title (Business Continuity Policy 2025) /Type /Page >> endobj\n"
                     b"2 0 obj << /Filter /FlateDecode >> stream\n"
                     + zlib.compress(b"BT (Our Business Continuity plan and Cyber Essentials Plus certification protect client systems.) Tj ET")
                     + b"\nendstream endobj\n%%EOF",
@@ -328,7 +328,7 @@ class TestGeneralisedTPRMUpgrades(unittest.TestCase):
         ok_urls = {d.final_url.rstrip("/") for d in docs if d.outcome == "ok"}
         self.assertIn("https://ukfirm.co.uk/reporting-hub", ok_urls)
         self.assertIn("https://ukfirm.co.uk/reporting-hub/iso-27001", ok_urls)
-        self.assertIn("https://ukfirm.co.uk/media/esg-impact-report-2025.pdf", ok_urls)
+        self.assertIn("https://ukfirm.co.uk/media/business-continuity-policy-2025.pdf", ok_urls)
 
 
 if __name__ == "__main__":

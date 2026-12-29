@@ -1,0 +1,44 @@
+{
+  "certificate": {
+    "url": "https://vertocloud.co.uk/hubfs/BSI%20ISO27001%20Certificate%20IS%20760581%20Dec%2025.pdf",
+    "text": "Holds Certificate Number: IS 760581\nISO/IEC 27001:2022 for the following scope:\nThe Information security management system\nFor and on behalf of BSI:\nEffective Date: 2023-03-01\nExpiry Date: 2026-02-28"
+  },
+  "insurance": {
+    "url": "https://www.shield-security.co.uk/wp-content/uploads/2025/08/Insurance-Certificate-48e5d375-5564-40be-b4d9-e97785262ea8_certificate.pdf",
+    "text": "Evidence of Insurance\nPeriod of Insurance\nFrom: 13/08/2025\nTo: 13/08/2026\nInsurer American International Group UK Limited\nCyber Liability\nLimit of Liability £25,000"
+  },
+  "mixed": {
+    "url": "https://trust.notion.com",
+    "text": "Powered by Wolfia.\nSOC 2 Type II Report\nRequest access\nISO 27001, 27017, 27018, and 27701 Certificate\nView Download"
+  },
+  "reports": {
+    "url": "https://cal.com/security",
+    "text": "SOC 2 Type II reportDownload\nISO 27001 CertificationDownload\nPenetration test reportDownload",
+    "links": [["https://app.cal.com/settings/security/compliance", "Download", false]]
+  },
+  "denial": {
+    "url": "https://plausible.io/compliance",
+    "text": "We don’t hold SOC 2 or ISO 27001 certification yet. Our SOC 2 Type II audit is in progress."
+  },
+  "plan": {
+    "url": "https://plausible.io/security",
+    "text": "We maintain a formal incident response plan with defined severity levels. The plan is tested with regular drills"
+  },
+  "testing": {
+    "url": "https://buttondown.com/legal/data-processing-agreement",
+    "text": "Regular security assessments and penetration testing"
+  },
+  "integration": {
+    "url": "https://www.notion.com/security",
+    "text": "Notion can integrate with your DLP or SIEM of choice."
+  },
+  "registry": {
+    "url": "https://cloudsecurityalliance.org/star/registry/google/services/google-workspaces",
+    "title": "STAR Registry Listing for Google Workspace | CSA",
+    "text": "STAR Level 1\nDownload ValidAIted CAIQ Self-assessment"
+  },
+  "catalogue": {
+    "url": "https://security.vercel.com",
+    "text": "AllPublicPrivate\nGet access\nBulk download\nREPORTSPCI DSS\nREPORTSSOC 2 Report\nREPORTSSOC 3 Report"
+  }
+}

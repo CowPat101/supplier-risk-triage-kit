@@ -95,7 +95,7 @@ class TestStatelessExports(unittest.TestCase):
         self.assertIn("# Supplier Risk Triage Brief", payload["exports"]["markdown"])
         self.assertIn("<!DOCTYPE html>", payload["exports"]["html"])
         self.assertTrue(payload["exports"].get("bundle_b64"))
-        self.assertEqual(len(payload["result"]["findings"]), 18)
+        self.assertEqual(len(payload["result"]["findings"]), 22)
 
     def test_disk_cache_survives_new_store(self) -> None:
         result = run_triage("https://sample.example", prefetched_documents=self.docs)
@@ -141,13 +141,13 @@ class TestVercelHandlerRoutes(unittest.TestCase):
 
         status, body = call("GET", "/api/index", query="__srtk_path=/")
         self.assertTrue(status.startswith("200"))
-        self.assertIn(b"Pulled Public Documentation Library", body)
+        self.assertIn(b"Could not read", body)
 
         status, body = call("GET", "/api/index", query="__srtk_path=/api/health")
         self.assertTrue(status.startswith("200"))
         health = json.loads(body.decode())
         self.assertEqual(health["status"], "ok")
-        self.assertEqual(health["checks_count"], 18)
+        self.assertEqual(health["checks_count"], 22)
 
         status, body = call(
             "POST",

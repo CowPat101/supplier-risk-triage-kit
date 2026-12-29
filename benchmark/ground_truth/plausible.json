@@ -1,0 +1,157 @@
+{
+  "vendor": "Plausible",
+  "scope": "Website analytics without AI. An audit in progress is not a completed attestation. The processor terms excerpt lacks transfer clauses.",
+  "ai_applicable": false,
+  "documents": [
+    {
+      "url": "https://plausible.io/compliance",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:12 GMT",
+      "category": "Certifications & ISO",
+      "quotes": {
+        "assurance": "We don’t hold SOC 2 or ISO 27001 certification yet. Our SOC 2 Type II audit is in progress.",
+        "terms": "Data Processing Agreement (DPA): covers GDPR"
+      }
+    },
+    {
+      "url": "https://plausible.io/security",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:11 GMT",
+      "category": "Trust & Security",
+      "quotes": {
+        "location": "All visitor data is hosted in the EU on EU-owned servers",
+        "recovery": "All data is backed up daily and restore tests run quarterly"
+      }
+    },
+    {
+      "url": "https://plausible.io/dpa",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:11 GMT",
+      "category": "Privacy & DPA",
+      "quotes": {
+        "breach": "notify the customer of any data breach without undue delay (no later than 48 hours)",
+        "transport": "We use HTTPS in transit and strong hashing techniques."
+      }
+    },
+    {
+      "url": "https://plausible.io/data-policy",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:11 GMT",
+      "category": "Privacy & DPA",
+      "quotes": {
+        "removal": "You can delete your account and your site data at any time.",
+        "purge": "Copies in our encrypted backups are removed automatically within 30 days."
+      }
+    },
+    {
+      "url": "https://plausible.io/vulnerability-disclosure-program",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:11 GMT",
+      "category": "Vulnerability & Advisories",
+      "quotes": {
+        "channel": "To Submit Reports please send it via email security@plausible.io We will respond within 1 to 5 working days."
+      }
+    },
+    {
+      "url": "https://status.plausible.io",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:12 GMT",
+      "category": "Resilience & Status",
+      "quotes": {
+        "status": "Welcome to Plausible Analytics status page for real-time and historical data on system performance."
+      }
+    },
+    {
+      "url": "https://plausible.io/docs/sso",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:12 GMT",
+      "category": "Trust & Security",
+      "quotes": {
+        "sso": "We support the SAML 2.0 protocol",
+        "auth": "Owners must first activate two-factor authentication (2FA) for added security."
+      }
+    },
+    {
+      "url": "https://plausible.io/privacy",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:13 GMT",
+      "category": "Privacy & DPA",
+      "quotes": {
+        "hosting": "Hetzner (European, Germany): server infrastructure and hosting",
+        "suppliers": "These are the only subprocessors that touch visitor data."
+      }
+    }
+  ],
+  "labels": {
+    "C01": [
+      "RED",
+      "assurance"
+    ],
+    "C02": [
+      "AMBER",
+      "location"
+    ],
+    "C03": [
+      "AMBER",
+      "terms"
+    ],
+    "C04": [
+      "GREEN",
+      "breach"
+    ],
+    "C05": [
+      "AMBER",
+      "sso",
+      "auth"
+    ],
+    "C06": [
+      "AMBER",
+      "transport",
+      "purge"
+    ],
+    "C07": [
+      "GREEN",
+      "recovery",
+      "status"
+    ],
+    "C08": [
+      "AMBER",
+      "channel"
+    ],
+    "C09": [
+      "ASK_VENDOR",
+      "channel"
+    ],
+    "C10": [
+      "GREEN",
+      "removal",
+      "purge"
+    ],
+    "C11": [
+      "AMBER",
+      "hosting",
+      "suppliers"
+    ],
+    "C12": [
+      "N/A"
+    ],
+    "C13": [
+      "N/A"
+    ],
+    "C14": [
+      "N/A"
+    ],
+    "C15": [
+      "N/A"
+    ],
+    "C16": [
+      "N/A"
+    ],
+    "C17": [
+      "N/A"
+    ],
+    "C18": [
+      "N/A"
+    ]
+  }
+}

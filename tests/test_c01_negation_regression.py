@@ -82,12 +82,12 @@ class TestC01NegationRegression(unittest.TestCase):
         self.assertIn("Self-claimed", c01.summary)
         self.assertEqual(_polarity("We are SOC 2 Type II certified."), "affirmed")
 
-    def test_positive_control_verified_stays_green(self) -> None:
+    def test_positive_control_claim_is_amber(self) -> None:
         c01 = _c01(
             "We are certified to ISO/IEC 27001 and SOC 2 Type II audited by BSI, "
             "certificate number IS 123456, valid until 2027."
         )
-        self.assertEqual(c01.status, "GREEN")
+        self.assertEqual(c01.status, "AMBER")
 
 
 if __name__ == "__main__":

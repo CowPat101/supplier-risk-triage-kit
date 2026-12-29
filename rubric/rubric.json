@@ -99,8 +99,8 @@
         "autonomous_writes_boost": 2
       },
       "criteria": {
-        "GREEN": "Public docs confirm SOC 2 Type II and/or ISO 27001 (plus any ISO 27701/22301/42001 attestations) alongside independent penetration testing or comprehensive assurance.",
-        "AMBER": "Partial attestation evidenced (e.g. SOC 2 Type I, general SOC 2 mention without Type II, or pen-testing alone without ISO/SOC 2 Type II).",
+        "GREEN": "A current ISO 27001 certificate or SOC 2 Type II report is publicly available and was read.",
+        "AMBER": "Certification is only claimed, offered on request, listed but not read, expired, or partial (e.g. SOC 2 Type I or pen-testing alone).",
         "RED": "Vendor publicly states it holds no independent security audits or penetration testing programme.",
         "ASK_VENDOR": "No verifiable public attestation of ISO 27001/27701/22301/42001, SOC 2 Type II, or independent penetration testing was found in the fetched pages."
       },
@@ -445,6 +445,68 @@
         "ASK_VENDOR": "No public disclosure clarifying third-party LLM providers or AI subprocessor chaining was found in the fetched pages."
       },
       "question_template": "Which third-party LLM or AI model providers receive customer data when using {vendor} for {use_case}, can model routing be pinned, and do downstream providers enforce ZDR and non-training terms?"
+    }
+  ],
+  "assurance_checks": [
+    {
+      "id": "C19",
+      "number": 19,
+      "group": "Security & Resilience",
+      "ai_only": false,
+      "name": "Cyber insurance",
+      "description": "Could the supplier provide a current cyber insurance certificate with insurer, cover limit, exclusions and expiry?",
+      "criteria": {
+        "GREEN": "A public insurance certificate names the insurer, states a cover limit and has more than 30 days left.",
+        "AMBER": "Cover is self-claimed, incompletely documented or nearing expiry.",
+        "RED": "The supplier explicitly disclaims cover or the available insurance evidence has expired.",
+        "ASK_VENDOR": "No usable public evidence beyond a possible listing, gate or proposed control. Could the supplier provide a current cyber insurance certificate with insurer, cover limit, exclusions and expiry?"
+      },
+      "question_template": "Could {vendor} provide a current cyber insurance certificate with insurer, cover limit, exclusions and expiry?"
+    },
+    {
+      "id": "C20",
+      "number": 20,
+      "group": "Security & Resilience",
+      "ai_only": false,
+      "name": "Data loss prevention (DLP) controls",
+      "description": "Where does the supplier enforce DLP on endpoints, email and SaaS, and which rules block rather than monitor?",
+      "criteria": {
+        "GREEN": "Blocking is described across at least two of endpoint, email and SaaS.",
+        "AMBER": "DLP is described but blocking or coverage is limited or unclear, including monitoring alone.",
+        "RED": "The supplier explicitly states it has no DLP controls.",
+        "ASK_VENDOR": "No usable public evidence beyond a possible listing, gate or proposed control. Where does the supplier enforce DLP on endpoints, email and SaaS, and which rules block rather than monitor?"
+      },
+      "question_template": "Where does {vendor} enforce DLP on endpoints, email and SaaS, and which rules block rather than monitor?"
+    },
+    {
+      "id": "C21",
+      "number": 21,
+      "group": "Security & Resilience",
+      "ai_only": false,
+      "name": "Penetration test evidence",
+      "description": "Could the supplier share the latest independent penetration test report or attestation letter, tester, CREST status, date, scope and remediation summary?",
+      "criteria": {
+        "GREEN": "A public independent or CREST test report or attestation identifies scope and a test date within the last 335 days.",
+        "AMBER": "Testing is stated but the report, scope, independence or recent test date needs confirmation.",
+        "RED": "The supplier explicitly disclaims testing or the available test evidence is over 365 days old or expired.",
+        "ASK_VENDOR": "No usable public evidence beyond a possible listing, gate or proposed control. Could the supplier share the latest independent penetration test report or attestation letter, tester, CREST status, date, scope and remediation summary?"
+      },
+      "question_template": "Could {vendor} share the latest independent penetration test report or attestation letter, tester, CREST status, date, scope and remediation summary?"
+    },
+    {
+      "id": "C22",
+      "number": 22,
+      "group": "Security & Resilience",
+      "ai_only": false,
+      "name": "Incident response plan and policy",
+      "description": "How does the supplier document and exercise its incident response plan, and when will customers receive breach notifications?",
+      "criteria": {
+        "GREEN": "A documented plan includes exercises or tests and breach notification.",
+        "AMBER": "An incident response process is stated but plan, testing or breach notification details are incomplete.",
+        "RED": "The supplier explicitly states it has no incident response plan.",
+        "ASK_VENDOR": "No usable public evidence beyond a possible listing, gate or proposed control. How does the supplier document and exercise its incident response plan, and when will customers receive breach notifications?"
+      },
+      "question_template": "How does {vendor} document and exercise its incident response plan, and when will customers receive breach notifications?"
     }
   ]
 }

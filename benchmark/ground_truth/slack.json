@@ -1,0 +1,94 @@
+{
+  "vendor": "Slack",
+  "scope": "Workspace messaging without AI. Retention is configurable. No fixed deletion deadline appears in the excerpts.",
+  "ai_applicable": false,
+  "documents": [
+    {
+      "url": "https://slack.com/intl/en-gb/trust/security",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:11 GMT",
+      "category": "Trust & Security",
+      "quotes": {
+        "login": "features such as single sign-on, domain claiming",
+        "encryption": "In Slack, customer data is encrypted at rest and in transit by default."
+      }
+    },
+    {
+      "url": "https://slack.com/intl/en-gb/trust/privacy/privacy-policy",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:11 GMT",
+      "category": "Privacy & DPA",
+      "quotes": {
+        "transfer": "Slack uses Standard Contractual Clauses approved by the European Commission",
+        "retention": "The Customer may customise its retention settings"
+      }
+    },
+    {
+      "url": "https://slack.com/.well-known/security.txt",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:11 GMT",
+      "category": "Vulnerability & Advisories",
+      "quotes": {
+        "channel": "Contact: https://hackerone.com/slack/",
+        "policy": "Policy: https://hackerone.com/slack/"
+      }
+    },
+    {
+      "url": "https://slack.com/intl/en-gb/terms-of-service/data-processing",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:12 GMT",
+      "category": "Privacy & DPA",
+      "quotes": {
+        "agreement": "Slack offers a data processing addendum that supplements the Customer Terms of Service or any main online subscription agreement."
+      }
+    },
+    {
+      "url": "https://slack.com/intl/en-gb/trust/compliance",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:12 GMT",
+      "category": "Certifications & ISO",
+      "quotes": {
+        "audit": "ISO/IEC 27001 Information Security Management System (ISMS)",
+        "gdpr": "Slack adheres to GDPR, CCPA and other privacy and security regulations."
+      }
+    },
+    {
+      "url": "https://slack.com/intl/en-gb/help/articles/360035633934-Data-residency-for-Slack",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:12 GMT",
+      "category": "Trust & Security",
+      "quotes": {
+        "region": "Data residency for Slack allows global teams to choose the region where certain types of data at rest are stored."
+      }
+    },
+    {
+      "url": "https://slack-status.com/",
+      "http_status": 200,
+      "fetched_at_london": "2026-12-28 22:13 GMT",
+      "category": "Resilience & Status",
+      "quotes": {
+        "status": "Slack is up and running"
+      }
+    }
+  ],
+  "labels": {
+    "C01": ["AMBER", "audit"],
+    "C02": ["GREEN", "region", "transfer"],
+    "C03": ["GREEN", "agreement", "gdpr", "transfer"],
+    "C04": ["ASK_VENDOR", "agreement"],
+    "C05": ["AMBER", "login"],
+    "C06": ["AMBER", "encryption"],
+    "C07": ["AMBER", "status"],
+    "C08": ["GREEN", "channel", "policy"],
+    "C09": ["ASK_VENDOR", "channel"],
+    "C10": ["AMBER", "retention"],
+    "C11": ["ASK_VENDOR", "agreement"],
+    "C12": ["N/A"],
+    "C13": ["N/A"],
+    "C14": ["N/A"],
+    "C15": ["N/A"],
+    "C16": ["N/A"],
+    "C17": ["N/A"],
+    "C18": ["N/A"]
+  }
+}

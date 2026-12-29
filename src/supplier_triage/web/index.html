@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Vendorius · Supplier Risk Triage</title>
 <link rel="icon" href="data:,">
 <style>
@@ -35,13 +35,17 @@
   --amber:#f0ad3c; --amber-soft:#463414; --amber-ink:#ffdca0;
   --red:#f08a82; --red-soft:#4a2220; --red-ink:#ffc9c4;
   color-scheme:dark;
+  --slab-shadow:inset 0 1px 0 var(--spec), inset 0 -1px 0 var(--shade), 0 1px 2px var(--shadow), 0 10px 28px -18px var(--shadow);
+  --raised-shadow:inset 0 1px 0 var(--spec), inset 0 -1px 0 var(--shade), 0 1px 2px var(--shadow);
+  --well-shadow:inset 0 2px 4px var(--shade), inset 0 -1px 0 var(--spec);
+  --lit:inset 0 1px 0 rgba(255,255,255,0.28), inset 0 -1px 0 var(--shade), 0 3px 6px var(--shadow), 0 6px 16px -8px var(--shadow);
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;font-family:var(--sans);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;font-size:15px;line-height:1.45;transition:background 260ms var(--spring),color 260ms var(--spring)}
 button,input,textarea{font-family:inherit;color:inherit}
 button{border:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
-button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 a{color:var(--secondary);text-decoration:none}
 a:hover{text-decoration:underline;text-underline-offset:3px}
 .mono{font-family:var(--mono);font-variant-numeric:tabular-nums;font-feature-settings:'tnum' 1}
@@ -210,6 +214,7 @@ h2 .mono{color:var(--muted);font-size:13px;font-weight:600;margin-left:6px}
 .spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--well);border-top-color:var(--primary);animation:spin .7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .banner{margin-top:10px;padding:10px 14px;border-radius:16px;background:var(--red-soft);color:var(--red-ink);font-weight:650;font-size:14px}
+.expbadge{height:24px;padding:0 9px;border-radius:8px;background:var(--amber-soft);color:var(--amber-ink);font-family:var(--mono);font-size:11px;font-weight:750;letter-spacing:.04em;text-transform:uppercase;display:inline-flex;align-items:center;white-space:nowrap;box-shadow:inset 0 1px 0 var(--spec)}
 .escpill{height:28px;padding:0 10px;border-radius:10px;background:var(--amber-soft);color:var(--amber-ink);font-size:12px;font-weight:750;display:inline-flex;align-items:center;white-space:nowrap}
 .rag.has-na{grid-template-columns:repeat(4,minmax(0,1fr)) auto}
 .nachip{align-self:center;height:32px;padding:0 12px;border-radius:12px;background:var(--well);box-shadow:var(--well-shadow);color:var(--muted);font-size:12px;font-weight:700;display:inline-flex;align-items:center;white-space:nowrap}
@@ -254,17 +259,119 @@ button:disabled{opacity:.6;cursor:progress}
 .dom{overflow-wrap:anywhere;min-width:0}
 .q span:last-child{min-width:0;overflow-wrap:anywhere}
 .pchip,.escpill{max-width:100%}
+.intel-src{font-size:13px;color:var(--muted);margin:0 0 8px}
+.intel-src a,.intel-body a,.intel-list a{color:var(--primary);font-weight:650;text-decoration:underline;text-underline-offset:2px}
+.intel-body{font-size:14px;line-height:1.5;margin:0}
+.intel-list{margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.5}
+.intel-note{font-size:12.5px;color:var(--muted);margin:10px 0 0}
+.intel-tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:7px;font-size:11.5px;font-weight:750;margin-right:6px}
+.intel-tag.review{background:var(--amber-soft);color:var(--amber-ink)}
+.intel-tag.ask{background:var(--well);color:var(--muted)}
 .dtitle{white-space:normal;overflow:visible;overflow-wrap:anywhere}
 .dlink{white-space:normal;overflow-wrap:anywhere;min-width:0}
 .dmeta{max-width:100%;flex-wrap:wrap}
 
+/* v3 reviewer panels */
+.phead-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.phead-right{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.qsplit{font-size:11.5px;color:var(--muted);font-weight:600}
+.q{align-items:flex-start;padding:8px 12px 8px 8px;gap:10px}
+.qnum{padding-top:3px}
+.qbody{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:4px}
+.qmeta{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.qtag{display:inline-flex;align-items:center;height:21px;padding:0 8px;border-radius:8px;font-size:11px;font-weight:750;letter-spacing:.01em;white-space:nowrap}
+.qtag.gap{background:var(--secondary-soft);color:var(--on-secondary-soft)}
+.qtag.gated{background:var(--amber-soft);color:var(--amber-ink)}
+.qtext{font-size:13.5px;line-height:19px;font-weight:550;color:var(--ink);overflow-wrap:anywhere}
+.qid{height:21px;padding:0 7px;border-radius:7px;font-size:11px}
+
+.tc-badge{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 11px;border-radius:13px;background:var(--primary-soft);color:var(--on-primary-soft);font-size:12px;font-weight:700;white-space:nowrap;box-shadow:inset 0 1px 0 var(--spec)}
+.tc-badge:hover{text-decoration:none;filter:brightness(1.03)}
+.tc-dot{width:7px;height:7px;border-radius:4px;background:var(--primary);flex:0 0 auto}
+.unscored-chip{background:var(--well);color:var(--muted);box-shadow:var(--well-shadow);font-family:var(--mono);font-size:11px;font-weight:700}
+.intel-checked{font-size:11.5px;color:var(--muted);font-weight:600}
+
+.conf{gap:5px}
+.conf::before{content:"";width:6px;height:6px;border-radius:3px;background:currentColor;flex:0 0 auto}
+.conf-high{background:var(--primary-soft);color:var(--on-primary-soft)}
+.conf-medium{background:var(--secondary-soft);color:var(--on-secondary-soft)}
+.conf-low{background:var(--well);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+
+/* Assurance Documents table (desktop) -> cards (mobile) */
+.adoc-wrap{width:100%;overflow-x:auto}
+.adoc-table{width:100%;border-collapse:separate;border-spacing:0 5px;font-size:13px}
+.adoc-table thead th{text-align:left;font-size:11px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:2px 10px 6px;white-space:nowrap}
+.adoc-table tbody tr{background:var(--raised);box-shadow:var(--raised-shadow);border-radius:14px}
+.adoc-table tbody td{padding:9px 10px;vertical-align:middle;border:0}
+.adoc-table tbody td:first-child{border-radius:14px 0 0 14px;padding-left:12px}
+.adoc-table tbody td:last-child{border-radius:0 14px 14px 0;padding-right:12px}
+.adoc-label{font-weight:700;font-size:13.5px;color:var(--ink);line-height:18px}
+.adoc-sub{font-size:12px;color:var(--muted);line-height:16px;margin-top:1px;overflow-wrap:anywhere}
+.adoc-id{display:inline-block;margin-top:3px;font-size:11px;color:var(--muted);background:var(--well);padding:1px 6px;border-radius:6px}
+.adoc-issuer{font-size:12.5px;font-weight:600;color:var(--ink);line-height:17px}
+.adoc-dates{font-size:11px;color:var(--muted);margin-top:2px;line-height:15px}
+.adoc-sum{margin:0;font-size:12.5px;line-height:17px;color:var(--ink);overflow-wrap:anywhere}
+.adoc-sum.muted{color:var(--muted)}
+.adoc-src{margin-top:4px;display:flex;flex-wrap:wrap;gap:4px}
+.ast{height:24px;padding:0 10px 0 8px;border-radius:12px;font-size:11.5px;font-weight:750;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.ast i{width:7px;height:7px;border-radius:4px;background:currentColor}
+.ast-verified{background:var(--primary-soft);color:var(--on-primary-soft)}
+.ast-found{background:var(--primary-soft);color:var(--on-primary-soft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--primary) 30%,transparent)}
+.ast-self-claimed{background:var(--amber-soft);color:var(--amber-ink)}
+.ast-gated{background:var(--secondary-soft);color:var(--on-secondary-soft)}
+.ast-missing{background:var(--well);color:var(--muted)}
+.afresh{margin-top:4px}
+.afresh-current{background:var(--primary-soft);color:var(--on-primary-soft)}
+.afresh-expiring_soon{background:var(--amber-soft);color:var(--amber-ink)}
+.afresh-expired{background:var(--red-soft);color:var(--red-ink)}
+.afresh-undated,.afresh-unknown{background:var(--well);color:var(--muted)}
+.prov-registry{background:var(--primary-soft);color:var(--on-primary-soft)}
+.prov-pdf{background:var(--primary-soft);color:var(--on-primary-soft)}
+.prov-trust{background:var(--secondary-soft);color:var(--on-secondary-soft)}
+.prov-web{background:var(--amber-soft);color:var(--amber-ink)}
+.prov-missing{background:var(--well);color:var(--muted)}
+
+/* Intelligence signal rows */
+.intel-rows{display:flex;flex-direction:column;gap:6px}
+.intel-row{display:grid;grid-template-columns:185px 104px 128px minmax(0,1fr) 210px;grid-template-areas:"label status conf summary source";gap:10px;align-items:center;padding:9px 12px;border-radius:14px;min-width:0}
+.intel-label{grid-area:label;font-weight:700;font-size:13.5px;line-height:18px;color:var(--ink)}
+.intel-status{grid-area:status;justify-self:start}
+.intel-conf{grid-area:conf;justify-self:start}
+.intel-summary{grid-area:summary;margin:0;font-size:13px;line-height:18px;color:var(--ink);overflow-wrap:anywhere}
+.intel-row[data-ist="ask_vendor"] .intel-summary{color:var(--muted)}
+.intel-time{grid-area:checked;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.intel-link{grid-area:source;justify-self:end;display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;min-width:0;max-width:100%}
+.ist{height:24px;padding:0 10px 0 8px;border-radius:12px;font-size:11.5px;font-weight:750;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.ist i{width:7px;height:7px;border-radius:4px;background:currentColor}
+.ist-clear{background:var(--primary-soft);color:var(--on-primary-soft)}
+.ist-info{background:var(--secondary-soft);color:var(--on-secondary-soft)}
+.ist-watch{background:var(--amber-soft);color:var(--amber-ink)}
+.ist-alert{background:var(--red-soft);color:var(--red-ink)}
+.ist-ask_vendor{background:var(--well);color:var(--muted)}
+
 @media (max-width:1200px){
  .row{grid-template-columns:34px minmax(0,1fr) auto;grid-template-areas:"id name status" "evidence evidence sources";gap:8px 10px}
  .check-meta{max-width:330px}
+ .intel-row{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"label status conf" "summary summary summary" "checked source source";gap:6px 10px}
+ .intel-link{justify-self:end}
 }
 @media (max-width:900px){
  .row{grid-template-areas:"id name status" "evidence evidence evidence" "sources sources sources"}
  .check-meta{max-width:none;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 8px}
+ .adoc-wrap{overflow-x:visible}
+ .adoc-table,.adoc-table tbody{display:block;width:100%}
+ .adoc-table thead{display:none}
+ .adoc-table tbody{display:flex;flex-direction:column;gap:8px}
+ .adoc-table tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"doc status" "issuer issuer" "prov prov" "sum sum";gap:6px 10px;padding:11px 12px;border-radius:14px}
+ .adoc-table tbody td,.adoc-table tbody td:first-child,.adoc-table tbody td:last-child{padding:0;border-radius:0;display:block}
+ .adoc-table td.ac-doc{grid-area:doc}
+ .adoc-table td.ac-status{grid-area:status;justify-self:end}
+ .adoc-table td.ac-issuer{grid-area:issuer;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+ .adoc-table td.ac-prov{grid-area:prov;display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+ .adoc-table td.ac-sum{grid-area:sum}
+ .afresh{margin-top:0}
+ .intel-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"label status" "conf checked" "summary summary" "source source";gap:6px 8px;padding:10px}
+ .intel-link{justify-self:start;justify-content:flex-start}
 }
 @media (max-width:700px){
  .row{grid-template-columns:32px minmax(0,1fr) auto;gap:7px 8px;padding:10px}
@@ -276,6 +383,146 @@ button:disabled{opacity:.6;cursor:progress}
  .filters{flex-wrap:wrap;border-radius:16px}
  .filters button{padding:0 3px}
 }
+
+.unread{outline:2px solid var(--red);outline-offset:-2px}
+.unread h2{color:var(--red-ink)}
+.dgroup{margin:16px 0 6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dgroup:first-child{margin-top:0}
+.dgroup h3{margin:0 auto 0 0;font-size:14.5px;font-weight:750}
+.dgroup h3 .mono{color:var(--muted);font-weight:500;margin-left:8px;font-size:12px}
+.dlist{list-style:none;margin:0;padding:0}
+.dlist li{display:grid;grid-template-columns:minmax(180px,300px) minmax(0,1fr) minmax(90px,auto);gap:4px 16px;padding:8px 2px;border-top:1px solid var(--line);align-items:baseline;font-size:13.5px;line-height:1.4;min-width:0}
+.dlist li>*{min-width:0;overflow-wrap:anywhere}
+.dlist li>:last-child{text-align:right}
+.dname{font-weight:650}
+.dname a{color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.dinfo{color:var(--muted)}
+.dinfo .bad{color:var(--red-ink);font-weight:700}
+.dmore{margin:12px 0 0;font-size:12.5px;color:var(--muted);line-height:1.5}
+@media (max-width:560px){.brand-sub{display:none}}
+
+/* Phone and touch layout */
+.input input{font-size:16px;-webkit-appearance:none;appearance:none;border-radius:0}
+.input input::placeholder{color:var(--muted);opacity:1}
+button,a,label{touch-action:manipulation}
+.hint{margin:18px 8px;color:var(--muted);font-size:14px;text-align:center}
+.load{flex-wrap:wrap;padding:12px 14px;color:var(--ink);position:relative;overflow:hidden}
+.spin{flex:0 0 auto}
+#loading-text{flex:1;min-width:0;overflow-wrap:anywhere}
+.load-sub{flex:1 0 100%;color:var(--muted);font-size:13px;font-weight:550}
+.load-bar{position:absolute;left:0;bottom:0;height:4px;width:0;background:var(--primary);transition:width 1s linear}
+.banner{overflow-wrap:anywhere;line-height:1.45}
+.btn.copied{background:var(--primary);color:var(--on-primary)}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;max-width:calc(100% - 32px);padding:12px 18px;border-radius:16px;background:var(--ink);color:var(--bg);font-weight:700;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none}
+.copybox{width:100%;min-height:140px;margin:8px 0;padding:10px;font-size:16px;border:1px solid var(--line);border-radius:12px;background:var(--raised)}
+#brief,#loading,#error,#checks{scroll-margin-top:calc(10px + env(safe-area-inset-top))}
+@media (max-width:900px){
+  body{font-size:15px}
+  .wrap{padding:calc(8px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+  .head{height:auto;min-height:44px;gap:8px}
+  .brand{min-width:0}
+  .expbadge{margin-left:auto;font-size:10.5px;padding:0 7px;letter-spacing:.02em}
+  .mode{width:44px;height:44px;border-radius:22px}
+  .assess{flex-direction:column;align-items:stretch;gap:10px;padding:12px;margin-top:8px}
+  .input{flex:none;height:52px;width:100%}
+  .input input{height:100%;font-size:16px}
+  .switches{order:2;gap:8px}
+  .sw{min-height:56px;white-space:normal;text-align:center;font-size:12.5px;line-height:15px;padding:8px 4px}
+  .run{order:3;width:100%;height:50px;border-radius:25px;font-size:16px}
+  .btn{min-height:44px;min-width:44px;height:auto;border-radius:22px;padding:0 16px;font-size:14px}
+  #brief{gap:12px}
+  #verdict{order:0}#unread{order:1}#assurance{order:2}#ask{order:3}#rag{order:4}#checks{order:5}#intel{order:6}
+  .verdict{display:flex;flex-wrap:wrap;gap:6px 8px;padding:12px}
+  .tierpill{height:auto;min-height:38px;max-width:100%;white-space:normal;padding:6px 14px;font-size:16px;gap:4px}
+  .dom{order:1;flex:1 1 60%;display:flex;align-items:center;min-height:44px;font-size:15px}
+  .posture{order:2;flex:0 0 auto;justify-content:flex-end}
+  .pchip{font-size:12px;height:26px}
+  .exports{order:3;flex:1 0 100%;margin:0;gap:8px;display:grid;grid-template-columns:repeat(3,1fr)}
+  .exports .btn{height:44px;font-size:13px}
+  .panel{padding:12px}
+  h2{font-size:17px;white-space:normal}
+  .phead-right{min-width:0;max-width:100%}
+  .tc-badge{height:auto;min-height:44px;border-radius:22px;padding:0 14px;font-size:13.5px;white-space:normal}
+  .dgroup{margin:16px 0 8px;gap:8px}
+  .dgroup:first-child{margin-top:4px}
+  .dgroup h3{font-size:15.5px;flex:1 0 100%}
+  .dgroup .btn{flex:1 1 100%}
+  .dlist{display:flex;flex-direction:column;gap:6px}
+  .dlist li{position:relative;display:block;min-height:48px;padding:8px 12px;border:0;border-radius:14px;background:var(--raised);box-shadow:var(--raised-shadow);font-size:14px}
+  .dlist li>:last-child{text-align:left}
+  .dlist li>:empty{display:none}
+  .dname{font-size:15px;display:block}
+  .dlist li>:last-child{display:inline}
+  .dinfo{display:inline;margin-right:8px}
+  #unread .dlist li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+  #unread .dname{flex:1 0 100%}
+  #unread .dinfo{display:contents}
+  #unread .dinfo>span{flex:1 0 100%}
+  .dname a{display:block;text-decoration:none}
+  .dname a::after{content:"";position:absolute;inset:0;border-radius:14px}
+  #adoc-body .dlist .src{min-height:0;padding:0;background:none;box-shadow:none;pointer-events:none;font-size:12.5px}
+  .dlist li[data-doc-status="Request access"]{display:flex;flex-wrap:wrap;align-content:center;align-items:center;min-height:44px;padding:6px 12px;column-gap:8px}
+  .dmore{font-size:13.5px}
+  a.src{min-height:44px;min-width:44px;padding:6px 12px;border-radius:14px;font-size:12.5px;line-height:17px;justify-content:center;background:var(--surface)}
+  .dmore a.src{margin:4px 0}
+  .q{padding:10px 12px 10px 6px}
+  .qtext{font-size:14.5px;line-height:20px}
+  .tile{height:auto;min-height:60px;padding:6px 2px}
+  .tile .l{font-size:12px;white-space:normal;line-height:14px}
+  .rag{gap:6px}
+  .filters{display:flex;flex-wrap:wrap;gap:4px;padding:4px}
+  .filters button{flex:1 1 80px;height:44px;font-size:13.5px;border-radius:12px;padding:0 6px}
+  .filters button .mono{font-size:12px}
+  .rows,.intel-rows{gap:6px}
+  .row{grid-template-columns:34px minmax(0,1fr) auto;grid-template-areas:"id name status" "evidence evidence evidence" "sources sources sources";gap:6px 8px;padding:10px}
+  .row .cname{font-size:15px;line-height:19px}
+  .row .st,.ist{font-size:12px;height:26px;justify-self:end}
+  .row .ev,.intel-summary,.check-question{font-size:14px;line-height:20px}
+  .quote{font-size:13px;line-height:18px;display:block;overflow:visible}
+  .check-meta{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 8px}
+  .check-meta .chips,.check-meta .links{display:contents}
+  .check-meta a.src{padding:6px 10px;font-size:12px}
+  .chips:empty,.check-meta.bare{display:none}
+  .chips,.links{gap:8px}
+  .chip{font-size:12px;min-height:24px}
+  .intel-row{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"label label status" "summary summary summary" "conf source source";gap:6px 8px;padding:10px}
+  .intel-row.has-time{grid-template-areas:"label label status" "summary summary summary" "checked checked checked" "conf source source"}
+  .intel-label{font-size:15px}
+  .intel-link{justify-self:end;justify-content:flex-end}
+  .intel-conf .chip{white-space:nowrap}
+  .intel-status{justify-self:end}
+  .intel-label,.qtext,.dmore,.intel-note,.intel-list{overflow-wrap:anywhere}
+  .qbody{display:block}
+  .qmeta{display:inline;margin-right:6px}
+  .q{align-items:flex-start}
+  .qnum{display:none}
+  .q{padding-left:12px}
+  .q-list{gap:8px}
+  .dlist li:active:has(.dname a){background:var(--secondary-soft)}
+  .dname a{color:var(--secondary)}
+  .row[data-s="ASK_VENDOR"]{row-gap:4px}
+  .filters button .mono{opacity:1}
+  .intel-note{font-size:13.5px}
+  .intel-note a,.intel-list a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 4px}
+}
+@media (max-width:360px){
+  .wrap{padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+  .mark{width:30px;height:30px}
+  h1{font-size:16px}
+  .brand{gap:6px}
+  .expbadge{font-size:9.5px;padding:0 5px;letter-spacing:0}
+  .panel,.assess{padding:10px}
+  .row{grid-template-columns:34px minmax(0,1fr);grid-template-areas:"id status" "name name" "evidence evidence" "sources sources"}
+  .intel-row{grid-template-columns:minmax(0,1fr);grid-template-areas:"status" "label" "summary" "conf" "source"}
+  .intel-row.has-time{grid-template-areas:"status" "label" "summary" "checked" "conf" "source"}
+  .intel-link{justify-self:start;justify-content:flex-start}
+  .intel-status{justify-self:start}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  .btn:active{transform:none}
+  .spin{border-color:var(--primary)}
+}
 </style>
 </head>
 <body data-mode="light">
@@ -285,7 +532,7 @@ button:disabled{opacity:.6;cursor:progress}
     <button type="button" class="mode" id="mode" aria-pressed="false" aria-label="Toggle dark mode"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.6" fill="currentColor"/><path d="M10 1.8v2.2M10 16v2.2M1.8 10H4M16 10h2.2M4.2 4.2l1.6 1.6M14.2 14.2l1.6 1.6M4.2 15.8l1.6-1.6M14.2 5.8l1.6-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
   </header>
   <form class="slab assess" id="triage-form" aria-label="Assess a supplier">
-    <label class="input"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><circle cx="8.6" cy="8.6" r="5.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12.8 12.8L17.5 17.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="vendor" value="" spellcheck="false" aria-label="Vendor domain or URL" placeholder="vendor.com" autocomplete="off"></label>
+    <label class="input"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><circle cx="8.6" cy="8.6" r="5.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12.8 12.8L17.5 17.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="vendor" name="vendor" type="text" inputmode="url" enterkeyhint="search" autocapitalize="off" autocorrect="off" value="" spellcheck="false" aria-label="Vendor domain or URL" placeholder="vendor.com" autocomplete="off"></label>
     <div class="switches">
       <button type="button" class="sw" id="ai-applicable" role="switch" aria-checked="true"><span>AI checks</span><span class="track"><span class="thumb"><svg width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></button>
       <button type="button" class="sw" id="sensitive-data" role="switch" aria-checked="false"><span>Sensitive data</span><span class="track"><span class="thumb"><svg width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></button>
@@ -293,31 +540,79 @@ button:disabled{opacity:.6;cursor:progress}
     </div>
     <button type="submit" class="btn btn-primary run" id="run-btn" aria-label="Run Triage &amp; Pull Docs">Run triage</button>
   </form>
-  <div id="loading" class="load hidden" role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span><span id="loading-text">Triaging…</span></div>
+  <div id="loading" class="load hidden" role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span><span id="loading-text">Triaging…</span><span class="load-sub" id="loading-sub" aria-hidden="true">Usually takes 10–25 seconds.</span><span class="load-bar" id="loading-bar" aria-hidden="true"></span></div>
   <div id="error" class="banner hidden" role="alert"></div>
+  <p class="hint" id="hint">Enter a supplier's website to see its public security documents and what to ask for.</p>
   <section id="brief" class="hidden" aria-label="Triage Brief">
     <div class="verdict" id="verdict"></div>
+    <div class="slab panel unread hidden" id="unread" aria-label="Could not read"></div>
     <div class="rag" id="rag" aria-label="Check status"></div>
-    <div class="slab panel" id="ask">
-      <div class="phead"><h2>Ask Vendor<span class="mono" id="qcount">0</span></h2>
-        <button type="button" class="btn btn-tonal" id="copyq"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8.5" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3 10.5V3.8C3 2.8 3.8 2 4.8 2H10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>Copy all</span></button></div>
-      <ol class="q-list" id="qlist"></ol>
+    <div class="slab panel" id="assurance" aria-label="Assurance Documents">
+      <div class="phead">
+        <div class="phead-left"><h2>Documents<span class="mono" id="acount">0</span></h2></div>
+        <div class="phead-right" id="tc-slot"></div>
+      </div>
+      <div id="adoc-body"></div>
     </div>
-    <div class="slab panel" id="checks">
+    <div class="slab panel" id="ask" aria-label="Ask Vendor Pack">
+      <div class="phead">
+        <div class="phead-left"><h2>Ask Vendor<span class="mono" id="qcount">0</span></h2></div>
+        <button type="button" class="btn btn-tonal" id="copyq"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8.5" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3 10.5V3.8C3 2.8 3.8 2 4.8 2H10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>Copy all</span></button>
+      </div>
+      <ol class="q-list" id="qlist"></ol>
+      <div class="empty hidden" id="qempty">No open Ask Vendor gaps or gated document requests for this run.</div>
+    </div>
+    <div class="slab panel" id="checks" aria-label="Checks">
       <div class="phead"><h2>Checks</h2><div class="filters" id="filters" role="group" aria-label="Filter checks"></div></div>
       <div class="rows" id="rows"></div>
     </div>
-  </section>
-  <section id="library" class="slab panel hidden" aria-label="Pulled Public Documentation Library">
-    <div class="phead"><h2>Documentation Library</h2><div class="cats" id="cats" role="group" aria-label="Filter documents"></div></div>
-    <div id="docs"></div>
+    <div class="slab panel" id="intel" aria-label="Intelligence"></div>
   </section>
 </main>
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
   const escapeHtml = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const LABEL = {GREEN:"Green", AMBER:"Amber", RED:"Red", ASK_VENDOR:"Ask Vendor", "N/A":"N/A"};
+  const CONF_LABEL = {high:"High confidence", medium:"Medium confidence", low:"Low confidence"};
+  const FRESH_LABEL = {current:"Current", expiring_soon:"Expiring soon", expired:"Expired", undated:"Undated", unknown:"Unknown"};
+  const INTEL_STATUS_LABEL = {clear:"Clear", info:"Info", watch:"Watch", alert:"Alert", ask_vendor:"Ask Vendor"};
+  const DOC_TYPE_LABEL = {
+    iso27001:"ISO 27001",
+    iso27701:"ISO 27701",
+    iso22301:"ISO 22301",
+    iso9001:"ISO 9001",
+    soc2:"SOC 2",
+    soc3:"SOC 3",
+    cyber_essentials:"Cyber Essentials",
+    csa_star:"CSA STAR",
+    pci_dss:"PCI DSS",
+    pen_test:"Pen Test",
+    cyber_insurance:"Cyber Insurance",
+    dlp_controls:"DLP Controls",
+    incident_response:"Incident Response",
+    bcp_dr:"BCP / DR",
+    vuln_disclosure:"Vuln Disclosure",
+    acceptable_use:"Acceptable Use",
+    encryption_kms:"Encryption & KMS",
+    access_control:"Access Control",
+    secure_sdlc:"Secure SDLC",
+    privacy_dpa:"Privacy / DPA",
+    modern_slavery_esg:"Modern Slavery / ESG"
+  };
+  const SIGNAL_LABEL = {
+    kev_exposure:"CISA KEV Exposure",
+    osv_advisories:"OSV Advisories",
+    security_txt:"security.txt",
+    lookalike_domains:"Lookalike Domains",
+    email_security:"Email Security",
+    tls_hygiene:"TLS Hygiene",
+    status_incidents:"Status Incidents",
+    ics_advisories:"ICS Advisories",
+    hibp_breaches:"HIBP Breaches",
+    regulatory_actions:"Regulatory Actions"
+  };
   const SHORT = {
     C01:"Certifications & Attestations",
     C02:"Data Residency & Transfers",
@@ -349,13 +644,33 @@ button:disabled{opacity:.6;cursor:progress}
   };
   const CAT_ORDER = ["Trust & Certs","Privacy & Legal","Status & Ops"];
 
+  const BRIEF_Q = {"C01":["most recent third-party penetration test executive summary","Share the latest SOC 2 Type II report, ISO certificates with scope, and pen test summary (under NDA)?"],"C02":["which lawful cross-border transfer mechanism applies","Where is our data hosted and processed? Is UK/EU residency available, and which transfer mechanism applies?"],"C03":["UK International Data Transfer Addendum","Will they sign a DPA covering GDPR, UK GDPR, EU SCCs and the UK Addendum?"],"C04":["binding contractual SLA (in hours)","What is the contractual breach notification SLA in hours?"],"C05":["without requiring an enterprise-only upgrade","Are SSO, enforced MFA, SCIM and RBAC included on our plan?"],"C06":["customer-managed keys (CMEK)","Which encryption standards and key rotation apply? Are customer-managed keys supported?"],"C07":["how frequently are disaster recovery failovers tested","What are the uptime SLA, RTO and RPO, and how often is failover tested?"],"C08":["published patch-remediation SLAs","Is there a disclosure policy, bug bounty and patch SLA by severity?"],"C09":["what root-cause remediation was completed","Any material incidents, breaches or critical CVEs in the past 24 months, and what was fixed?"],"C10":["upon user request or contract termination","What are the retention and deletion times for data, logs and backups?"],"C11":["how can our organisation subscribe and object","Where is the subprocessor list, how much notice of changes, and how do we object?"],"C12":["and is this commitment binding in contract","Is our data excluded from model training by default on our plan, and is that contractual?"],"C13":["what contractual addendum is required","Is ZDR available on our plan? What is excluded, and which addendum is needed?"],"C14":["how are write permissions isolated","Can connectors and tokens be read-only, and how are write permissions isolated?"],"C15":["isolate untrusted external content from privileged actions","What prevents prompt injection and keeps untrusted content from privileged actions?"],"C16":["mandatory human-in-the-loop approval gates","Can admins require human approval before state-changing, external or destructive actions?"],"C17":["can they stream to our SIEM","Do audit logs record every agent action? How long are they kept, and can they reach our SIEM?"],"C18":["can model routing be pinned","Which AI providers get our data? Can routing be pinned, and do they apply ZDR and no training?"],"C19":["cyber insurance certificate with insurer","Share a current cyber insurance certificate: insurer, limit, exclusions, expiry?"],"C20":["which rules block rather than monitor","Where is DLP enforced, and which rules block rather than monitor?"],"C21":["tester, CREST status","Share the latest independent pen test report: tester, CREST status, date, scope, fixes?"],"C22":["exercise its incident response plan","How is incident response documented and tested, and when are customers told of a breach?"]};
+  const media = (q) => typeof window !== "undefined" && !!window.matchMedia && window.matchMedia(q).matches;
+  const compact = () => media("(max-width:900px)");
+  const briefQ = (id, q) => {
+    const b = BRIEF_Q[id];
+    if (!q || !compact()) return q;
+    const cert = q.match(/ references (.+?) on public web pages without a published certificate PDF; please provide/);
+    if (cert) return "Send current certificates for " + cert[1] + ": issuer, number, scope and expiry?";
+    return b && q.includes(b[0]) && (!payload || !payload.result || !payload.result.use_case || payload.result.use_case === "General business evaluation") ? b[1] : q;
+  };
+  const briefGap = (id, s) => {
+    if (!compact()) return s;
+    if (/^No [^.?]*\b(?:was|were) found in the fetched (?:public )?pages\.$|^No \/\.well-known[^.]*\.txt[^.]*was found in the fetched public pages\.$/.test(s)) return "Not found publicly.";
+    const m = s.match(/^(Unknown: the trust centre at \S+ could not be read\. )?No usable public evidence beyond a possible listing, gate or proposed control\.\s*(.*)$/);
+    if (!m) return s;
+    return (m[1] ? "Unknown: trust centre not read." : "No usable public evidence.") + (m[2] ? " " + briefQ(id, m[2]) : "");
+  };
+
   let payload = null;
   let active = "all";
   let cat = "All";
 
   const safeHref = (url) => {
+    const raw = String(url ?? "").trim();
+    if (!raw || !/^https?:\/\//i.test(raw)) return "";
     try {
-      const u = new URL(String(url), location.href);
+      const u = new URL(raw);
       if (u.protocol === "http:" || u.protocol === "https:") return u.href;
     } catch {}
     return "";
@@ -383,6 +698,22 @@ button:disabled{opacity:.6;cursor:progress}
     }
   };
 
+  const briefSource = (url, r) => {
+    const full = shortSource(url);
+    if (!compact() || full === "PDF") return full;
+    try {
+      const u = new URL(url);
+      const host = u.hostname.replace(/^www\./, "");
+      const parts = u.pathname.split("/").filter(Boolean);
+      let last = parts[parts.length - 1] || "";
+      try { last = decodeURIComponent(last); } catch {}
+      last = last.replace(/\.(html?|php|aspx)$/i, "");
+      if (last.length > 20) last = last.slice(0, 19) + "…";
+      if (host === domainOf(r || {})) return "/" + last;
+      return host.length > 24 ? host.slice(0, 23) + "…" : host;
+    } catch { return full; }
+  };
+
   const fileKind = (d) => {
     const ct = String(d.content_type || "").toLowerCase();
     const url = String(d.final_url || d.requested_url || "").split("?")[0].toLowerCase();
@@ -406,17 +737,38 @@ button:disabled{opacity:.6;cursor:progress}
     return { level: tier.level, name };
   };
 
-  const phrase = (f) => {
-    const s = String(f.summary || "").replace(/\s+/g, " ").trim();
-    if (!s) return f.status === "ASK_VENDOR" ? "Not publicly stated" : "—";
-    if (s.length <= 92) return s;
-    return s.slice(0, 90).replace(/\s+\S*$/, "") + "…";
+  const normConfidence = (val) => {
+    const s = String(val || "").trim().toLowerCase();
+    return (s === "high" || s === "medium" || s === "low") ? s : "";
+  };
+
+  const deriveFindingConfidence = (f) => {
+    const explicit = normConfidence(f && f.confidence);
+    if (explicit) return explicit;
+    if (!f || f.status === "N/A") return "";
+    const prov = String(f.provenance || "").trim().toLowerCase();
+    if (prov === "verified primary" || prov === "registry verified") return "high";
+    if (prov === "stated policy" || prov === "public pdf") return "medium";
+    if (prov === "self-claimed" || prov === "trust centre listing" || prov === "vendor web page" || prov === "ask vendor") return "low";
+    return f.status === "ASK_VENDOR" ? "low" : "medium";
+  };
+
+  const confidenceChip = (level) => {
+    const c = normConfidence(level);
+    if (!c) return "";
+    return '<span class="chip conf conf-' + c + '" data-confidence="' + c + '">' + CONF_LABEL[c] + "</span>";
+  };
+
+  const shortChecked = (ts) => {
+    const s = String(ts || "").trim();
+    if (!s) return "—";
+    return s.length > 16 ? s.slice(0, 16).replace("T", " ") : s;
   };
 
   const linkHtml = (url, label) => {
     const href = safeHref(url);
     if (!href) return '<span class="src none">—</span>';
-    return '<a class="src" href="' + escapeHtml(href) + '" target="_blank" rel="noopener noreferrer" title="' + escapeHtml(label) + '">' + escapeHtml(label) + ' <span aria-hidden="true">↗</span></a>';
+    return '<a class="src" href="' + escapeHtml(href) + '" target="_blank" rel="noopener noreferrer" title="' + escapeHtml(url) + '">' + escapeHtml(label) + ' <span aria-hidden="true">↗</span></a>';
   };
 
   const pill = (s) => {
@@ -424,6 +776,38 @@ button:disabled{opacity:.6;cursor:progress}
     const cls = s === "N/A" ? "NA" : key;
     return '<span class="st ' + escapeHtml(cls) + '"><i></i>' + escapeHtml(LABEL[s] || s) + '</span>';
   };
+
+  function buildAskVendorPack(r) {
+    const items = [], seen = new Set();
+    for (const q of (Array.isArray(r.follow_up_questions) ? r.follow_up_questions : [])) {
+      if (!q || !q.question) continue;
+      const text = String(q.question).trim();
+      if (seen.has(text.toLowerCase())) continue;
+      seen.add(text.toLowerCase());
+      items.push({ code: String(q.check_id || ""), question: text });
+    }
+    return items;
+  }
+
+  const centreOf = (r) => (r.trust_centre && typeof r.trust_centre === "object") ? r.trust_centre : {};
+
+  function accessRequest(r) {
+    const tc = centreOf(r);
+    if (tc.access_request) return String(tc.access_request);
+    const titles = [...new Set((Array.isArray(tc.gated_documents) ? tc.gated_documents : []).filter(Boolean).map((g) => String(g.title || g.type || "").trim()).filter(Boolean))];
+    return titles.length ? "Please provide access to the following documents" + (safeHref(tc.url) ? " listed at " + tc.url : "") + ":\n" + titles.map((t) => "- " + t).join("\n") : "";
+  }
+
+  function fullAsk(r) {
+    const req = accessRequest(r);
+    return (req ? [{ code: "", question: req }] : []).concat(buildAskVendorPack(r));
+  }
+
+  function formatAskPackForCopy(r, items) {
+    const lines = ["Ask Vendor — " + (r.vendor_name || domainOf(r) || "Supplier") + (r.vendor_url ? " (" + r.vendor_url + ")" : ""), ""];
+    items.forEach((item, idx) => lines.push((idx + 1) + ". " + item.question));
+    return lines.join("\n");
+  }
 
   function downloadBlob(name, blob) {
     const a = document.createElement("a");
@@ -480,18 +864,150 @@ button:disabled{opacity:.6;cursor:progress}
     }
   }
 
+  const OLD_STATE = {Verified:"Public document", Found:"Public document", "Self-Claimed":"Vendor claim", Gated:"Request access", Missing:"Not found"};
+  const stateOf = (d) => { const s = String(d.status || "Not found"); return OLD_STATE[s] || s; };
+  const clip = (t, n) => { t = String(t || "").replace(/\s+/g, " ").trim(); return t.length > n ? t.slice(0, n).replace(/\s+\S*$/, "") + "…" : t; };
+  const liItem = (attr, name, info, link) => '<li ' + attr + '><span class="dname">' + name + '</span><span class="dinfo">' + info + '</span><span>' + link + '</span></li>';
+
+  function renderUnread(r) {
+    const tc = centreOf(r);
+    const list = Array.isArray(tc.unread) ? tc.unread : [];
+    const skipped = Array.isArray(tc.skipped) ? tc.skipped : [];
+    const box = $("unread");
+    box.classList.toggle("hidden", !list.length && !skipped.length);
+    box.innerHTML = (list.length || skipped.length) ? '<div class="phead"><h2>' + (list.length ? 'Could not read<span class="mono" id="ucount">' + list.length + '</span>' : 'Incomplete run') + '</h2></div>' +
+      (list.length ? '<ul class="dlist">' + list.map((u) => liItem('data-doc-status="Could not read"', escapeHtml(u.title || "Page"),
+        (compact() ? "<span>" + escapeHtml(String(u.reason || "").replace("The platform's terms do not allow automated reading, so this page was not read.", "Platform terms bar automated reading.")) + "</span>" : escapeHtml(u.reason || "")) + (safeHref(u.terms_url) ? " " + linkHtml(u.terms_url, "Terms") : ""), linkHtml(u.url, shortSource(u.url)))).join("") + '</ul>' +
+        '<p class="dmore">' + (compact() ? "Check these yourself." : "Open these before treating anything below as missing.") + '</p>' : "") +
+      (skipped.length ? '<p class="dmore">Skipped in this run: ' + escapeHtml(skipped.join(", ")) + '.</p>' : "") : "";
+  }
+
+  function docRow(d, state) {
+    const label = String(d.label || DOC_TYPE_LABEL[d.type] || d.type || "Document").trim();
+    const name = state === "Vendor claim" ? label : (String(d.title || "").trim() || label);
+    const key = (t) => t.toLowerCase().replace(/[^a-z0-9]/g, "").replace("iec", "");
+    const bits = [];
+    if (d.type !== "other" && /^(iso|soc|pen_|cyber_|csa_|pci|dpa)/.test(d.type || "") && !key(name).includes(key(label)) && !/^data processing/i.test(name) && !/pen.?test|pentest/i.test(name)) bits.push(escapeHtml(label));
+    for (const v of [d.issuer, d.identifier, d.issued && "Dated " + d.issued, d.period, d.freshness !== "expired" && d.expires && "Expires " + d.expires]) if (v) bits.push(escapeHtml(v));
+    if (d.freshness === "expired") bits.unshift('<span class="bad">Expired' + (d.expires ? " " + escapeHtml(d.expires) : "") + '</span>');
+    else if (d.freshness === "expiring_soon") bits.push('<span class="bad">' + FRESH_LABEL[d.freshness] + '</span>');
+    if (d.scope) bits.push("Scope: " + escapeHtml(clip(d.scope, compact() ? 90 : 140)));
+    if (state === "Vendor claim" || d.provenance === "Request form" || /^Listed as publicly/.test(d.summary || "")) bits.push(escapeHtml(clip(d.summary, compact() ? 90 : 170)));
+    const href = safeHref(d.url);
+    const head = href ? '<a href="' + escapeHtml(href) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(name) + '</a>' : escapeHtml(name);
+    return liItem('data-doc-type="' + escapeHtml(d.type || "") + '" data-doc-status="' + state + '"', head, bits.filter(Boolean).join(" · "),
+      href && state !== "Request access" ? linkHtml(d.url, shortSource(d.url)) : "");
+  }
+
+  function renderAssurance(r) {
+    const docs = (Array.isArray(r.assurance_documents) ? r.assurance_documents : []).filter(Boolean);
+    const tc = centreOf(r);
+    const of = (s) => docs.filter((d) => stateOf(d) === s);
+    const held = of("Public document"), ask = of("Request access"), claims = of("Vendor claim"), none = of("Not found");
+    $("acount").textContent = String(held.length + ask.length);
+    const tcHref = safeHref(tc.url);
+    $("tc-slot").innerHTML = tcHref ? '<a class="tc-badge" href="' + escapeHtml(tcHref) + '" target="_blank" rel="noopener noreferrer"><span class="tc-dot" aria-hidden="true"></span><span>' + escapeHtml(tc.platform ? String(tc.platform).split(" ")[0] + " trust centre" : "Trust centre") + '</span><span aria-hidden="true">↗</span></a>' : "";
+    const group = (title, list, s, extra) => list.length ? '<div class="dgroup"><h3>' + title + '<span class="mono">' + list.length + '</span></h3>' + (extra || "") + '</div><ul class="dlist">' + list.map((d) => docRow(d, s)).join("") + '</ul>' : "";
+    let html = group("Public documents", held, "Public document") +
+      group("Request access", ask, "Request access", (ask.length && safeHref(ask[0].url) ? linkHtml(ask[0].url, shortSource(ask[0].url)) : "") +
+        (accessRequest(r) ? '<button type="button" class="btn btn-tonal" data-copy="request"><span>Copy request</span></button>' : "")) +
+      group("Vendor claims, no document", claims, "Vendor claim");
+    if (!held.length && !ask.length) html = '<div class="empty">No assurance documents found. <strong>Ask Vendor</strong> for certificates, audit reports and policies.</div>' + html;
+    const denials = Array.isArray(tc.denials) ? tc.denials : [];
+    if (denials.length) html += '<p class="dmore"><b>Stated as not in place:</b> ' + denials.filter((x, i) => denials.findIndex((y) => y.summary === x.summary) === i).map((x) => escapeHtml(clip(x.summary, 140)) + " " + linkHtml(x.url, "source")).join("; ") + '</p>';
+    if (none.length) html += '<p class="dmore"><b>' + ((tc.unread || []).length ? "Not found in what could be read:" : "Not found:") + '</b> ' + escapeHtml(none.map((d) => d.label || DOC_TYPE_LABEL[d.type] || d.type).join(", ")) + '.</p>';
+    $("adoc-body").innerHTML = html;
+  }
+
+  function renderIntel(r) {
+    const box = $("intel");
+    box.classList.remove("hidden");
+    const intel = (r.intelligence && typeof r.intelligence === "object") ? r.intelligence : null;
+    const signals = (intel && Array.isArray(intel.signals)) ? intel.signals : [];
+    const h = r.breach_history;
+    const a = (u, label) => {
+      const href = safeHref(u);
+      return href ? '<a href="' + escapeHtml(href) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(label) + "</a>" : escapeHtml(label);
+    };
+
+    const checkedHeader = (intel && intel.checked_at) || (h && h.checked_at) || "";
+    const headHtml =
+      '<div class="phead">' +
+        '<div class="phead-left"><h2>Intelligence<span class="mono" id="icount">' + escapeHtml(signals.length || (h ? 1 : 0)) + "</span></h2></div>" +
+        '<div class="phead-right"><span class="chip unscored-chip">Not scored</span>' +
+        (checkedHeader ? '<span class="mono intel-checked">Checked ' + escapeHtml(shortChecked(checkedHeader)) + "</span>" : "") +
+        "</div>" +
+      "</div>";
+
+    if (signals.length > 0) {
+      const ORDER = {alert:0, watch:1, clear:2, info:3, ask_vendor:4};
+      const rowsHtml = [...signals].sort((x, y) => (ORDER[x.status] ?? 4) - (ORDER[y.status] ?? 4)).map((s) => {
+        const stRaw = String(s.status || "ask_vendor").trim().toLowerCase();
+        const stKey = INTEL_STATUS_LABEL[stRaw] ? stRaw : "ask_vendor";
+        const label = String(s.label || SIGNAL_LABEL[s.id] || s.id || "Signal").trim();
+        const summary = String(s.summary || "").replace(/\s+/g, " ").trim() || "No details returned — Ask Vendor.";
+        const checked = shortChecked(s.checked_at || (intel && intel.checked_at));
+        const url = String(s.url || "").trim();
+        return '<article class="intel-row raised" data-signal="' + escapeHtml(s.id || "") + '" data-ist="' + stKey + '">' +
+          '<div class="intel-label">' + escapeHtml(label) + "</div>" +
+          '<div class="intel-status"><span class="ist ist-' + stKey + '"><i></i>' + escapeHtml(INTEL_STATUS_LABEL[stKey]) + "</span></div>" +
+          '<div class="intel-conf">' + (confidenceChip(s.confidence) || '<span class="chip conf conf-low">Low confidence</span>') + "</div>" +
+          '<p class="intel-summary">' + escapeHtml(compact() ? clip(summary, 200) : summary) + "</p>" +
+          '<div class="intel-link">' + (url ? linkHtml(url, briefSource(url, r)) : '<span class="src none">—</span>') + "</div>" +
+        "</article>";
+      }).join("");
+
+      let noteHtml = '';
+      if (h && h.provider_url) {
+        const src = a(h.provider_url, "Have I Been Pwned") + " · " + a(h.source_url, "catalogue") + " · " + a(h.licence_url, "CC BY 4.0");
+        noteHtml += '<p class="intel-note">Breach catalogue attribution: ' + src + ".</p>";
+      }
+      box.innerHTML = headHtml + '<div class="intel-rows">' + rowsHtml + "</div>" + noteHtml;
+      return;
+    }
+
+    if (h) {
+      const src = a(h.provider_url, "Have I Been Pwned") + " · " + a(h.source_url, "catalogue") + " · " + a(h.licence_url, "CC BY 4.0");
+      const matches = h.matches || [];
+      const stKey = matches.length ? "watch" : "ask_vendor";
+      const conf = matches.length ? "high" : "low";
+      let summaryText;
+      let matchList = "";
+      if (matches.length) {
+        summaryText = "Verified catalogue records for " + (h.domain || "domain") + " (" + matches.length + "). Confirm historical ownership, impact and remediation with the supplier.";
+        matchList = '<ul class="intel-list">' + matches.map((m) => "<li>" + escapeHtml(m.name) + " — breach date " + escapeHtml(m.breach_date) + " (" + a(m.source_url, "source") + ")</li>").join("") + "</ul>";
+      } else {
+        const reasons = {
+          no_verified_match: "No eligible exact domain match in the public catalogue. This cannot rule out incidents.",
+          invalid_domain: "No usable supplier domain.",
+          unavailable: "Catalogue unavailable or unreadable."
+        };
+        summaryText = (reasons[h.reason] || "No breach history available.") + " Request incident history and remediation details.";
+      }
+      const rowHtml =
+        '<article class="intel-row has-time raised" data-signal="hibp_breaches" data-ist="' + stKey + '">' +
+          '<div class="intel-label">HIBP Breaches</div>' +
+          '<div class="intel-status"><span class="ist ist-' + stKey + '"><i></i>' + escapeHtml(INTEL_STATUS_LABEL[stKey]) + "</span></div>" +
+          '<div class="intel-conf">' + confidenceChip(conf) + "</div>" +
+          '<p class="intel-summary">' + escapeHtml(summaryText) + "</p>" +
+          '<span class="intel-time mono">' + escapeHtml(shortChecked(h.checked_at)) + "</span>" +
+          '<div class="intel-link">' + linkHtml(h.source_url, shortSource(h.source_url)) + "</div>" +
+        "</article>";
+      box.innerHTML = headHtml + '<div class="intel-rows">' + rowHtml + "</div>" + matchList +
+        '<p class="intel-note">Source: ' + src + " · Unscored by default; informs review without changing the rubric score.</p>";
+      return;
+    }
+
+    box.innerHTML = headHtml +
+      '<div class="empty">No public intelligence signals captured for this run — <strong>Ask Vendor</strong> for incident history and external security posture disclosures.</div>';
+  }
+
   function renderVerdict(r) {
     const t = tierText(r.tier || {});
     const domain = domainOf(r);
     const href = safeHref(r.vendor_url);
     const chips = [];
-    const tls = r.tls_posture && r.tls_posture.tls_version;
-    if (tls) chips.push(String(tls).replace(/^TLSv/i, "TLS "));
-    const dmarc = r.dns_posture && r.dns_posture.dmarc_policy;
-    if (dmarc && dmarc !== "missing") chips.push("DMARC " + dmarc);
     if (r.elapsed_seconds != null) chips.push(Number(r.elapsed_seconds).toFixed(1) + "s");
-    const pdfs = (r.fetch_counts && r.fetch_counts.pdf) || 0;
-    chips.push(pdfs + " PDF" + (pdfs === 1 ? "" : "s"));
     const escPill = r.tier && r.tier.auto_escalated ? '<span class="escpill">Auto-escalated</span>' : "";
     $("verdict").innerHTML =
       '<svg class="blob" viewBox="0 0 200 200" aria-hidden="true"><path fill="var(--primary)" fill-opacity=".18" d="M100 6c22-6 30 14 46 16s34-10 42 8-6 30 2 44 22 22 14 40-28 14-36 28-2 34-20 40-30-10-46-6-30 18-46 6-8-30-18-42S8 118 14 100s22-18 28-34-4-34 12-44 28 4 46-16z"/></svg>' +
@@ -513,10 +1029,20 @@ button:disabled{opacity:.6;cursor:progress}
   }
 
   function renderQuestions(r) {
-    const qs = r.follow_up_questions || [];
-    $("qcount").textContent = String(qs.length);
-    $("ask").classList.toggle("hidden", qs.length === 0);
-    $("qlist").innerHTML = qs.map((q, i) => '<li class="q raised"><span class="qnum mono">' + (i + 1) + '</span><span class="qid">' + escapeHtml(q.check_id) + "</span><span>" + escapeHtml(q.question) + "</span></li>").join("");
+    const items = buildAskVendorPack(r);
+    $("qcount").textContent = String(items.length);
+    $("copyq").disabled = fullAsk(r).length === 0;
+    $("qempty").classList.toggle("hidden", items.length > 0);
+    $("qlist").classList.toggle("hidden", items.length === 0);
+    $("qlist").innerHTML = items.map((item, i) => {
+      return '<li class="q raised" data-qkind="gap">' +
+        '<span class="qnum mono">' + (i + 1) + "</span>" +
+        '<div class="qbody">' +
+          '<div class="qmeta"><span class="qid">' + escapeHtml(item.code) + "</span></div>" +
+          '<span class="qtext">' + escapeHtml(briefQ(item.code, item.question)) + "</span>" +
+        "</div>" +
+      "</li>";
+    }).join("");
   }
 
   function renderChecks() {
@@ -536,15 +1062,17 @@ button:disabled{opacity:.6;cursor:progress}
     }
     const questions = new Map();
     for (const [id, q] of Object.entries((payload && payload.check_questions) || {})) questions.set(id, q);
-    for (const q of r.follow_up_questions || []) questions.set(q.check_id, q.question);
+    for (const q of r.follow_up_questions || []) questions.delete(q.check_id);
 
     $("rows").innerHTML = list.length ? list.map((c) => {
       const srcs = [...new Set((c.source_urls || []).filter(Boolean))];
-      const summary = String(c.summary || "").replace(/\s+/g, " ").trim();
+      const full = String(c.summary || "").replace(/\s+/g, " ").trim();
+      const summary = c.status === "ASK_VENDOR" ? briefGap(c.check_id, full) : full;
       const snippet = String(c.evidence_snippet || "").replace(/\s+/g, " ").trim();
       const question = c.status === "ASK_VENDOR" ? (c.question || questions.get(c.check_id) || "") : "";
       const provenance = c.provenance || (c.status === "ASK_VENDOR" ? "Ask Vendor" : "");
       const provClass = {"Verified Primary":"verified","Stated Policy":"stated","Self-Claimed":"claimed"}[provenance] || "";
+      const conf = deriveFindingConfidence(c);
       let fresh = "";
       const matching = (r.policy_freshness || []).filter((f) => srcs.includes(f.url));
       const policy = matching.find((f) => f.stale) || matching[0];
@@ -566,53 +1094,31 @@ button:disabled{opacity:.6;cursor:progress}
         const label = date ? (stale ? "Stale · " : "") + date + (age !== null && Number.isFinite(age) ? " · " + age + " mo" : "") : note;
         fresh = '<span class="chip fresh' + (stale ? ' stale' : '') + '" title="' + escapeHtml(note || label) + '">' + escapeHtml(label) + '</span>';
       }
-      const links = srcs.map((u) => {
-        const label = pdfUrls.has(u) ? "PDF" : shortSource(u);
+      const labels = srcs.map((u) => pdfUrls.has(u) ? "PDF" : briefSource(u, r));
+      const links = srcs.map((u, i) => {
+        let label = labels[i];
+        if (compact() && label !== "PDF" && labels.indexOf(label) !== labels.lastIndexOf(label)) {
+          try {
+            const parts = new URL(u).pathname.split("/").filter(Boolean);
+            const longer = "/" + parts.slice(-2).join("/");
+            label = parts.length > 1 ? (longer.length > 26 ? longer.slice(0, 25) + "…" : longer) : label + " " + (i + 1);
+          } catch {}
+        }
         return linkHtml(u, label);
       }).join("");
       return '<article class="row raised" data-s="' + escapeHtml(c.status) + '" data-check="' + escapeHtml(c.check_id) + '">' +
         '<div class="check-id"><span class="cid">' + escapeHtml(c.check_id) + '</span>' +
         '<div class="check-title"><h3 class="cname" title="' + escapeHtml(c.name) + '">' + escapeHtml(SHORT[c.check_id] || c.name) + '</h3>' + pill(c.status) + '</div></div>' +
         '<div class="evidence"><p class="ev">' + escapeHtml(summary || (c.status === "ASK_VENDOR" ? "Not publicly stated" : "—")) + '</p>' +
-        (snippet && snippet !== summary ? '<blockquote class="quote" title="' + escapeHtml(snippet) + '">“' + escapeHtml(snippet) + '”</blockquote>' : '') +
-        (question ? '<p class="check-question"><b>Ask:</b> ' + escapeHtml(question) + '</p>' : '') +
+        (snippet && snippet !== summary ? '<blockquote class="quote" title="' + escapeHtml(snippet) + '">“' + escapeHtml(compact() ? clip(snippet, 90) : snippet) + '”</blockquote>' : '') +
+        (question ? '<p class="check-question"><b>Ask:</b> ' + escapeHtml(briefQ(c.check_id, question)) + '</p>' : '') +
         '</div>' +
-        '<div class="check-meta"><div class="chips">' +
-        (provenance ? '<span class="chip prov ' + provClass + '">' + escapeHtml(provenance) + '</span>' : '') + fresh +
+        '<div class="check-meta' + (provClass || fresh || links ? "" : " bare") + '"><div class="chips">' +
+        (provClass ? '<span class="chip prov ' + provClass + '" data-confidence="' + escapeHtml(conf) + '">' + escapeHtml(provenance) + '</span>' : '') +
+        fresh +
         '</div>' + (links ? '<div class="links">' + links + '</div>' : '') + '</div>' +
         '</article>';
     }).join("") : '<div class="empty">No checks</div>';
-  }
-
-  function renderLibrary() {
-    const docs = (payload && payload.result && payload.result.documents) || [];
-    const groups = [];
-    const seen = new Set();
-    for (const name of CAT_ORDER) { groups.push(name); seen.add(name); }
-    for (const d of docs) {
-      const g = docCategory(d);
-      if (!seen.has(g)) { groups.push(g); seen.add(g); }
-    }
-    const present = groups.filter((g) => docs.some((d) => docCategory(d) === g));
-    const pills = ["All", ...present];
-    if (cat !== "All" && !present.includes(cat)) cat = "All";
-    $("cats").innerHTML = pills.map((c) => {
-      const n = c === "All" ? docs.length : docs.filter((d) => docCategory(d) === c).length;
-      return '<button type="button" class="cat" data-c="' + escapeHtml(c) + '" aria-pressed="' + (c === cat) + '">' + escapeHtml(c) + ' <span class="mono">' + n + "</span></button>";
-    }).join("");
-    const shown = present.filter((c) => cat === "All" || c === cat);
-    $("docs").innerHTML = shown.map((c) => '<div class="group"><div class="group-h">' + escapeHtml(c) + '</div><div class="docs">' +
-      docs.filter((d) => docCategory(d) === c).map((d) => {
-        const url = d.final_url || d.requested_url || "";
-        const kind = fileKind(d);
-        const title = d.title || shortSource(url) || url;
-        const href = safeHref(url);
-        const status = d.http_status == null ? (d.outcome || "—") : String(d.http_status);
-        const link = href
-          ? '<a class="dlink" href="' + escapeHtml(href) + '" target="_blank" rel="noopener noreferrer" title="' + escapeHtml(url) + '">' + escapeHtml(shortSource(url)) + " ↗</a>"
-          : '<span class="dlink">' + escapeHtml(shortSource(url)) + "</span>";
-        return '<div class="doc raised"><span class="ftype ' + kind + '">' + kind + '</span><span class="dtitle">' + escapeHtml(title) + '</span><span class="dmeta"><span class="dstat mono">' + escapeHtml(status) + "</span>" + link + "</span></div>";
-      }).join("") + "</div></div>").join("") || '<div class="empty">No documents</div>';
   }
 
   function showPayload(data) {
@@ -623,10 +1129,17 @@ button:disabled{opacity:.6;cursor:progress}
     renderVerdict(r);
     renderRag(r);
     renderQuestions(r);
+    renderUnread(r);
+    renderAssurance(r);
+    renderIntel(r);
     renderChecks();
-    renderLibrary();
     $("brief").classList.remove("hidden");
-    $("library").classList.remove("hidden");
+    if ($("hint")) $("hint").classList.add("hidden");
+  }
+
+  function reveal(id) {
+    const el = $(id);
+    if (el && el.scrollIntoView && compact()) el.scrollIntoView({ block: "start", behavior: media("(prefers-reduced-motion:reduce)") ? "auto" : "smooth" });
   }
 
   function setError(msg) {
@@ -634,6 +1147,7 @@ button:disabled{opacity:.6;cursor:progress}
     if (!msg) { el.classList.add("hidden"); el.textContent = ""; return; }
     el.textContent = msg;
     el.classList.remove("hidden");
+    reveal("error");
   }
 
   document.querySelectorAll(".sw").forEach((s) => {
@@ -645,18 +1159,86 @@ button:disabled{opacity:.6;cursor:progress}
     b.dataset.mode = dark ? "dark" : "light";
     $("mode").setAttribute("aria-pressed", dark);
   };
-  $("copyq").onclick = async (e) => {
-    const b = e.currentTarget.querySelector("span");
-    const qs = (payload && payload.result && payload.result.follow_up_questions) || [];
-    const text = qs.map((q, i) => (i + 1) + ". [" + q.check_id + "] " + q.question).join("\n");
-    try { await navigator.clipboard.writeText(text); } catch {}
+  let toastTimer = 0;
+  function toast(msg) {
+    const t = $("toast");
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.remove("hidden");
+    if (typeof clearTimeout === "function") clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.add("hidden"), 2400);
+  }
+  function legacyCopy(text) {
+    if (!document.execCommand) return false;
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.cssText = "position:fixed;top:0;left:0;opacity:0;font-size:16px";
+    document.body.appendChild(ta);
+    const fill = (e) => { if (e.clipboardData) { e.clipboardData.setData("text/plain", text); e.preventDefault(); } };
+    document.addEventListener("copy", fill);
+    let ok = false;
+    try {
+      ta.focus({ preventScroll: true });
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      ok = document.execCommand("copy");
+    } catch {}
+    document.removeEventListener("copy", fill);
+    ta.remove();
+    return ok;
+  }
+  async function copyText(text, b) {
+    const host = b.closest ? b.closest("button") : null;
+    let ok = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      }
+    } catch {}
+    if (!ok) ok = legacyCopy(text);
+    const label = b.dataset.label || (b.dataset.label = b.textContent);
+    if (!ok) {
+      toast("Couldn't copy. Select the text below.");
+      const anchor = host && host.parentElement;
+      if (anchor && anchor.insertAdjacentElement) {
+        const box = document.createElement("textarea");
+        box.className = "copybox";
+        box.readOnly = true;
+        box.value = text;
+        box.setAttribute("aria-label", "Text to copy");
+        const old = anchor.nextElementSibling;
+        if (old && old.classList.contains("copybox")) old.remove();
+        anchor.insertAdjacentElement("afterend", box);
+        box.focus();
+        box.setSelectionRange(0, text.length);
+      }
+      return;
+    }
     b.textContent = "Copied";
-    setTimeout(() => { b.textContent = "Copy all"; }, 1400);
+    if (host) host.classList.add("copied");
+    toast("✓ Copied to clipboard");
+    setTimeout(() => { b.textContent = label; if (host) host.classList.remove("copied"); }, 2400);
+  }
+  $("copyq").onclick = (e) => {
+    const r = (payload && payload.result) || {};
+    const items = fullAsk(r);
+    if (items.length) return copyText(formatAskPackForCopy(r, items), e.currentTarget.querySelector("span"));
+  };
+  $("adoc-body").onclick = (e) => {
+    const b = e.target.closest("[data-copy]");
+    if (b && payload) return copyText(accessRequest(payload.result || {}), b.querySelector("span"));
   };
   const setF = (e) => { const b = e.target.closest("[data-f]"); if (b) { active = b.dataset.f; renderChecks(); } };
   $("filters").onclick = setF;
-  $("rag").onclick = setF;
-  $("cats").onclick = (e) => { const b = e.target.closest("[data-c]"); if (b) { cat = b.dataset.c; renderLibrary(); } };
+  $("rag").onclick = (e) => { setF(e); if (e.target.closest("[data-f]")) reveal("checks"); };
+  if (typeof window !== "undefined" && window.matchMedia) {
+    const mq = window.matchMedia("(max-width:900px)");
+    const again = () => { if (payload) { const keep = active; showPayload(payload); active = keep; renderChecks(); } };
+    if (mq.addEventListener) mq.addEventListener("change", again);
+    if (media("(prefers-color-scheme:dark)")) $("mode").onclick();
+  }
   $("brief").addEventListener("click", async (e) => {
     const x = e.target.closest("[data-x]");
     if (!x) return;
@@ -664,15 +1246,44 @@ button:disabled{opacity:.6;cursor:progress}
     catch (err) { setError(err.message || "Export failed"); }
   });
 
+  function startProgress() {
+    const sub = $("loading-sub"), bar = $("loading-bar");
+    if (!sub || !bar || typeof setInterval !== "function") return () => {};
+    const t0 = Date.now();
+    const tick = () => {
+      const s = Math.floor((Date.now() - t0) / 1000);
+      sub.textContent = s + "s · " + (s < 25 ? "reading public pages, usually under 25s" : "taking longer than usual, still working");
+      bar.style.width = Math.min(95, 100 * (1 - Math.exp(-(s + 1) / 12))).toFixed(0) + "%";
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }
+  function friendly(err) {
+    const m = String((err && err.message) || "");
+    if (/^(Failed to fetch|Load failed|NetworkError)/i.test(m)) return "Couldn't reach the server. Check your connection and try again.";
+    if (/^HTTP 5|^HTTP 429/.test(m)) return "The server couldn't finish this run (" + m + "). Try again in a moment.";
+    return m || "Triage failed. Try again.";
+  }
+
   $("triage-form").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const vendor = $("vendor").value.trim();
+    const input = $("vendor");
+    const vendor = input.value.trim();
     if (!vendor) { setError("Enter a vendor domain."); return; }
     const btn = $("run-btn");
+    if (btn.disabled) return;
+    if (input.blur) input.blur();
     btn.disabled = true;
+    btn.textContent = "Running…";
     setError("");
+    if ($("hint")) $("hint").classList.add("hidden");
+    if (compact()) $("brief").classList.add("hidden");
     $("loading").classList.remove("hidden");
     $("loading-text").textContent = "Triaging " + vendor + "…";
+    const stop = startProgress();
+    reveal("loading");
+    let done = false;
     try {
       const resp = await fetch("/api/triage", {
         method: "POST",
@@ -684,15 +1295,22 @@ button:disabled{opacity:.6;cursor:progress}
           ai_applicable: $("ai-applicable").getAttribute("aria-checked") === "true"
         })
       });
-      const data = await resp.json();
+      let data;
+      try { data = await resp.json(); }
+      catch { throw new Error(resp.status === 504 ? "The run took too long. Try again." : "HTTP " + (resp.status || 500)); }
       if (!resp.ok) throw new Error(data.error || ("HTTP " + resp.status));
       showPayload(data);
+      done = true;
     } catch (err) {
-      setError(err.message || "Triage failed");
+      if (payload) $("brief").classList.remove("hidden");
+      setError(friendly(err));
     } finally {
+      stop();
       btn.disabled = false;
+      btn.textContent = "Run triage";
       $("loading").classList.add("hidden");
     }
+    if (done) reveal("brief");
   });
 })();
 </script>

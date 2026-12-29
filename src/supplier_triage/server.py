@@ -16,7 +16,12 @@ import uuid
 from typing import Any
 
 from .collector import normalise_vendor_input, ssrf_block_reason
+from .breaches import BreachCatalogue
 from .engine import run_triage
+import os
+from . import browser
+from .collector import pdf_reader
+from .evaluator import assurance_rubric
 from .models import TriageResult
 from .renderer import build_document_bundle_zip, render_html, render_markdown
 from .questions import questions_for_missing_evidence
@@ -147,7 +152,19 @@ class TriageWebApp:
         self.store = RunStore()
         self.rubric_cache = load_rubric()
         self.index_html_bytes = (WEB_DIR / "index.html").read_bytes()
-        self.execute_triage = triage_fn or run_triage
+        if triage_fn is None:
+            # Web build: public HIBP breach history is ON for every web triage.
+            # One catalogue download is shared across requests handled by this process.
+            catalogue = BreachCatalogue()
+
+            def web_triage(*args: Any, **kwargs: Any) -> TriageResult:
+                kwargs.setdefault("breach_catalogue", catalogue)
+                kwargs.setdefault("include_assurance_checks", True)
+                return run_triage(*args, **kwargs)
+
+            self.execute_triage = web_triage
+        else:
+            self.execute_triage = triage_fn
 
     @staticmethod
     def _json_response(obj: Any, status: int = 200) -> HttpResponse:
@@ -186,10 +203,30 @@ class TriageWebApp:
                 {
                     "status": "ok",
                     "rubric_version": self.rubric_cache.get("version"),
-                    "checks_count": len(self.rubric_cache.get("checks", [])),
+                    "checks_count": len(assurance_rubric(self.rubric_cache)["checks"]),
+                    "pdf_reader": pdf_reader(),
+                    "browser_rendering": browser.available(),
                     "benchmarks_available": len(_list_benchmarks(self.benchmark_dir)),
                 }
             )
+
+        if path.startswith("/api/selftest/"):
+            # GET-only diagnostics for local and preview deployments. Never served in production.
+            if os.environ.get("VERCEL_ENV") == "production" or (os.environ.get("VERCEL") and not os.environ.get("VERCEL_ENV")):
+                return self._json_response({"error": "Not found."}, status=404)
+            vendor = urllib.parse.unquote(path.removeprefix("/api/selftest/"))
+            res = self.handle_post("/api/triage", json.dumps({"vendor": vendor}).encode())
+            if res.status != 200:
+                return res
+            r = json.loads(res.body)["result"]
+            return self._json_response({
+                "vendor": r["vendor_url"], "seconds": r.get("elapsed_seconds"), "pdf_reader": pdf_reader(),
+                "browser_rendering": browser.available(), "checks": r.get("status_counts"),
+                "trust_centre": r.get("trust_centre"),
+                "pdfs": [{"url": d["final_url"], "title": d.get("link_title") or d["title"], **{k: d["pdf_metadata"].get(k) for k in ("text_extractor", "extracted_text_chars", "estimated_pages", "pages_read")}}
+                         for d in r["documents"] if d.get("is_pdf")],
+                "documents": [{k: v for k, v in d.items() if v and k not in ("summary", "gated")} for d in r["assurance_documents"] if d["status"] != "Not found"],
+            })
 
         if path == "/api/rubric":
             return self._json_response(self.rubric_cache)
@@ -330,7 +367,7 @@ class TriageWebApp:
                 autonomous_writes=bool(body.get("autonomous_writes", False)),
                 ai_applicable=bool(body.get("ai_applicable", True)),
                 extra_urls=safe_extra,
-                max_pages=min(int(body.get("max_pages", 18)), 25),
+                max_pages=min(int(body.get("max_pages", 24)), 25),
                 timeout=min(float(body.get("timeout", 6.0)), 15.0),
                 time_budget=min(float(body.get("time_budget", 20.0)), 45.0),
                 include_nvd=bool(body.get("include_nvd", True)),
@@ -341,9 +378,10 @@ class TriageWebApp:
 
         run_id = self.store.put(result)
         result_data = result.to_dict(include_preview=True)
+        active_rubric = assurance_rubric(self.rubric_cache) if len(result_data["findings"]) > len(self.rubric_cache.get("checks", [])) else self.rubric_cache
         payload: dict[str, Any] = {
             "check_questions": questions_for_missing_evidence(
-                result.vendor_name, result.use_case, result_data["findings"], self.rubric_cache
+                result.vendor_name, result.use_case, result_data["findings"], active_rubric
             ),
             "run_id": run_id,
             "benchmark_slug": None,

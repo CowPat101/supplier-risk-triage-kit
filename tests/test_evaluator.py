@@ -81,7 +81,7 @@ class TestEvaluator(unittest.TestCase):
             )
         ]
         findings = {f.check_id: f for f in evaluate_all_checks(self.rubric, docs, ai_applicable=False)}
-        self.assertEqual(findings["C01"].status, "GREEN")
+        self.assertEqual(findings["C01"].status, "AMBER")  # a claim, not a document
         self.assertIn("ISO/IEC 27001", findings["C01"].detected_items)
         self.assertIn("ISO/IEC 27701", findings["C01"].detected_items)
         self.assertIn("ISO 22301", findings["C01"].detected_items)
@@ -188,6 +188,102 @@ class TestEvaluator(unittest.TestCase):
         # Other unpublished checks must stay strictly ASK_VENDOR
         self.assertEqual(findings["C01"].status, "ASK_VENDOR")
         self.assertEqual(findings["C03"].status, "ASK_VENDOR")
+
+    def assert_grade(self, check, expected, text, category="Trust & Security"):
+        doc = _doc("https://example.com/evidence", text, category=category)
+        grade = next(f for f in evaluate_all_checks(self.rubric, [doc]) if f.check_id == check)
+        self.assertEqual(grade.status, expected, text)
+        self.assertEqual(grade.source_urls, [] if expected == "ASK_VENDOR" else [doc.final_url])
+
+    def test_completed_assurance_is_distinct_from_a_host_or_planned_audit(self):
+        self.assert_grade("C01", "ASK_VENDOR", "Our cloud providers hold ISO 27001 certifications.")
+        self.assert_grade("C01", "ASK_VENDOR", "A SOC 2 Type II audit is in progress.")
+        self.assert_grade("C01", "AMBER", "Our SOC 2 Type II audit is in progress. We run annual pen tests.")
+
+    def test_regions_and_safeguards_are_separate_requirements(self):
+        self.assert_grade("C02", "ASK_VENDOR", "The application is hosted in GCP.")
+        self.assert_grade("C02", "AMBER", "Hosted in AWS. We use Standard Contractual Clauses.")
+        self.assert_grade("C02", "AMBER", "Data is stored in the UK. International data transfers")
+        self.assert_grade("C02", "AMBER", "We do not store customer data in the EU. We use SCCs for international transfers.")
+        self.assert_grade("C02", "GREEN", "We store customer data within the UK. We use an IDTA.")
+        self.assert_grade("C03", "AMBER", "Our Data Processing Agreement covers GDPR obligations.")
+        self.assert_grade("C03", "AMBER", "Our DPA includes the Standard Contractual Clauses.")
+        self.assert_grade("C03", "GREEN", "Our GDPR Data Processing Agreement incorporates the UK Addendum.")
+
+    def test_composite_identity_grade_needs_three_current_controls(self):
+        self.assert_grade("C05", "AMBER", "Enterprise customers can use SAML SSO and MFA.")
+        self.assert_grade("C05", "AMBER", "Enterprise accounts support SAML and SCIM. MFA is coming soon.")
+        self.assert_grade("C05", "GREEN", "We provide SAML SSO with 2FA and SCIM.")
+
+    def test_generic_encryption_and_transit_cipher_do_not_prove_storage_cipher(self):
+        for text in (
+            "Data is encrypted in transit and at rest.",
+            "Data is encrypted at rest using AES-256 and in transit with HTTPS.",
+            "We use TLS 1.3 with AES-256 in transit. At rest we use encryption.",
+            "We use HTTPS in transit.",
+            "We use TLS 1.2 in transit. AES-256 at rest is on our roadmap.",
+        ):
+            self.assert_grade("C06", "AMBER", text)
+
+    def test_citations_cover_both_encryption_requirements(self):
+        docs = [_doc(f"https://example.com/security/{i}", "Our service enforces TLS 1.3.") for i in range(4)]
+        docs.append(_doc("https://example.com/privacy", "At rest all stored data is encrypted using AES-256."))
+        grade = next(f for f in evaluate_all_checks(self.rubric, docs) if f.check_id == "C06")
+        self.assertEqual(grade.status, "GREEN")
+        self.assertEqual(set(grade.source_urls), {docs[0].final_url, docs[-1].final_url})
+
+    def test_backups_require_availability_evidence_for_green(self):
+        self.assert_grade("C07", "AMBER", "Production files are backed up weekly.")
+        self.assert_grade("C07", "AMBER", "We run regular backups. Our model accuracy is 99.95%.")
+        self.assert_grade("C07", "GREEN", "Automated daily backups are tested. We offer a 99.95% uptime SLA.")
+
+    def test_deletion_deadline_is_distinct_from_rights_and_response_times(self):
+        self.assert_grade("C10", "AMBER", "You may request that we erase your personal data.")
+        self.assert_grade("C10", "AMBER", "Administrators can configure retention periods.")
+        self.assert_grade("C10", "AMBER", "We retain customer data for 12 months.")
+        self.assert_grade("C10", "AMBER", "Customers may delete their personal data upon request. You have a right to erasure.")
+        self.assert_grade("C10", "ASK_VENDOR", "We acknowledge data deletion requests within 10 days.")
+        self.assert_grade("C10", "ASK_VENDOR", "Browser cookies and data are deleted after 30 days.")
+        self.assert_grade("C10", "GREEN", "Files in the bin are permanently erased after 14 days.")
+        self.assert_grade("C10", "GREEN", "We remove personal data within 2 months of termination.")
+
+    def test_deletion_start_is_not_a_completion_deadline(self):
+        self.assert_grade("C10", "AMBER", "We initiate deletion of account data within 14 days.")
+        self.assert_grade("C10", "AMBER", "Customer data erasure will begin after 10 days.")
+        self.assert_grade("C10", "GREEN", "We start deleting files after 7 days. All files are erased within 45 days.")
+
+    def test_register_table_and_separate_notice_need_local_evidence(self):
+        heading = "Subprocessor (company)\n"
+        notice = "We give advance notice of material changes."
+        self.assert_grade("C11", "ASK_VENDOR", heading + notice, "Subprocessors")
+        self.assert_grade("C11", "GREEN", heading + "Amazon Web Services\n" + notice, "Subprocessors")
+        self.assert_grade("C11", "AMBER", "We use the following subprocessors: Example Cloud.\n" + notice)
+        self.assert_grade("C11", "AMBER", "We give prior notice of changes to our subprocessors.")
+
+    def test_ai_eligibility_and_provider_limitations(self):
+        self.assert_grade("C12", "AMBER", "Some customers are opted out of data training automatically.")
+        self.assert_grade("C13", "ASK_VENDOR", "What is zero data retention (ZDR)?")
+        self.assert_grade("C13", "ASK_VENDOR", "ZDR is not available on this plan.")
+        self.assert_grade("C13", "AMBER", "We use zero data retention where technically supported.")
+        self.assert_grade("C13", "GREEN", "Enterprise plans offer zero data retention.")
+        self.assert_grade("C18", "AMBER", "We rely on third-party AI model providers.")
+
+    def test_register_and_status_quotes_are_extracted_text(self):
+        register = _doc("https://example.com/subprocessors", "Subprocessor list\nOpenAI\nModel hosting",
+                        category="Subprocessors")
+        status = _doc("https://status.example.com", "All systems operational.", category="Resilience & Status")
+        findings = {f.check_id: f for f in evaluate_all_checks(self.rubric, [register, status])}
+        for check, doc in [("C07", status), ("C18", register)]:
+            self.assertEqual(findings[check].source_urls, [doc.final_url])
+            self.assertTrue(findings[check].evidence_snippet)
+            self.assertIn(findings[check].evidence_snippet, " ".join(doc.extracted_text.split()))
+
+    def test_detection_and_export_need_control_evidence(self):
+        self.assert_grade("C15", "GREEN", "This filter detects prompt injection attempts.")
+        self.assert_grade("C15", "ASK_VENDOR", "This tool cannot detect prompt injection attempts.")
+        self.assert_grade("C17", "AMBER", "Audit logs record important events and changes.")
+        self.assert_grade("C17", "AMBER", "Audit logs cannot be exported to your SIEM.")
+        self.assert_grade("C17", "GREEN", "Audit logs can be streamed to a SIEM for monitoring.")
 
     def test_cloud_host_cert_not_falsely_credited_to_vendor(self) -> None:
         docs = [
