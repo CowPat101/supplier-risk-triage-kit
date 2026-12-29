@@ -172,6 +172,40 @@ _STORY = re.compile(r"(?i)^\W*(?:see |learn |read )?how (?!(?:we|our|you|to|do|d
                     r"\bhelped (?!(?:us|our|to|ensure|protect|keep|maintain|shape|inform|drive)\b)[\w.&'-]+ (?:to )?[a-z]+\b|\b(?:case study|customer story|testimonial)\b")
 
 
+# A mention that only describes who is involved in an activity, as in a list of data subjects.
+_INCIDENTAL = re.compile(r"(?i)\b(?:individuals?|persons?|people|users?|employees?|personnel|data subjects?|anyone|those|others|parties|contacts?)\s+"
+                         r"(?:(?:who|that)\s+(?:are|were|is|may be|have been)\s+)?(?:involved|participat\w+|mentioned|named|included|affected|identified|referenced)\s+(?:in|by|during)\b")
+# "X uses AI to help with incident response" describes what a product does.
+_PRODUCT_AID = re.compile(r"(?i)\b(?:uses?|using|leverag\w+|applies|apply)\s+(?:\w+\s+){0,2}(?:ai|artificial intelligence|machine learning|automation|llms?)\s+to\s+(?:help|assist|support|reduce|ease|simplify)\b")
+_SUBJECT_VERB = (r"(?:\s+(?-i:[A-Z][\w&-]*))?(?:,?\s+(?:inc|ltd|llc|limited|gmbh|corp)\.?)?(?:'s)?\s+(?:(?:also|currently|now|already|regularly|annually|periodically|will|shall|does|may)\s+)*"
+                 r"(?:runs?|offers?|provides?|operates?|uses?|applies|adopts?|adopted|follows?|keeps?|retains?|contracts?|hires?|undergoes|takes? out|"
+                 r"purchases?|complies with|adheres to|publishes?|hosts?|sponsors?|funds?|is covered by|is insured|"
+                 r"makes? available|can (?:provide|share|make available)|shares?|discloses?)\b")
+_STATES = re.compile(r"(?i)\b(?:is|are|was|were|be|been)\s+(?:\w+\s+){0,2}(?:available|provided|shared|made available|offered|published|run|managed|in operation)\b|"
+                     r"\b(?:can|may|will|shall) be (?:provided|shared|made available|requested|obtained)\b")
+
+
+def _named_subject(named, before, after):
+    """The supplier's name as the one who has or does the thing, not merely a word in the same clause."""
+    for m in named.finditer(before):
+        tail = before[m.end():]
+        v = re.match(r"(?i)" + _SUBJECT_VERB, tail)
+        rest = tail[v.end():] if v else ""
+        # The control must be what the verb governs, not something mentioned further on.
+        if v and len(rest.split()) <= 8 and not re.search(r"(?i)\bto (?:help|make|let|allow|enable)\b|\bhelp", rest) or re.match(r"(?i)'s\s+(?:[\w-]+\s+){0,3}$", tail) and _STATES.search(after):
+            return True
+    return False
+
+
+def _fragment(sent, named):
+    """The tail of a sentence cut off mid-way: starts in lower case and has no subject or verb of its own."""
+    t = sent.lstrip("•·*-–— ")
+    if not t[:1].islower() or named.match(t) or re.match(r"[\w-]+\.[a-z]{2,}\b", t):
+        return False
+    return not (_FIRST.search(t) or _OWNS.search(t) or _STATES.search(t)
+                or re.search(r"(?i)\b(?:is|are|was|were|been|certified|compliant|audited|attested|accredited|achieved|obtained)\b", t))
+
+
 def names_re_ok(named):
     return named.pattern != "(?!x)x"
 
@@ -221,7 +255,7 @@ def claim_ok(kind, sent, s, e, *, trusted, named, heading=False):
             return ""
     if kind == "pen_test" and (attribution.TEST_PROHIBITION.search(sent) or re.search(r"(?i)\b(?:may|can|permitted to|allowed to) (?:conduct|perform|carry out)|self-service|customer(?:-led|-initiated| initiated)|your (?:own )?(?:pen)|without (?:prior|our)", sent)):
         return ""
-    if _STORY.search(sent):
+    if _STORY.search(sent) or _INCIDENTAL.search(sent[:s][-160:]) or (kind != "dlp_controls" and _PRODUCT_AID.search(before[-120:])):
         return ""
     if _PRODUCT.search(clause) or _OBLIGES_OTHERS.search(clause):
         return ""
@@ -241,7 +275,7 @@ def claim_ok(kind, sent, s, e, *, trusted, named, heading=False):
         return "yes" if (_FIRST.search(clause) or named.search(before[-120:])) and kind in ("pen_test", "cyber_insurance") and _OWNS.search(clause) else ""
     if heading:
         return "yes"
-    return "yes" if (_OWNS.search(clause) or named.search(clause)) else ""
+    return "yes" if (_OWNS.search(clause) or _named_subject(named, before[-160:], after)) else ""
 
 
 def _gated_prose(kind, sent, s, e):
@@ -476,6 +510,8 @@ def scan_claims(text, *, trusted, names=(), headings=False, limit=150000):
                     continue
                 if kind in CONTROLS and kind not in ("pen_test", "cyber_insurance", "dlp_controls"):
                     continue
+            if not heading and _fragment(sent, named):
+                continue
             verdict = claim_ok(kind, sent, s, e, trusted=trusted, named=named, heading=heading)
             if verdict:
                 yield kind, sent, verdict, verdict == "yes" and _gated_prose(kind, sent, s, e)
@@ -743,7 +779,7 @@ def extract_assurance_profile(documents, *, vendor_name="", vendor_url="", timeo
             scan_trusted = trusted
         if role == "subprocessors":
             continue
-        for k, sent, verdict, gated in scan_claims(d.extracted_text, trusted=scan_trusted, names=names, headings=centre or trusted):
+        for k, sent, verdict, gated in scan_claims(_reflow_keep(d.extracted_text), trusted=scan_trusted, names=names, headings=centre or trusted):
             add_claim(k, sent, verdict, gated, url, "Trust centre page" if centre else "Vendor web page", weight)
 
         # Links from trust and legal pages to documents elsewhere.

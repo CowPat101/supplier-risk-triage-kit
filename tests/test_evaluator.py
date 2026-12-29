@@ -81,7 +81,7 @@ class TestEvaluator(unittest.TestCase):
             )
         ]
         findings = {f.check_id: f for f in evaluate_all_checks(self.rubric, docs, ai_applicable=False)}
-        self.assertEqual(findings["C01"].status, "GREEN")
+        self.assertEqual(findings["C01"].status, "AMBER")  # a claim, not a document
         self.assertIn("ISO/IEC 27001", findings["C01"].detected_items)
         self.assertIn("ISO/IEC 27701", findings["C01"].detected_items)
         self.assertIn("ISO 22301", findings["C01"].detected_items)

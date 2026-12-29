@@ -1671,6 +1671,39 @@ def _evaluate_assurance(cfg, profile, bodies):
     return finding
 
 
+def _align_with_rows(cid, finding, rows):
+    """Word a check so it does not present a mere reference as a document the inventory lacks."""
+    public = [r for r in rows if r["status"] == A.PUBLIC]
+    if public:
+        return
+    state = "offered on request" if any(r["status"] == A.GATED for r in rows) else "claimed by the supplier" if rows else ""
+    s, items = finding.summary, list(finding.detected_items)
+    if cid == "C03":
+        if "DPA" in items:
+            items[items.index("DPA")] = "DPA referenced"
+            rest = ", ".join(i for i in items if i != "DPA referenced")
+            s = f"Public pages refer to a DPA and mention {rest}, but no public DPA document was found" + (f" ({state})." if state else ".")
+        else:
+            s = s.replace("Public pages reference a DPA,", "Public pages refer to a DPA (no public DPA document found),")
+    elif cid == "C07":
+        label = f"BCP/DR {state}" if state else "backup or recovery measures"
+        items = [label if i in ("BCP/DR", "BCP/DR disclosures") else i for i in items]
+        s = s.replace("Public pages confirm BCP/DR", f"Public pages describe {label}").replace("BCP/DR disclosures", label)
+    elif cid == "C08" and finding.status == "GREEN":
+        what = ", ".join(items)
+        items = [f"{i} (referenced)" for i in items]
+        s = f"Public pages refer to a disclosure programme ({what}), but no public policy document was found."
+    elif cid == "C11":
+        named = [i for i in items if i not in ("Public Register", "Change Notice")]
+        if not named:
+            # No list was found and no subprocessor was identified: this is a reference only.
+            items = ["Subprocessor list referenced" if i == "Public Register" else i for i in items]
+            s = s.replace("Public subprocessor register and advance change-notification / objection process are documented.",
+                          "Public pages refer to a subprocessor list and describe change notice, but the list itself was not found.")
+            s = s.replace("Public pages evidence a public subprocessor list,", "Public pages refer to a subprocessor list (the list itself was not found),")
+    finding.summary, finding.detected_items = s, items
+
+
 def _c01_kind(item: str) -> str:
     low = item.lower()
     if low.startswith("penetration"):
@@ -1681,52 +1714,107 @@ def _c01_kind(item: str) -> str:
     return ks[0] if ks else ""
 
 
-def _reconcile(cfg, finding: CheckFinding, profile) -> CheckFinding:
+_C01_NAMES = {"iso27001": "ISO/IEC 27001", "iso27701": "ISO/IEC 27701", "iso42001": "ISO/IEC 42001", "pen_test": "Penetration Testing"}
+_C01_ORDER = ["soc2", "iso27001", "iso27701", "iso22301", "iso42001", "cyber_essentials"]
+_TYPE2 = re.compile(r"types?\s*-?\s*(?:(?:i|1)\s*(?:&|and|/|,|\+)\s*(?:type\s*)?)?(?:ii|2)\b|type2", re.I)
+_TYPE1 = re.compile(r"type\s*-?\s*(?:i|1)\b|type1", re.I)
+
+
+def _held(r) -> bool:
+    """A document that was actually opened and read, or an entry in an independent registry."""
+    return r["status"] == A.PUBLIC and r["provenance"] in ("Public PDF", "Public web page", "Registry")
+
+
+def _c01_label(r, bodies, earlier) -> str:
+    kind = r["type"]
+    text = f"{r['title']} {r['summary']} {r.get('period') or ''}"
+    if _held(r):
+        text += " " + bodies.get(r["url"], "")[:20000]
+    if kind == "soc2":
+        if _TYPE2.search(text):
+            return "SOC 2 Type II"
+        if _TYPE1.search(text):
+            return "SOC 2 Type I"
+        # Keep the more specific wording the evaluator read, unless this is the document itself.
+        if not _held(r):
+            for name in ("SOC 2 Type II", "SOC 2 Type I"):
+                if name in earlier:
+                    return name
+        return "SOC 2 (type unspecified)"
+    if kind == "cyber_essentials" and (re.search(r"essentials\s*plus", text, re.I) or (not _held(r) and "Cyber Essentials Plus" in earlier)):
+        return "Cyber Essentials Plus"
+    return _C01_NAMES.get(kind, r["label"])
+
+
+def _c01_from_rows(cfg, finding: CheckFinding, profile, bodies) -> CheckFinding:
+    """Grade C01 from the inventory alone: Green needs a current public ISO 27001 or SOC 2 Type II document."""
+    rows = [r for r in _evidence_rows(profile, *sorted(A.CERTS), "pen_test") if r["url"]]
+    guard = finding.summary.startswith(("[Roadmap guard]", "[Negation guard]"))
+    if not rows:
+        return finding if guard or finding.status not in ("GREEN", "AMBER") else _ask_vendor(cfg, cfg["criteria"]["ASK_VENDOR"])
+    if guard and all(r["type"] == "pen_test" for r in rows):
+        return finding
+    earlier = finding.detected_items if finding.status in ("GREEN", "AMBER") and not guard else []
+
+    def order(r):
+        k = r["type"]
+        return (r["freshness"] == "expired" and _held(r), not _held(r), -A.RANK[r["status"]], _C01_ORDER.index(k) if k in _C01_ORDER else 20 if k == "pen_test" else 10, k)
+
+    groups = {"held": [], "listed": [], "gated": [], "claimed": [], "expired": []}
+    seen, lead, strong = set(), [], False
+    for r in sorted(rows, key=order):
+        label = _c01_label(r, bodies, earlier)
+        if r["type"] in seen:
+            continue
+        seen.add(r["type"])
+        if _held(r) and r["freshness"] == "expired":
+            g = "expired"
+        elif _held(r):
+            g = "held"
+            strong = strong or label in ("ISO/IEC 27001", "SOC 2 Type II")
+        else:
+            g = {A.PUBLIC: "listed", A.GATED: "gated"}.get(r["status"], "claimed")
+        groups[g].append(label)
+        if g == "held" and label in ("ISO/IEC 27001", "SOC 2 Type II"):
+            lead.insert(0, r)
+        else:
+            lead.append(r)
+    say = lambda g: ", ".join(groups[g][:6])
+    parts = []
+    if groups["held"]:
+        parts.append(("Public certificate or report found for " if strong else "Public document found for ") + say("held") + ".")
+    if groups["expired"]:
+        parts.append(f"Expired document: {say('expired')}.")
+    if groups["listed"]:
+        parts.append(f"Listed publicly but not opened: {say('listed')}.")
+    if groups["gated"]:
+        parts.append(f"Offered on request: {say('gated')}.")
+    if groups["claimed"]:
+        parts.append(f"Self-claimed only, no document found: {say('claimed')}.")
+    if not strong:
+        pending = [x for g in ("gated", "claimed", "expired") for x in groups[g]]
+        if groups["listed"]:
+            parts.append(f"Open and check {', '.join(groups['listed'][:3])}.")
+        if pending or not groups["listed"]:
+            want = ", ".join(pending[:4]) + (" and the rest" if len(pending) > 4 else "") if pending else "ISO 27001 or SOC 2 Type II"
+            parts.append(f"Request the current certificate or report for {want}, with scope and dates.")
+    items = [x for g in groups.values() for x in g]
+    if not strong and (groups["claimed"] or groups["gated"]):
+        items.append("Self-claimed (unverified)")
+    out = _make_finding(cfg, "GREEN" if strong else "AMBER", " ".join(parts),
+                        [_row_hit(r, 40 - i) for i, r in enumerate(lead[:3])], detected_items=items)
+    out.provenance = _row_provenance(lead[0]) if strong else "Self-Claimed"
+    return out
+
+
+def _reconcile(cfg, finding: CheckFinding, profile, bodies=None) -> CheckFinding:
     """Keep a check consistent with the inventory rows for the same topic."""
     cid = cfg["id"]
     if cid == "C01":
-        strong = []
-        for r in _evidence_rows(profile, "iso27001", "soc2"):
-            text = f"{r['title']} {r['summary']} {r.get('period') or ''}"
-            if r["freshness"] == "expired":
-                continue
-            if r["type"] == "soc2" and not re.search(r"type\s*(?:ii|2)\b|type2", text, re.I):
-                continue
-            listed = r["status"] in (A.PUBLIC, A.GATED) and r["provenance"] in ("Public PDF", "Trust centre listing")
-            if listed or (r["provenance"] == "Trust centre listing" and r["status"] == A.CLAIM) or (r["issuer"] and r["status"] == A.CLAIM):
-                strong.append(r)
-        if strong and finding.status != "GREEN":
-            labels = list(dict.fromkeys(r["label"] if r["type"] != "soc2" else "SOC 2 Type II" for r in strong))
-            labels += [r["label"] for r in _evidence_rows(profile, *sorted(A.CERTS - {"iso27001", "soc2"})) if r["label"] not in labels]
-            labels = list(dict.fromkeys(labels))
-            out = _make_finding(cfg, "GREEN", f"Certificate or audit report evidence found for {', '.join(labels[:6])}.",
-                                [_row_hit(r, 40 - i) for i, r in enumerate(strong[:3])], detected_items=labels)
-            out.provenance = _row_provenance(strong[0])
-            return out
-        claims = [r for r in _evidence_rows(profile, *sorted(A.CERTS))]
-        if finding.status in ("GREEN", "AMBER") and not finding.summary.startswith("[Roadmap guard]"):
-            # The check may only credit what the inventory also holds.
-            have = {r["type"] for r in claims} | {r["type"] for r in _evidence_rows(profile, "pen_test")}
-            kept = [i for i in finding.detected_items if _c01_kind(i) in have]
-            dropped = [i for i in finding.detected_items if _c01_kind(i) and _c01_kind(i) not in have]
-            live = [r for r in claims if r["type"] in ("iso27001", "soc2") and r["freshness"] != "expired"]
-            if dropped or (finding.status == "GREEN" and not live):
-                if not kept:
-                    return _ask_vendor(cfg, cfg["criteria"]["ASK_VENDOR"])
-                rows = sorted(_evidence_rows(profile, *sorted({_c01_kind(i) for i in kept})), key=lambda r: r["type"] == "pen_test")
-                grade = "GREEN" if finding.status == "GREEN" and live else "AMBER"
-                summary = (f"Public pages and formal assurance evidence confirm {', '.join(kept)}." if grade == "GREEN" else
-                           f"Self-claimed or partial assurance stated ({', '.join(kept[:6])}); verified SOC 2 Type II or ISO/IEC 27001 certificate not confirmed.")
-                out = _make_finding(cfg, grade, summary, [_row_hit(r, 20 - i) for i, r in enumerate(rows[:3])], detected_items=kept)
-                out.provenance = _row_provenance(rows[0])
-                return out
-        if claims and finding.status == "ASK_VENDOR":
-            labels = list(dict.fromkeys(r["label"] for r in claims))
-            out = _make_finding(cfg, "AMBER", f"Self-claimed or partial assurance stated ({', '.join(labels[:6])}); verified SOC 2 Type II or ISO/IEC 27001 certificate not confirmed.",
-                                [_row_hit(r, 20 - i) for i, r in enumerate(claims[:3])], detected_items=labels)
-            out.provenance = "Self-Claimed"
-            return out
+        return _c01_from_rows(cfg, finding, profile, bodies or {})
     kinds = {"C03": ("dpa",), "C07": ("bcp_dr",), "C08": ("vuln_disclosure",), "C11": ("subprocessors",)}.get(cid)
+    if kinds and finding.status in ("GREEN", "AMBER") and not finding.summary.startswith("["):
+        _align_with_rows(cid, finding, _evidence_rows(profile, *kinds))
     if kinds and finding.status == "ASK_VENDOR":
         rows = [r for r in _evidence_rows(profile, *kinds) if r["status"] != A.CLAIM]
         if rows:
@@ -1847,6 +1935,6 @@ def evaluate_all_checks(
             finding.evidence_snippet = ""
             finding.provenance = "N/A" if finding.status == "N/A" else "Ask Vendor"
 
-        findings.append(_reconcile(check_cfg, finding, profile))
+        findings.append(_reconcile(check_cfg, finding, profile, bodies))
 
     return findings

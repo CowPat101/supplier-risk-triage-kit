@@ -203,7 +203,7 @@ class TestGeneralisedTPRMUpgrades(unittest.TestCase):
         self.assertIn("certificate PDF", c01_q.question)
         self.assertIn("expiry date", c01_q.question)
 
-    def test_verified_iso_with_registrar_and_cert_number_is_green(self) -> None:
+    def test_iso_claim_with_registrar_and_cert_number_is_amber(self) -> None:
         verified_doc = _doc(
             "https://verified.co.uk/security",
             "Verified Ltd holds ISO/IEC 27001 certification (Certificate No. IS 712345) audited by BSI, valid until 15 March 2028.",
@@ -211,7 +211,7 @@ class TestGeneralisedTPRMUpgrades(unittest.TestCase):
             category="Certifications & ISO",
         )
         findings = {f.check_id: f for f in evaluate_all_checks(self.rubric, [verified_doc], ai_applicable=False)}
-        self.assertEqual(findings["C01"].status, "GREEN")
+        self.assertEqual(findings["C01"].status, "AMBER")
 
     def test_article28_and_special_category_auto_escalates_tier3_to_tier2(self) -> None:
         privacy_doc = _doc(

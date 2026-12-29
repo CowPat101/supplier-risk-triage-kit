@@ -187,7 +187,7 @@ class TestStates(unittest.TestCase):
         self.assertEqual(c["access_request"].count("Please provide"), 1)
         for t in ("SOC 2 Type II Report 2026", "Network Architecture Diagram"):
             self.assertIn(t, c["access_request"])
-        self.assertEqual(checks(doc)["C01"].status, "GREEN")
+        self.assertEqual(checks(doc)["C01"].status, "AMBER")  # offered on request only
 
     def test_access_flags(self):
         self.assertEqual(catalogue.access_of({"isPublic": True}), "public")

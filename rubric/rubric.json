@@ -99,8 +99,8 @@
         "autonomous_writes_boost": 2
       },
       "criteria": {
-        "GREEN": "Public docs confirm SOC 2 Type II and/or ISO 27001 (plus any ISO 27701/22301/42001 attestations) alongside independent penetration testing or comprehensive assurance.",
-        "AMBER": "Partial attestation evidenced (e.g. SOC 2 Type I, general SOC 2 mention without Type II, or pen-testing alone without ISO/SOC 2 Type II).",
+        "GREEN": "A current ISO 27001 certificate or SOC 2 Type II report is publicly available and was read.",
+        "AMBER": "Certification is only claimed, offered on request, listed but not read, expired, or partial (e.g. SOC 2 Type I or pen-testing alone).",
         "RED": "Vendor publicly states it holds no independent security audits or penetration testing programme.",
         "ASK_VENDOR": "No verifiable public attestation of ISO 27001/27701/22301/42001, SOC 2 Type II, or independent penetration testing was found in the fetched pages."
       },

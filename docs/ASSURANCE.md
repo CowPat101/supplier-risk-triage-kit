@@ -18,7 +18,9 @@ One slot each is reserved for the trust centre, legal hub, DPA, privacy policy, 
 
 ## Attribution
 
-Certificates held by a supplier's hosts, subprocessors or customers are not credited to the supplier. Questions, negative answers, product features, customer stories, tutorials and recruitment notices are ignored. Checks C19 to C22 are graded from the same rows that appear in the document list, and C01 only credits certificates and testing that also appear there.
+Certificates held by a supplier's hosts, subprocessors or customers are not credited to the supplier. Questions, negative answers, product features, customer stories, tutorials and recruitment notices are ignored. Checks C19 to C22 are graded from the same rows that appear in the document list, and C01 is graded from those rows too.
+
+C01 is Green only when a current ISO 27001 certificate or SOC 2 Type II report was opened and read. If the supplier only claims one, offers it on request, or lists it without a readable copy, C01 is Amber and says which. C03, C07, C08 and C11 keep their rubric grades, but where the matching document is missing they say it is only referred to or claimed. A claim needs a complete statement that the supplier has the control; a cut-off fragment or a passing mention does not count.
 
 ## PDFs
 
