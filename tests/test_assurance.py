@@ -6,7 +6,7 @@ import io
 import json
 import socket
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 import urllib.error
 
 from supplier_triage import assurance as a, browser, catalogue, collector, crawl
@@ -314,13 +314,16 @@ class TestBrowser(unittest.TestCase):
             browser.public_address("rebind.quillworks.example", 443)
 
     def test_proxy_refuses_private_tunnel(self):
-        p = browser.start_proxy()
-        try:
-            with socket.create_connection(p.server_address, 3) as s:
-                s.sendall(b"CONNECT 127.0.0.1:443 HTTP/1.1\r\n\r\n")
-                self.assertIn(b"403", s.recv(100))
-        finally:
-            browser.stop_proxy(p)
+        client = Mock(spec=socket.socket)
+        client.recv.return_value = b"CONNECT 127.0.0.1:443 HTTP/1.1\r\n\r\n"
+        proxy = Mock(resolve=Mock(wraps=browser.public_address), refused=0)
+        with patch("socket.create_connection", side_effect=AssertionError("unexpected upstream connection")), \
+                patch("socket.getaddrinfo", side_effect=AssertionError("unexpected DNS lookup")):
+            browser._Tunnel(client, ("127.0.0.1", 12345), proxy)
+        proxy.resolve.assert_called_once_with("127.0.0.1", 443)
+        self.assertEqual(proxy.refused, 1)
+        client.sendall.assert_called_once()
+        self.assertEqual(client.sendall.call_args.args[0].split(b"\r\n", 1)[0], b"HTTP/1.1 403 Forbidden")
 
     def test_worker_auth_and_cap(self):
         self.assertTrue(browser.authorised("Bearer s3cret", "s3cret"))
