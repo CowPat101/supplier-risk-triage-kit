@@ -226,10 +226,15 @@ def parse_dns_posture(
     dmarc_records: list[str],
     caa_records: list[str],
     mx_records: list[str],
+    *,
+    txt_checked: bool = True,
+    dmarc_checked: bool = True,
+    caa_checked: bool = True,
+    mx_checked: bool = True,
 ) -> dict[str, Any]:
     """Pure parser for DNS TXT, DMARC, CAA, and MX records."""
     spf_record = next((r for r in txt_records if r.lower().startswith("v=spf1")), "")
-    spf_policy = "missing"
+    spf_policy = "missing" if txt_checked else "unavailable"
     if spf_record:
         if re.search(r"(?:^|\s)-all(?:\s|$)", spf_record):
             spf_policy = "hardfail (-all)"
@@ -241,7 +246,7 @@ def parse_dns_posture(
             spf_policy = "present"
 
     dmarc_record = next((r for r in dmarc_records if "v=dmarc1" in r.lower()), "")
-    dmarc_policy = "missing"
+    dmarc_policy = "missing" if dmarc_checked else "unavailable"
     dmarc_rua = False
     if dmarc_record:
         m = re.search(r"\bp=(reject|quarantine|none)\b", dmarc_record, re.IGNORECASE)
@@ -279,13 +284,18 @@ def parse_dns_posture(
         "domain": domain,
         "spf_present": bool(spf_record),
         "spf_policy": spf_policy,
+        "spf_checked": txt_checked,
         "dmarc_present": bool(dmarc_record),
         "dmarc_policy": dmarc_policy,
+        "dmarc_checked": dmarc_checked,
         "dmarc_reporting": dmarc_rua,
         "caa_present": bool(caa_records),
+        "caa_checked": caa_checked,
         "caa_issuers": caa_issuers[:6],
+        "mx_checked": mx_checked,
         "mx_hosts": mx_hosts[:5],
         "txt_signals": txt_signals[:10],
+        "partial": not (txt_checked and dmarc_checked and caa_checked and mx_checked),
         "source_url": f"{DOH_ENDPOINT}?name={urllib.parse.quote(domain)}&type=TXT",
         "dmarc_source_url": f"{DOH_ENDPOINT}?name={urllib.parse.quote('_dmarc.' + domain)}&type=TXT",
     }
@@ -334,15 +344,31 @@ def inspect_dns_posture(
             status_out["status"] = "none" if all_ok else "unavailable"
         return {}, None
     if status_out is not None:
-        status_out["status"] = "ok"
+        status_out["status"] = "ok" if all_ok else "partial"
 
-    posture = parse_dns_posture(domain, txt, dmarc, caa, mx)
+    posture = parse_dns_posture(
+        domain,
+        txt,
+        dmarc,
+        caa,
+        mx,
+        txt_checked=ok_txt,
+        dmarc_checked=ok_dmarc,
+        caa_checked=ok_caa,
+        mx_checked=ok_mx,
+    )
+    caa_text = (
+        "present (" + ", ".join(posture["caa_issuers"]) + ")"
+        if posture["caa_present"]
+        else ("unavailable (not checked)" if not ok_caa else "not published")
+    )
+    caa_note = "Yes" if posture["caa_present"] else ("unavailable" if not ok_caa else "No")
     lines = [
         f"Live DNS-over-HTTPS (Cloudflare DoH) security posture for {domain}:",
         f"DMARC policy: {posture['dmarc_policy']}"
         + (" (with RUA reporting)" if posture["dmarc_reporting"] else ""),
         f"SPF record: {posture['spf_policy']}",
-        f"CAA record: {'present (' + ', '.join(posture['caa_issuers']) + ')' if posture['caa_present'] else 'not published'}",
+        f"CAA record: {caa_text}",
     ]
     if posture["mx_hosts"]:
         lines.append(f"MX hosts: {', '.join(posture['mx_hosts'][:3])}")
@@ -365,7 +391,7 @@ def inspect_dns_posture(
         char_count=len(text),
         note=(
             f"DMARC: {posture['dmarc_policy']} · SPF: {posture['spf_policy']} · "
-            f"CAA: {'Yes' if posture['caa_present'] else 'No'}"
+            f"CAA: {caa_note}"
         ),
         fetched_at_london=_now_london_str(),
         discovery_source="dns_doh",
@@ -478,7 +504,7 @@ def discover_subdomains(
 
     wc1_ok, wc1_recs = results.get(wc1, (False, []))
     wc2_ok, wc2_recs = results.get(wc2, (False, []))
-    if not (wc1_ok or wc2_ok):
+    if not (wc1_ok and wc2_ok):
         if status_out is not None:
             status_out.update({"status": "unavailable", "source": "", "wildcard": False, "barred_cnames": {}})
         return []
@@ -512,11 +538,11 @@ def discover_subdomains(
         if wildcard_detected:
             distinct_cnames = cnames - wildcard_cnames
             if not distinct_cnames:
+                if cnames:
+                    continue  # matched only the wildcard CNAME (even behind rotating CDN IPs)
                 if wildcard_rotating:
                     continue
                 if ips and (ips & wildcard_ips):
-                    continue
-                if not ips and cnames:
                     continue
         # SSRF protection: refuse any candidate resolving to a private/loopback/link-local/reserved IP
         # or a blocked local/metadata CNAME target.
@@ -535,7 +561,10 @@ def discover_subdomains(
         found.append(host)
 
     ranked = filter_high_signal_subdomains(found, dom, limit=limit)
-    barred_filtered = {h: barred_cnames[h] for h in ranked if h in barred_cnames}
+    # Always retain any discovered barred trust-centre CNAMEs even if there are >limit subdomains.
+    for h in barred_cnames:
+        if h not in ranked:
+            ranked.append(h)
 
     if ranked:
         st = "ok"
@@ -553,7 +582,7 @@ def discover_subdomains(
                 "status": st,
                 "source": src,
                 "wildcard": wildcard_detected,
-                "barred_cnames": barred_filtered,
+                "barred_cnames": dict(barred_cnames),
             }
         )
     return ranked

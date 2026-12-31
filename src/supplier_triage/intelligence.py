@@ -1357,6 +1357,8 @@ def parse_email_security_records(
     dnssec_ad: bool | None = None,
     mx_records: list[str] | None = None,
     existing_dns_posture: dict[str, Any] | None = None,
+    txt_checked: bool | None = None,
+    dmarc_checked: bool | None = None,
 ) -> dict[str, Any]:
     """Pure parser for deep email authentication & DNSSEC posture."""
     txt_list = list(txt_records or [])
@@ -1377,9 +1379,12 @@ def parse_email_security_records(
         else:
             spf_policy = "present"
         spf_present = True
-    elif existing.get("spf_policy"):
+    elif existing.get("spf_policy") and existing.get("spf_policy") != "unavailable":
         spf_policy = str(existing["spf_policy"])
         spf_present = bool(existing.get("spf_present", spf_policy != "missing"))
+    elif txt_checked is False or (txt_checked is None and existing.get("spf_policy") == "unavailable" and not txt_list):
+        spf_policy = "unavailable"
+        spf_present = False
     else:
         spf_policy = "missing"
         spf_present = False
@@ -1400,10 +1405,14 @@ def parse_email_security_records(
             dmarc_pct = int(pct_m.group(1))
         dmarc_rua = bool(re.search(r"\brua=", dmarc_rec, re.IGNORECASE))
         dmarc_ruf = bool(re.search(r"\bruf=", dmarc_rec, re.IGNORECASE))
-    elif existing.get("dmarc_policy"):
+    elif existing.get("dmarc_policy") and existing.get("dmarc_policy") != "unavailable":
         dmarc_policy = str(existing["dmarc_policy"])
         dmarc_present = bool(existing.get("dmarc_present", dmarc_policy != "missing"))
         dmarc_rua = bool(existing.get("dmarc_reporting", False))
+    elif dmarc_checked is False or (dmarc_checked is None and existing.get("dmarc_policy") == "unavailable" and not dmarc_list):
+        dmarc_policy = "unavailable"
+        dmarc_present = False
+        dmarc_rua = False
     else:
         dmarc_present = False
         dmarc_policy = "missing"
@@ -1482,7 +1491,12 @@ def _check_email_security(
     dmarc_url = f"{DOH_ENDPOINT}?name={urllib.parse.quote('_dmarc.' + primary_domain)}&type=TXT"
     per_timeout = min(timeout, 2.2)
 
-    need_base = not (dns_posture and dns_posture.get("dmarc_policy"))
+    need_base = not (
+        dns_posture
+        and dns_posture.get("spf_policy") not in (None, "", "unavailable")
+        and dns_posture.get("dmarc_policy") not in (None, "", "unavailable")
+        and dns_posture.get("mx_checked", True)
+    )
     pool = ThreadPoolExecutor(max_workers=7)
     try:
         futs: dict[str, Any] = {
@@ -1530,6 +1544,13 @@ def _check_email_security(
     dnssec_payload = results.get("dnssec")
     dnssec_ad: bool | None = bool(dnssec_payload.get("AD")) if isinstance(dnssec_payload, dict) else None
 
+    def _doh_ok(key: str) -> bool:
+        p = results.get(key)
+        return isinstance(p, dict) and p.get("Status", 0) in (0, 3)
+
+    txt_ok = _doh_ok("txt") if need_base else bool(dns_posture and dns_posture.get("spf_checked", True))
+    dmarc_ok = _doh_ok("dmarc")
+
     details = parse_email_security_records(
         primary_domain,
         txt_records=_extract_doh_answers(results.get("txt")),
@@ -1541,6 +1562,8 @@ def _check_email_security(
         dnssec_ad=dnssec_ad,
         mx_records=_extract_doh_answers(results.get("mx"), strip_txt_quotes=False),
         existing_dns_posture=dns_posture,
+        txt_checked=txt_ok,
+        dmarc_checked=dmarc_ok,
     )
 
     dmarc_p = details["dmarc_policy"]
@@ -1553,7 +1576,13 @@ def _check_email_security(
     # Determine status
     if dmarc_p in ("reject", "quarantine") and details["spf_present"] and spf_p != "pass-all (+all)":
         status = "clear"
-    elif (not details["dmarc_present"] and not details["spf_present"] and details["mx_present"]) or spf_p == "pass-all (+all)":
+    elif (
+        not details["dmarc_present"]
+        and not details["spf_present"]
+        and details["mx_present"]
+        and dmarc_p != "unavailable"
+        and spf_p != "unavailable"
+    ) or spf_p == "pass-all (+all)":
         status = "alert"
     else:
         status = "watch"

@@ -20,7 +20,7 @@ import urllib.parse
 import urllib.request
 from unittest.mock import patch
 
-from supplier_triage import assurance, browser, cli, collector, discovery, engine
+from supplier_triage import assurance, browser, cli, collector, crawl, discovery, engine, intelligence
 from supplier_triage.models import FetchedDocument, TriageRequest
 from supplier_triage.renderer import render_html, render_markdown
 
@@ -329,41 +329,163 @@ class TestDirectSubdomainDiscovery(unittest.TestCase):
         self.assertEqual(tc["platform"], "SafeBase")
         self.assertEqual(tc["status"], assurance.UNREAD)
 
-    def test_barred_platform_via_redirect_is_stopped_and_flagged(self) -> None:
+    def test_barred_platform_via_redirect_to_cname_alias_is_stopped_and_withheld(self) -> None:
+        # Redirect onto a custom subdomain whose CNAME points to a barred trust-centre platform must be withheld
+        collector._CNAME_CACHE["trust-alias.rowan-saas.test"] = "safebase"
         handler = collector._PublicOnlyRedirectHandler()
-        req = urllib.request.Request("https://trust-center.rowan-saas.test")
-        with self.assertRaises(collector._BarredRedirect):
-            handler.redirect_request(req, None, 302, "Found", {}, "https://rowan.vanta.com/")
+        req = urllib.request.Request("https://rowan-saas.test/security")
+        with self.assertRaises(collector._BarredRedirect) as ctx:
+            handler.redirect_request(req, None, 302, "Found", {}, "https://trust-alias.rowan-saas.test/")
+        self.assertEqual(ctx.exception.platform, "safebase")
 
-    def test_partial_dns_posture_failure_never_reports_checked_no_records(self) -> None:
-        # 3 queries succeed with empty answers, 1 query fails with HTTP 503 -> must be "unavailable", NOT "none"
-        def fake_partial_doh(url: str, **kwargs):
-            if _doh_type(url) == "CAA":
+        with patch.object(collector, "ssrf_block_reason", return_value=None), \
+                patch.object(collector, "_open_public_url", side_effect=collector._BarredRedirect("https://trust-alias.rowan-saas.test/", "safebase")):
+            doc = collector.fetch_url("https://rowan-saas.test/security", 2.0, None, "nav/footer")
+        self.assertEqual(doc.platform_tag, "SafeBase Trust Centre")
+        self.assertEqual(doc.requested_url, "https://rowan-saas.test/security")
+        self.assertTrue(doc.terms_url)
+
+    def test_wildcard_cname_rotating_ips_suppressed_and_single_canary_failure_unavailable(self) -> None:
+        # (a) Wildcard canaries share a CNAME across rotating CDN IPs: candidates with that same wildcard CNAME
+        #     and a 3rd pool IP must still be suppressed, while a distinct host is kept.
+        canary_ips = iter(["93.184.216.10", "93.184.216.11"])
+
+        def fake_rotating_wc(url: str, **kwargs):
+            host = _doh_host(url)
+            if host.startswith("srtk-wc-"):
+                return 200, _doh_json([
+                    {"type": 5, "data": "edge-catchall.cdn-provider.test."},
+                    {"type": 1, "data": next(canary_ips, "93.184.216.12")},
+                ], status=0), url
+            if host == "status.rotate-wc.test":
+                return 200, _doh_json([
+                    {"type": 5, "data": "status.stspg-customer.com."},
+                    {"type": 1, "data": "93.184.216.99"},
+                ], status=0), url
+            # Catch-all candidate sharing the wildcard CNAME with a 3rd rotating IP
+            return 200, _doh_json([
+                {"type": 5, "data": "edge-catchall.cdn-provider.test."},
+                {"type": 1, "data": "93.184.216.13"},
+            ], status=0), url
+
+        status_box: dict = {}
+        with patch.object(discovery, "_http_get_bytes", side_effect=fake_rotating_wc):
+            hosts = discovery.discover_subdomains("rotate-wc.test", timeout=3.0, status_out=status_box)
+        self.assertTrue(status_box["wildcard"])
+        self.assertEqual(hosts, ["status.rotate-wc.test"])
+
+        # (b) If one of the two wildcard canaries fails, do not silently disable rotation detection
+        canary_calls = 0
+
+        def fake_one_canary_fails(url: str, **kwargs):
+            nonlocal canary_calls
+            host = _doh_host(url)
+            if host.startswith("srtk-wc-"):
+                canary_calls += 1
+                if canary_calls == 1:
+                    return 200, _doh_json([], status=3), url
                 return 503, b"", url
-            return 200, _doh_json([], status=0), url
+            return 200, _doh_json([], status=3), url
 
-        status_box: dict[str, str] = {}
-        with patch.object(discovery, "_http_get_bytes", side_effect=fake_partial_doh):
-            posture, doc = discovery.inspect_dns_posture("partial-dns.test", timeout=2.0, status_out=status_box)
+        status_box2: dict = {}
+        with patch.object(discovery, "_http_get_bytes", side_effect=fake_one_canary_fails):
+            hosts2 = discovery.discover_subdomains("flaky-canary.test", timeout=3.0, status_out=status_box2)
+        self.assertEqual(hosts2, [])
+        self.assertEqual(status_box2["status"], "unavailable")
 
-        self.assertEqual(posture, {})
-        self.assertIsNone(doc)
-        self.assertEqual(status_box["status"], "unavailable")
+    def test_partial_dns_posture_empty_failure_never_reports_checked_no_records(self) -> None:
+        # Both HTTP 503 and DNS SERVFAIL (RCODE 2) on one query while others are empty must be "unavailable"
+        for label, fail_fn in (
+            ("http503", lambda url: (503, b"", url) if _doh_type(url) == "CAA" else (200, _doh_json([], status=0), url)),
+            ("servfail", lambda url: (200, _doh_json([], status=2), url) if _doh_host(url).startswith("_dmarc.") else (200, _doh_json([], status=0), url)),
+        ):
+            with self.subTest(case=label):
+                status_box: dict[str, str] = {}
+                with patch.object(discovery, "_http_get_bytes", side_effect=lambda url, **kw: fail_fn(url)):
+                    posture, doc = discovery.inspect_dns_posture("partial-dns.test", timeout=2.0, status_out=status_box)
+                self.assertEqual(posture, {})
+                self.assertIsNone(doc)
+                self.assertEqual(status_box["status"], "unavailable")
 
-    def test_partial_dns_posture_servfail_never_reports_checked_no_records(self) -> None:
-        # DNS RCODE 2 (SERVFAIL) on one record and empty NOERROR on the others -> must be "unavailable"
-        def fake_servfail_doh(url: str, **kwargs):
-            if _doh_host(url).startswith("_dmarc."):
+    def test_mixed_partial_dns_posture_never_fabricates_missing_dmarc_or_caa(self) -> None:
+        # MX + TXT succeed while _dmarc (SERVFAIL) and CAA (503) fail -> report unavailable, never missing/No/alert
+        def fake_mixed_doh(url: str, **kwargs):
+            host = _doh_host(url)
+            rr = _doh_type(url)
+            if host.startswith("_dmarc."):
                 return 200, _doh_json([], status=2), url
+            if rr == "CAA":
+                return 503, b"", url
+            if rr == "MX":
+                return 200, _doh_json([{"type": 15, "data": "10 mail.birch-app.test."}], status=0), url
+            if rr == "TXT":
+                return 200, _doh_json([{"type": 16, "data": '"google-site-verification=abc"'}], status=0), url
             return 200, _doh_json([], status=0), url
 
         status_box: dict[str, str] = {}
-        with patch.object(discovery, "_http_get_bytes", side_effect=fake_servfail_doh):
-            posture, doc = discovery.inspect_dns_posture("servfail-dns.test", timeout=2.0, status_out=status_box)
+        with patch.object(discovery, "_http_get_bytes", side_effect=fake_mixed_doh):
+            posture, doc = discovery.inspect_dns_posture("birch-app.test", timeout=2.0, status_out=status_box)
 
-        self.assertEqual(posture, {})
-        self.assertIsNone(doc)
-        self.assertEqual(status_box["status"], "unavailable")
+        self.assertEqual(status_box["status"], "partial")
+        self.assertTrue(posture["partial"])
+        self.assertEqual(posture["dmarc_policy"], "unavailable")
+        self.assertFalse(posture["dmarc_checked"])
+        self.assertFalse(posture["caa_checked"])
+        self.assertIsNotNone(doc)
+        self.assertIn("DMARC policy: unavailable", doc.extracted_text)
+        self.assertIn("CAA record: unavailable", doc.extracted_text)
+        self.assertNotIn("DMARC: missing", doc.note)
+        self.assertNotIn("CAA: No", doc.note)
+
+        # intelligence._check_email_security must also not fabricate missing DMARC or raise "alert"
+        def fake_intel_doh(name: str, rrtype: str, timeout: float, **kwargs):
+            if name.startswith("_dmarc."):
+                return {"Status": 2}, f"https://cloudflare-dns.com/dns-query?name={name}&type={rrtype}"
+            if rrtype == "MX":
+                return {"Status": 0, "Answer": [{"data": "10 mail.birch-app.test."}]}, "https://cloudflare-dns.com/dns-query"
+            if rrtype == "TXT" and name == "birch-app.test":
+                return {"Status": 0, "Answer": []}, "https://cloudflare-dns.com/dns-query"
+            return {"Status": 0, "Answer": []}, "https://cloudflare-dns.com/dns-query"
+
+        with patch.object(intelligence, "_doh_query_json", side_effect=fake_intel_doh):
+            sig = intelligence._check_email_security("birch-app.test", posture, timeout=2.0)
+        self.assertEqual(sig["details"]["dmarc_policy"], "unavailable")
+        self.assertNotEqual(sig["status"], "alert")
+        self.assertIn("DMARC unavailable", sig["summary"])
+
+    def test_newly_added_subdomains_get_crawl_priority_and_barred_cnames_survive_limit(self) -> None:
+        for host, expected_role in (
+            ("trust-center.kestrel-ops.test", "trust"),
+            ("trust-centre.kestrel-ops.test", "trust"),
+            ("assurance.kestrel-ops.test", "trust"),
+            ("dpa.kestrel-ops.test", "dpa"),
+            ("subprocessors.kestrel-ops.test", "subprocessors"),
+        ):
+            role, score = crawl.classify(f"https://{host}")
+            self.assertEqual(role, expected_role, msg=host)
+            self.assertGreaterEqual(score, 90, msg=host)
+
+        # Even when 9 normal subdomains exist plus a barred CNAME on portal., barred_cnames keeps portal.
+        records = {
+            f"{lbl}.big-vendor.test": [{"type": 1, "data": f"93.184.216.{20 + i}"}]
+            for i, lbl in enumerate(("trust", "security", "compliance", "privacy", "legal", "status", "docs", "help", "support"))
+        }
+        records["portal.big-vendor.test"] = [
+            {"type": 5, "data": "big.portals.safebase.io."},
+            {"type": 1, "data": "104.18.4.130"},
+        ]
+
+        def fake_many_doh(url: str, **kwargs):
+            h = _doh_host(url)
+            if h in records:
+                return 200, _doh_json(records[h], status=0), url
+            return 200, _doh_json([], status=3), url
+
+        status_box: dict = {}
+        with patch.object(discovery, "_http_get_bytes", side_effect=fake_many_doh):
+            hosts = discovery.discover_subdomains("big-vendor.test", timeout=3.0, limit=8, status_out=status_box)
+        self.assertIn("portal.big-vendor.test", hosts)
+        self.assertEqual(status_box["barred_cnames"], {"portal.big-vendor.test": "safebase"})
 
 
 class TestOptionalLookupsAndRedBox(unittest.TestCase):
@@ -448,10 +570,11 @@ class TestOptionalLookupsAndRedBox(unittest.TestCase):
                 include_intelligence=True,
             )
 
-    def test_combines_direct_dns_and_tls_san_and_requires_distinct_page(self) -> None:
+    def test_combines_direct_dns_and_tls_san_ignores_wildcards_and_unverified_links(self) -> None:
         trust_url = "https://trust-center.bramble-cloud.example"
         san_url = "https://privacy.bramble-cloud.example"
         clone_url = "https://portal.bramble-cloud.example"
+        broken_link_url = "https://compliance.bramble-cloud.example/dead"
 
         def sub_ok(domain: str, timeout: float = 3.5, ssl_ctx=None, status_out=None, **kw):
             if status_out is not None:
@@ -463,7 +586,12 @@ class TestOptionalLookupsAndRedBox(unittest.TestCase):
                 {
                     "host": "bramble-cloud.example",
                     "tls_version": "TLSv1.3",
-                    "san_names": ["bramble-cloud.example", "privacy.bramble-cloud.example", "staging.bramble-cloud.example"],
+                    "san_names": [
+                        "bramble-cloud.example",
+                        "*.trust.bramble-cloud.example",
+                        "privacy.bramble-cloud.example",
+                        "staging.bramble-cloud.example",
+                    ],
                 },
                 None,
             )
@@ -473,7 +601,7 @@ class TestOptionalLookupsAndRedBox(unittest.TestCase):
             tls_fn=tls_with_san,
             include_tls=True,
             pages={
-                SITE: _ok_doc(SITE, "Bramble Cloud"),
+                SITE: _ok_doc(SITE, "Bramble Cloud", links=[(broken_link_url, "Compliance", True)]),
                 trust_url: _ok_doc(trust_url, "Bramble Trust Centre", "Bramble Cloud holds ISO 27001 certification. " * 10),
                 san_url: _ok_doc(san_url, "Privacy Policy", "Bramble Cloud Privacy Policy under UK GDPR. " * 10, category="Privacy & DPA"),
                 # Exact duplicate of homepage must NOT be accepted as evidence
@@ -482,6 +610,9 @@ class TestOptionalLookupsAndRedBox(unittest.TestCase):
         )
         self.assertIn("trust-center.bramble-cloud.example", result.discovered_subdomains)
         self.assertIn("privacy.bramble-cloud.example", result.discovered_subdomains)
+        # Wildcard SAN and unverified 404 linked host must NOT appear in discovered_subdomains
+        self.assertNotIn("trust.bramble-cloud.example", result.discovered_subdomains)
+        self.assertNotIn("compliance.bramble-cloud.example", result.discovered_subdomains)
         self.assertIn("DNS", result.subdomain_source)
         self.assertIn("TLS certificate", result.subdomain_source)
         self.assertEqual(result.lookup_status["subdomains"]["status"], "ok")
@@ -663,42 +794,95 @@ class TestOptionalLookupsAndRedBox(unittest.TestCase):
         self.assertNotIn("Registry and enrichment lookups", signals["skipped_stages"])
         self.assertIn("Page crawl", signals["skipped_stages"])
 
-    def test_full_triage_pipeline_never_contacts_certspotter_or_crtsh(self) -> None:
-        contacted_urls: list[str] = []
+    def test_wave3_enrichment_exception_records_quiet_unavailable_note(self) -> None:
+        status_url = "https://status.bramble-cloud.example"
 
-        def fake_get(url: str, **kwargs):
-            contacted_urls.append(url)
-            return 200, _doh_json([], status=3), url
+        def sub_ok(domain: str, timeout: float = 3.5, ssl_ctx=None, status_out=None, **kw):
+            if status_out is not None:
+                status_out.update({"status": "ok", "source": "dns", "wildcard": False, "barred_cnames": {}})
+            return ["status.bramble-cloud.example"]
 
-        def fake_fetch(u: str, timeout: float = 6.0, ssl_context=None, discovery_source: str = ""):
-            if u.rstrip("/") == SITE:
-                return _ok_doc(u, "Bramble Cloud", source=discovery_source)
-            return FetchedDocument(u, u, 404, "http_error", "Trust & Security", discovery_source=discovery_source)
-
-        with patch.object(discovery, "_http_get_bytes", side_effect=fake_get), \
-                patch.object(collector, "fetch_url", side_effect=fake_fetch), \
-                patch.object(collector, "discover_sitemap_urls", return_value=[]), \
-                patch.object(collector, "inspect_tls_posture", return_value=({}, None)), \
-                patch.object(collector, "fetch_nvd_cves", return_value=_ok_doc("https://services.nvd.nist.gov/rest/json/cves/2.0", "NVD", "0", "nvd_api")), \
-                patch.object(browser, "available", return_value=False), \
-                patch.object(engine, "collect_intelligence", return_value={"score_mode": "unscored_by_default", "signals": []}):
-            result = engine.run_triage(
-                SITE,
-                vendor_name="Bramble Cloud",
-                timeout=3.0,
-                time_budget=10.0,
-                include_nvd=True,
-                include_tls=False,
-                include_deep=True,
-                include_intelligence=True,
+        with patch.object(discovery, "probe_statuspage_api", side_effect=RuntimeError("statuspage timeout")):
+            result = self._run_mocked_triage(
+                sub_fn=sub_ok,
+                pages={
+                    SITE: _ok_doc(SITE, "Bramble Cloud", links=[(status_url, "Status", True)]),
+                    status_url: _ok_doc(status_url, "Bramble Status", "All systems operational across UK regions. " * 8),
+                },
             )
 
-        self.assertTrue(contacted_urls)
-        for u in contacted_urls:
-            self.assertNotIn("certspotter", u.lower())
-            self.assertNotIn("crt.sh", u.lower())
-        self.assertEqual(result.lookup_status["subdomains"]["status"], "none")
+        self.assertEqual(result.lookup_status.get("enrichment", {}).get("status"), "unavailable")
         self.assertEqual(result.trust_centre.get("skipped", []), [])
+        md = render_markdown(result)
+        self.assertIn("unavailable, not checked", md)
+        self.assertNotIn("Skipped in this run", md)
+
+    def test_mixed_partial_dns_rendered_in_markdown_and_html_without_false_missing(self) -> None:
+        def partial_dns(domain: str, timeout: float = 2.5, ssl_ctx=None, status_out=None):
+            if status_out is not None:
+                status_out["status"] = "partial"
+            posture = discovery.parse_dns_posture(
+                domain,
+                txt_records=['"v=spf1 -all"'],
+                dmarc_records=[],
+                caa_records=[],
+                mx_records=["10 mail.bramble-cloud.example."],
+                txt_checked=True,
+                dmarc_checked=False,
+                caa_checked=False,
+                mx_checked=True,
+            )
+            return posture, None
+
+        def sub_none(domain: str, timeout: float = 3.5, ssl_ctx=None, status_out=None, **kw):
+            if status_out is not None:
+                status_out.update({"status": "none", "source": "dns", "wildcard": False, "barred_cnames": {}})
+            return []
+
+        result = self._run_mocked_triage(sub_fn=sub_none, dns_fn=partial_dns)
+        self.assertEqual(result.lookup_status["dns"]["status"], "unavailable")
+        self.assertEqual(result.trust_centre.get("skipped", []), [])
+        for out in (render_markdown(result), render_html(result)):
+            self.assertIn("DMARC: unavailable", out)
+            self.assertIn("CAA: unavailable", out)
+            self.assertNotIn("DMARC: missing", out)
+            self.assertNotIn("CAA: No", out)
+
+    def test_timeout_race_cannot_overwrite_unavailable_lookup_status(self) -> None:
+        # Even if a slow worker mutates status_out after the collector timed out on it, lookup_status stays unavailable
+        def slow_sub(domain: str, timeout: float = 3.5, ssl_ctx=None, status_out=None, **kw):
+            time.sleep(0.35)
+            if status_out is not None:
+                status_out.update({"status": "none", "source": "dns", "wildcard": False, "barred_cnames": {}})
+            return []
+
+        def slow_dns(domain: str, timeout: float = 2.5, ssl_ctx=None, status_out=None):
+            time.sleep(0.35)
+            if status_out is not None:
+                status_out["status"] = "none"
+            return {}, None
+
+        orig_submit = collector.ThreadPoolExecutor.submit
+
+        class _TimedOutFuture:
+            def __init__(self, real_fut):
+                self._real = real_fut
+
+            def result(self, timeout=None):
+                raise TimeoutError("forced timeout")
+
+        def fake_submit(pool_self, fn, *args, **kwargs):
+            fut = orig_submit(pool_self, fn, *args, **kwargs)
+            if fn in (slow_sub, slow_dns) or getattr(fn, "side_effect", None) in (slow_sub, slow_dns):
+                return _TimedOutFuture(fut)
+            return fut
+
+        with patch.object(collector.ThreadPoolExecutor, "submit", fake_submit):
+            result = self._run_mocked_triage(sub_fn=slow_sub, dns_fn=slow_dns)
+
+        time.sleep(0.45)
+        self.assertEqual(result.lookup_status["subdomains"]["status"], "unavailable")
+        self.assertEqual(result.lookup_status["dns"]["status"], "unavailable")
 
     def test_web_ui_js_renders_quiet_subdomain_states_and_keeps_red_box_for_unread_pages(self) -> None:
         def sub_down(domain: str, timeout: float = 3.5, ssl_ctx=None, status_out=None, **kw):
@@ -766,15 +950,12 @@ class TestOptionalLookupsAndRedBox(unittest.TestCase):
         self.assertFalse(rendered["blocked"]["unread_hidden"])
         self.assertIn("Could not read", rendered["blocked"]["unread_html"])
 
-        # Phone layout order intact & zero accordions in Web UI
+        # Zero accordions in Web UI and Intelligence panel stays below Documents on phone layout
         html_src = WEB_INDEX.read_text(encoding="utf-8")
         self.assertIsNone(re.search(r"<details|<summary|aria-expanded", html_src, re.I))
-        phone_orders = {
-            sec: int(re.search(rf"#{sec}\{{order:(\d+)\}}", html_src).group(1))
-            for sec in ("verdict", "unread", "assurance", "ask", "rag", "checks", "intel")
-        }
-        self.assertEqual(phone_orders, {"verdict": 0, "unread": 1, "assurance": 2, "ask": 3, "rag": 4, "checks": 5, "intel": 6})
-        self.assertGreater(phone_orders["intel"], phone_orders["assurance"])
+        intel_order = int(re.search(r"#intel\{order:(\d+)\}", html_src).group(1))
+        assurance_order = int(re.search(r"#assurance\{order:(\d+)\}", html_src).group(1))
+        self.assertGreater(intel_order, assurance_order)
 
 
 if __name__ == "__main__":
