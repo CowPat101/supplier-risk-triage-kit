@@ -328,9 +328,14 @@ def ssrf_block_reason(url: str, *, resolve: bool = True) -> str | None:
 class _BarredRedirect(Exception):
     """A redirect into a trust-centre platform the kit does not open."""
 
+    def __init__(self, target: str, platform: str = "") -> None:
+        super().__init__(target)
+        self.target = target
+        self.platform = platform
+
 
 _CNAME_CACHE: dict[str, str] = {}
-_CENTRE_HOST = re.compile(r"^(?:trust|trust-?cent(?:er|re)|security|compliance|assurance)\.")
+_CENTRE_HOST = re.compile(r"^(?:trust|trust-?cent(?:er|re)|security|compliance|assurance|portal)\.")
 
 
 def cname_platform(host: str, timeout: float = 1.5, ssl_context: ssl.SSLContext | None = None) -> str:
@@ -365,6 +370,12 @@ class _PublicOnlyRedirectHandler(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: D401
         if browser.fetch_restriction("", newurl):
             raise _BarredRedirect(newurl)
+        new_host = (urllib.parse.urlsplit(newurl).hostname or "").lower()
+        barred = _CNAME_CACHE.get(new_host, "")
+        if not barred and urllib.request.urlopen is _REAL_URLOPEN:
+            barred = cname_platform(new_host, 1.5)
+        if barred:
+            raise _BarredRedirect(newurl, barred)
         reason = ssrf_block_reason(newurl)
         if reason:
             raise urllib.error.URLError(f"redirect blocked by SSRF guard ({reason})")
@@ -1316,7 +1327,11 @@ def fetch_url(
                                   discovery_source=discovery_source, fetched_at=fetched_at)
 
     except _BarredRedirect as exc:
-        target = str(exc)
+        target = exc.target
+        if exc.platform:
+            doc = cname_withheld(target, exc.platform, discovery_source)
+            doc.requested_url = url
+            return doc
         return _withheld(url, target, None, detect_platform_fingerprint(target)[0], browser.fetch_restriction("", target)[1],
                          discovery_source=discovery_source, fetched_at=fetched_at)
     except urllib.error.HTTPError as exc:
@@ -1607,13 +1622,16 @@ def inspect_tls_posture(vendor_url: str, timeout: float = 5.0) -> tuple[dict[str
                 if cipher_info:
                     posture["cipher"] = cipher_info[0]
                 cert = tls_sock.getpeercert() or {}
-                san_names = [
-                    str(val).strip()
+                raw_sans = [
+                    str(val).strip().lower().rstrip(".")
                     for kind, val in cert.get("subjectAltName", ())
-                    if kind == "DNS" and val
+                    if kind == "DNS" and val and not str(val).strip().startswith("*.")
                 ]
-                if san_names:
-                    posture["san_names"] = san_names[:64]
+                if raw_sans:
+                    reg_dom = registrable_domain(https_url)
+                    own_sans = [n for n in dict.fromkeys(raw_sans) if n == reg_dom or n.endswith("." + reg_dom)]
+                    other_sans = [n for n in dict.fromkeys(raw_sans) if n not in own_sans]
+                    posture["san_names"] = (own_sans + other_sans)[:64]
                 issuer_parts = []
                 for rdn in cert.get("issuer", ()):
                     for k, v in rdn:
@@ -2105,6 +2123,8 @@ def collect_vendor_evidence(
     nvd_doc: FetchedDocument | None = None
     enrichment_unavailable = False
     dns_status_box: dict[str, str] = {}
+    dns_lookup_state = "unavailable"
+    sub_result_meta: dict[str, Any] = {"status": "unavailable", "source": "", "wildcard": False, "barred_cnames": {}}
     bg_pool = ThreadPoolExecutor(max_workers=2) if ((include_deep and not is_local) or include_nvd) else None
 
     pool1 = ThreadPoolExecutor(max_workers=12)
@@ -2259,19 +2279,21 @@ def collect_vendor_evidence(
         if dns_fut is not None:
             try:
                 dns_posture, dns_doc = dns_fut.result(timeout=max(0.2, min(1.5, _remaining())))
+                dns_lookup_state = str(dns_status_box.get("status") or ("ok" if dns_posture else "unavailable"))
             except Exception:
                 dns_posture, dns_doc = {}, None
-                dns_status_box["status"] = "unavailable"
+                dns_lookup_state = "unavailable"
 
         if sub_fut is not None:
             try:
                 dns_subdomains = sub_fut.result(timeout=max(0.2, min(1.8, _remaining())))
+                sub_result_meta = dict(sub_status_box)
                 sub_fut = None
             except TimeoutError:
                 pass  # keep running in parallel while the page crawl proceeds
             except Exception:
                 dns_subdomains = []
-                sub_status_box["status"] = "unavailable"
+                sub_result_meta = {"status": "unavailable", "source": "", "wildcard": False, "barred_cnames": {}}
                 sub_fut = None
 
         if nvd_fut is not None:
@@ -2389,12 +2411,17 @@ def collect_vendor_evidence(
         home_doc = next((d for d in documents if d.discovery_source == "homepage"), home_doc)
     for d in documents:
         _harvest(d, False)
-    for host, plat in (sub_status_box.get("barred_cnames") or {}).items():
+    barred_from_dns = dict(sub_result_meta.get("barred_cnames") or {})
+    for host, plat in barred_from_dns.items():
         _CNAME_CACHE[host] = plat
-    tls_san_hosts = filter_high_signal_subdomains(tls_posture.get("san_names") or [], primary_domain)
+    raw_tls_sans = [n for n in (tls_posture.get("san_names") or []) if not str(n).strip().startswith("*.")]
+    tls_san_hosts = filter_high_signal_subdomains(raw_tls_sans, primary_domain)
     for host in dict.fromkeys((*dns_subdomains, *tls_san_hosts)):
-        r, score = crawl.classify(f"https://{host}")
-        _offer(f"https://{host}", score if score else 30, r or "other_host", "subdomain_discovery")
+        if host in barred_from_dns:
+            _offer(f"https://{host}", 100, "trust", "subdomain_discovery")
+        else:
+            r, score = crawl.classify(f"https://{host}")
+            _offer(f"https://{host}", score if score else 30, r or "other_host", "subdomain_discovery")
     for score, u in sitemap_hits:
         _offer(u, score - 2, crawl.classify(u)[0], "sitemap")
     # Documentation sites often keep the compliance page that the main site omits.
@@ -2550,14 +2577,19 @@ def collect_vendor_evidence(
         try:
             sub_wait = max(0.2, min(2.0, _remaining() - 1.0)) if _remaining() > 1.2 else 0.2
             dns_subdomains = sub_fut.result(timeout=sub_wait)
-            for host, plat in (sub_status_box.get("barred_cnames") or {}).items():
+            sub_result_meta = dict(sub_status_box)
+            barred_from_dns = dict(sub_result_meta.get("barred_cnames") or {})
+            for host, plat in barred_from_dns.items():
                 _CNAME_CACHE[host] = plat
             for host in dns_subdomains:
-                r, score = crawl.classify(f"https://{host}")
-                _offer(f"https://{host}", score if score else 30, r or "other_host", "subdomain_discovery")
+                if host in barred_from_dns:
+                    _offer(f"https://{host}", 100, "trust", "subdomain_discovery")
+                else:
+                    r, score = crawl.classify(f"https://{host}")
+                    _offer(f"https://{host}", score if score else 30, r or "other_host", "subdomain_discovery")
         except Exception:
             dns_subdomains = []
-            sub_status_box["status"] = "unavailable"
+            sub_result_meta = {"status": "unavailable", "source": "", "wildcard": False, "barred_cnames": {}}
         sub_fut = None
 
     wave3_batch = _take(min(max(0, budget), 8), 30) if budget > 0 or any(v[3] == "pdf_link" and k not in seen_urls for k, v in plan.items()) else []
@@ -2644,12 +2676,14 @@ def collect_vendor_evidence(
                     statuspage_info, statuspage_doc = sp_fut.result(timeout=max(0.2, min(1.5, _remaining())))
                 except Exception:
                     statuspage_info, statuspage_doc = {}, None
+                    enrichment_unavailable = True
 
             if gh_fut is not None:
                 try:
                     github_sec_doc = gh_fut.result(timeout=max(0.2, min(1.5, _remaining())))
                 except Exception:
                     github_sec_doc = None
+                    enrichment_unavailable = True
 
             for cf in ch_futs:
                 try:
@@ -2659,6 +2693,7 @@ def collect_vendor_evidence(
                     if cdoc is not None:
                         companies_house_docs.append(cdoc)
                 except Exception:
+                    enrichment_unavailable = True
                     continue
 
             for reg, ifut in ico_futs:
@@ -2686,6 +2721,7 @@ def collect_vendor_evidence(
                             )
                         )
                 except Exception:
+                    enrichment_unavailable = True
                     continue
         finally:
             pool3.shutdown(wait=False, cancel_futures=True)
@@ -2746,40 +2782,33 @@ def collect_vendor_evidence(
             deduped[idx] = doc
             by_key[key] = doc
 
-    # Combine direct DNS subdomains, TLS certificate SANs, and high-signal hosts seen in links/sitemaps.
+    # Combine direct DNS subdomains, verified site/sitemap hosts, and non-wildcard TLS certificate SANs.
     seen_link_hosts: list[str] = []
     for doc in deduped:
         for u in (doc.final_url, doc.requested_url):
             if u:
                 h = (urllib.parse.urlparse(u).hostname or "").lower()
-                if h and (doc.outcome == "ok" or doc.platform_tag or doc.terms_url):
+                if h and (doc.outcome == "ok" or doc.platform_tag or doc.terms_url) and not ssrf_block_reason(f"https://{h}", resolve=False):
                     seen_link_hosts.append(h)
-        for href, _, _ in doc.discovered_links:
-            try:
-                h = (urllib.parse.urlparse(href).hostname or "").lower()
-            except ValueError:
-                continue
-            if h:
-                seen_link_hosts.append(h)
     for _, u in sitemap_hits:
         try:
             h = (urllib.parse.urlparse(u).hostname or "").lower()
         except ValueError:
             continue
-        if h:
+        if h and not ssrf_block_reason(f"https://{h}", resolve=False):
             seen_link_hosts.append(h)
     extra_seen_hosts = filter_high_signal_subdomains(seen_link_hosts, primary_domain)
     discovered_subdomains = filter_high_signal_subdomains(
         [*dns_subdomains, *tls_san_hosts, *extra_seen_hosts], primary_domain
     )
-    sub_dns_st = str(sub_status_box.get("status") or ("ok" if dns_subdomains else ""))
-    sub_wildcard = bool(sub_status_box.get("wildcard"))
+    sub_dns_st = str(sub_result_meta.get("status") or ("ok" if dns_subdomains else ""))
+    sub_wildcard = bool(sub_result_meta.get("wildcard"))
     sub_sources: list[str] = []
     if sub_dns_st in ("ok", "none"):
         sub_sources.append("DNS")
-    if any(h not in dns_subdomains for h in tls_san_hosts):
+    if any(h in discovered_subdomains and h not in dns_subdomains for h in tls_san_hosts):
         sub_sources.append("TLS certificate")
-    if any(h not in dns_subdomains and h not in tls_san_hosts for h in extra_seen_hosts):
+    if any(h in discovered_subdomains and h not in dns_subdomains and h not in tls_san_hosts for h in extra_seen_hosts):
         sub_sources.append("site links")
     subdomain_source = " + ".join(sub_sources)
 
@@ -2819,13 +2848,19 @@ def collect_vendor_evidence(
                 "source": "",
                 "detail": "Subdomain DNS lookup unavailable, not checked",
             }
-        if dns_posture:
+        if dns_posture and not dns_posture.get("partial"):
             lookup_status["dns"] = {
                 "status": "ok",
                 "source": "cloudflare-dns.com",
                 "detail": "Checked via DNS-over-HTTPS",
             }
-        elif dns_status_box.get("status") == "none":
+        elif dns_posture and dns_posture.get("partial"):
+            lookup_status["dns"] = {
+                "status": "unavailable",
+                "source": "cloudflare-dns.com",
+                "detail": "DNS posture partially unavailable (some record queries failed)",
+            }
+        elif dns_lookup_state == "none":
             lookup_status["dns"] = {
                 "status": "none",
                 "source": "cloudflare-dns.com",

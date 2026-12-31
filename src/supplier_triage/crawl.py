@@ -258,8 +258,21 @@ def classify(url: str, label: str = "", *, in_nav: bool = False, from_hub: bool 
     lab = re.sub(r"^(?:view|read|see|download|visit|explore|open|go\s+to|our)\s+(?:the\s+|our\s+)?", "", lab, flags=re.I)
     lrole, lweight = role_of(lab) if lab and len(lab) <= 70 else ("", 0)
     if not segs:
-        host_role = {"trust": ("trust", 100), "trustcenter": ("trust", 100), "trustcentre": ("trust", 100), "security": ("security", 93),
-                     "compliance": ("compliance", 90), "legal": ("legal", 92), "privacy": ("privacy", 94), "status": ("sla", 50)}.get(sub)
+        host_role = {
+            "trust": ("trust", 100),
+            "trustcenter": ("trust", 100),
+            "trustcentre": ("trust", 100),
+            "trust-center": ("trust", 100),
+            "trust-centre": ("trust", 100),
+            "assurance": ("trust", 95),
+            "security": ("security", 93),
+            "compliance": ("compliance", 90),
+            "legal": ("legal", 92),
+            "privacy": ("privacy", 94),
+            "dpa": ("dpa", 92),
+            "subprocessors": ("subprocessors", 90),
+            "status": ("sla", 50),
+        }.get(sub)
         if host_role:
             return host_role if not (lrole == "trust") else ("trust", 100)
         return (lrole, lweight) if lrole in CORE or lrole == "disclosure" else ("", 0)

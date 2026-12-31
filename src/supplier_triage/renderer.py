@@ -259,10 +259,11 @@ def _dns_summary_line(result: TriageResult) -> str:
             detail = str(entry.get("detail") or "Checked via DNS-over-HTTPS; no records published").rstrip(".")
             return f"{detail}."
         return ""
+    caa_lbl = "Yes" if dns.get("caa_present") else ("unavailable" if dns.get("caa_checked") is False else "No")
     parts = [
         f"DMARC: {dns.get('dmarc_policy', 'unknown')}",
         f"SPF: {dns.get('spf_policy', 'unknown')}",
-        f"CAA: {'Yes' if dns.get('caa_present') else 'No'}",
+        f"CAA: {caa_lbl}",
     ]
     sigs = dns.get("txt_signals") or []
     if sigs:
